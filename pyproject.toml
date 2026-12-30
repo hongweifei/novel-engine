@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "novel-engine"
-version = "0.1.12"
+version = "0.1.13"
 description = "目标驱动型小说生成引擎：目标定义意图，行为树执行意图，程序保证一致性，数据决定内容，AI 负责辅助，人负责方向。"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -23,6 +23,7 @@ dependencies = [
 dev = [
     "pre-commit>=4",
     "pytest>=8",
+    "pytest-cov>=6",
     "ruff>=0.8",
 ]
 
@@ -36,12 +37,21 @@ default-groups = ["dev"]
 include = ["novel_engine*"]
 
 [tool.setuptools.package-data]
-novel_engine = ["access/static/**/*"]
+novel_engine = ["py.typed", "access/static/**/*"]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]
 testpaths = ["tests"]
 addopts = "-q"
+
+[tool.coverage.run]
+source = ["novel_engine"]
+branch = true
+
+[tool.coverage.report]
+fail_under = 80
+show_missing = true
+skip_covered = true
 
 [tool.ruff]
 line-length = 120

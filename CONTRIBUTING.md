@@ -7,12 +7,16 @@
 ```bash
 uv sync
 sh scripts/install-hooks.sh
-uv run ruff check novel_engine tests
-uv run ruff format --check novel_engine tests
+uv run ruff check novel_engine tests scripts
+uv run ruff format --check novel_engine tests scripts
 uv run pytest
+uv run --with pytest-cov pytest --cov=novel_engine
+python scripts/check_docs.py
 ```
 
-`pre-commit` 在每次提交前运行 `ruff` 与 `pytest`。不想安装钩子时，手动运行上面两条命令。
+`pre-commit` 在每次提交前运行 `ruff` 与 `pytest`。不想安装钩子时，手动运行上面的检查命令。
+
+持续集成要求总覆盖率不低于 80%，并检查文档相对链接、构建制品与安全扫描。
 
 ## 分支
 
@@ -42,8 +46,8 @@ test: 覆盖姓名近形字替换
 一次提交只做一件事。提交前运行：
 
 ```bash
-uv run ruff check novel_engine tests
-uv run ruff format --check novel_engine tests
+uv run ruff check novel_engine tests scripts
+uv run ruff format --check novel_engine tests scripts
 uv run pytest
 ```
 
@@ -53,6 +57,7 @@ uv run pytest
 - 快速失败：配置错误、状态矛盾与解析失败当场报错，不做静默回退。
 - 状态单一来源：黑板保存运行时状态，场景、道具、姓名与时间各自有账本。
 - 测试先行：新增行为先写测试，再改实现。
+- 仓库约束：包必须有说明，库代码不打印调试信息，不留未完成标记，不裸捕获异常，单个模块不超过 1200 行，类型标记随包发布。`tests/test_repository.py` 负责检查。
 
 ## 配置包
 

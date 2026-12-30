@@ -35,8 +35,12 @@ uv run pytest tests/test_engine.py -q
 - 一个测试只说明一个行为。
 - 测试名使用“对象加行为”，例如 `test_name_registry_replaces_near_name`。
 - 不依赖真实网络、真实模型或真实时钟。
-- 需要配置时，优先复用 `tests/conftest.py` 的引擎夹具；需要独立配置时，在临时目录生成最小堆叠。
+- 需要配置时，优先使用 `tests/conftest.py` 的引擎夹具；需要独立配置时，在临时目录生成最小堆叠。
 
 ## 覆盖率
 
-项目不强制覆盖率阈值。新增模块应覆盖正常路径、边界路径与失败路径；配置解析与状态修订优先覆盖失败路径。
+项目要求总覆盖率不低于 80%，由持续集成检查。新增模块应覆盖正常路径、边界路径与失败路径；配置解析与状态修订优先覆盖失败路径。
+
+```bash
+uv run --with pytest-cov pytest --cov=novel_engine --cov-report=term
+```

@@ -2,10 +2,25 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, develop]
   pull_request:
 
 jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.12"
+          enable-cache: true
+      - name: 安装依赖
+        run: uv sync --frozen
+      - name: 检查代码
+        run: uv run ruff check novel_engine tests scripts
+      - name: 检查格式
+        run: uv run ruff format --check novel_engine tests scripts
+
   test:
     runs-on: ubuntu-latest
     strategy:
@@ -20,7 +35,43 @@ jobs:
           enable-cache: true
       - name: 安装依赖
         run: uv sync --frozen
-      - name: 检查代码
-        run: uv run ruff check novel_engine tests
       - name: 运行测试
         run: uv run pytest
+
+  coverage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.12"
+          enable-cache: true
+      - name: 安装依赖
+        run: uv sync --frozen
+      - name: 覆盖率
+        run: uv run --with pytest-cov pytest --cov=novel_engine --cov-fail-under=80 --cov-report=term
+
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.12"
+          enable-cache: true
+      - name: 安装依赖
+        run: uv sync --frozen
+      - name: 构建制品
+        run: uv build
+      - name: 检查制品
+        run: uv run --with twine twine check dist/*
+
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 检查文档链接
+        run: python scripts/check_docs.py

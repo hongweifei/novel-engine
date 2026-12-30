@@ -82,7 +82,7 @@ flowchart TB
 | 层级 | 目录 | 职责 |
 |---|---|---|
 | 接入层 | `novel_engine/access` | Fast接口 REST、WebSocket、静态 Web 控制台、CLI |
-| 编排层 | `novel_engine/orchestration` | 章节流水线（准备、执行、装配）、块模型、检查点、评估调度、世界模拟、确定性调度器、回合结算、干预 |
+| 编排层 | `novel_engine/orchestration` | 章节流水线（准备、执行、装配）、块模型、检查点、评估调度、场景简报、世界模拟、确定性调度器、回合结算、干预 |
 | 决策层 | `novel_engine/decision` | 目标、需求、记忆、信念、行为树、力量体系 |
 | 叙事结构 | `novel_engine/narrative` | 阶段机、卷、伏笔、强制汇合、作者意图、情绪、跳跃、场景、陷阱、实例 |
 | 世界层 | `novel_engine/world` | 地图、时间、事件、日程、传闻、关系网络、阵营、感知、资源、经济 |
