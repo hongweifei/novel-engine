@@ -19,6 +19,7 @@ class _Listener:
     priority: int
     order: int
     callback: Watcher
+    force: bool = False
     timeouts: int = 0
     disabled: bool = False
 
@@ -35,6 +36,7 @@ class Blackboard:
         self._listener_budget: float | None = None
         self._listener_disable_after = 0
         self._listener_timeouts = 0
+        self._listener_forced = 0
         self._listener_skipped = 0
         self._listener_errors = 0
 
@@ -52,6 +54,7 @@ class Blackboard:
     def listener_stats(self) -> dict[str, int]:
         return {
             "timeouts": self._listener_timeouts,
+            "forced": self._listener_forced,
             "skipped": self._listener_skipped,
             "errors": self._listener_errors,
         }
@@ -59,6 +62,42 @@ class Blackboard:
     @staticmethod
     def _ordered(watchers: list[_Listener]) -> list[_Listener]:
         return sorted(watchers, key=lambda item: (-item.priority, item.order))
+
+    def _run_one(self, listener: _Listener, value: Any) -> None:
+        if self._listener_timeout is not None and listener.force:
+            outcome: dict[str, BaseException] = {}
+
+            def run() -> None:
+                try:
+                    listener.callback(copy.deepcopy(value))
+                except BaseException as error:
+                    outcome["error"] = error
+
+            thread = threading.Thread(target=run, daemon=True)
+            thread.start()
+            thread.join(self._listener_timeout)
+            if thread.is_alive():
+                listener.timeouts += 1
+                self._listener_timeouts += 1
+                self._listener_forced += 1
+                if self._listener_disable_after and listener.timeouts >= self._listener_disable_after:
+                    listener.disabled = True
+                return
+            if "error" in outcome:
+                self._listener_errors += 1
+            return
+        call_started = time.perf_counter()
+        try:
+            listener.callback(copy.deepcopy(value))
+        except Exception:
+            self._listener_errors += 1
+            return
+        elapsed = time.perf_counter() - call_started
+        if self._listener_timeout is not None and elapsed > self._listener_timeout:
+            listener.timeouts += 1
+            self._listener_timeouts += 1
+            if self._listener_disable_after and listener.timeouts >= self._listener_disable_after:
+                listener.disabled = True
 
     def _run_all(self, groups: list[tuple[list[_Listener], Any]]) -> None:
         started = time.perf_counter()
@@ -70,21 +109,10 @@ class Blackboard:
                 if self._listener_budget is not None and time.perf_counter() - started > self._listener_budget:
                     self._listener_skipped += 1
                     continue
-                call_started = time.perf_counter()
-                try:
-                    listener.callback(copy.deepcopy(value))
-                except Exception:
-                    self._listener_errors += 1
-                    continue
-                elapsed = time.perf_counter() - call_started
-                if self._listener_timeout is not None and elapsed > self._listener_timeout:
-                    listener.timeouts += 1
-                    self._listener_timeouts += 1
-                    if self._listener_disable_after and listener.timeouts >= self._listener_disable_after:
-                        listener.disabled = True
+                self._run_one(listener, value)
 
-    def _next_listener(self, callback: Watcher, priority: int) -> _Listener:
-        listener = _Listener(priority, self._next_order, callback)
+    def _next_listener(self, callback: Watcher, priority: int, force: bool = False) -> _Listener:
+        listener = _Listener(priority, self._next_order, callback, force)
         self._next_order += 1
         return listener
 
@@ -145,14 +173,25 @@ class Blackboard:
                 current.pop(parts[-1], None)
                 self._version += 1
 
-    def watch(self, path: str, callback: Watcher, priority: int = 0) -> Callable[[], None]:
+    def watch(
+        self,
+        path: str,
+        callback: Watcher,
+        priority: int = 0,
+        force: bool = False,
+    ) -> Callable[[], None]:
         with self._lock:
-            self._watchers.setdefault(path, []).append(self._next_listener(callback, priority))
+            self._watchers.setdefault(path, []).append(self._next_listener(callback, priority, force))
         return lambda: self.unwatch(path, callback)
 
-    def watch_all(self, callback: Watcher, priority: int = 0) -> Callable[[], None]:
+    def watch_all(
+        self,
+        callback: Watcher,
+        priority: int = 0,
+        force: bool = False,
+    ) -> Callable[[], None]:
         with self._lock:
-            self._global_watchers.append(self._next_listener(callback, priority))
+            self._global_watchers.append(self._next_listener(callback, priority, force))
         return lambda: self.unwatch_all(callback)
 
     def unwatch(self, path: str, callback: Watcher) -> None:

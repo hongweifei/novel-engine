@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import threading
 import time
 
 from novel_engine.config.schemas import WorldMapLocation
@@ -197,7 +198,7 @@ def test_watch_all_priority() -> None:
 
 def test_listener_stats_start_at_zero() -> None:
     board = Blackboard()
-    assert board.listener_stats() == {"timeouts": 0, "skipped": 0, "errors": 0}
+    assert board.listener_stats() == {"timeouts": 0, "forced": 0, "skipped": 0, "errors": 0}
 
 
 def test_listener_timeout_recorded() -> None:
@@ -247,3 +248,48 @@ def test_listener_error_recorded() -> None:
     board.set("flag", 1)
     assert board.listener_stats()["errors"] == 1
     assert seen == [1]
+
+
+def test_forced_timeout_recorded() -> None:
+    board = Blackboard()
+    board.set_listener_budget(timeout=0.001)
+    board.watch("flag", lambda value: time.sleep(0.08), force=True)
+    started = time.perf_counter()
+    board.set("flag", 1)
+    elapsed = time.perf_counter() - started
+    assert elapsed < 0.06
+    stats = board.listener_stats()
+    assert stats["forced"] == 1
+    assert stats["timeouts"] == 1
+
+
+def test_forced_timeout_does_not_block_next_listener() -> None:
+    board = Blackboard()
+    board.set_listener_budget(timeout=0.001)
+    seen: list[object] = []
+    board.watch("flag", lambda value: time.sleep(0.08), priority=10, force=True)
+    board.watch("flag", seen.append, priority=0)
+    board.set("flag", 1)
+    assert seen == [1]
+
+
+def test_inline_listener_not_forced() -> None:
+    board = Blackboard()
+    board.set_listener_budget(timeout=0.001)
+    seen: list[object] = []
+    board.watch("flag", seen.append)
+    board.set("flag", 1)
+    assert board.listener_stats()["forced"] == 0
+
+
+def test_thread_safe_writes_with_listeners() -> None:
+    board = Blackboard()
+    board.set_listener_budget(timeout=0.05)
+    seen: list[object] = []
+    board.watch("flag", seen.append, force=True)
+    threads = [threading.Thread(target=lambda value=value: board.set("flag", value)) for value in range(20)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    assert len(seen) == 20
