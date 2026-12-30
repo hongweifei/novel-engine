@@ -165,7 +165,7 @@
             "memory_delta": 15
           },
           "taboo": [
-            "fire_weapon",
+            "combat",
             "hesitate"
           ],
           "completion": {
@@ -502,7 +502,7 @@
             "memory_delta": 0
           },
           "taboo": [
-            "fire_weapon"
+            "combat"
           ],
           "completion": {
             "condition": null,

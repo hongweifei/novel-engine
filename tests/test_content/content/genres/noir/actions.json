@@ -2,7 +2,7 @@
   "action_profiles": {
     "confront_with_information": {
       "label": "用信息对峙",
-      "category": "verbal_confrontation",
+      "category": "confrontation",
       "tags": [
         "confront",
         "information",
@@ -340,10 +340,10 @@
     },
     "shoot": {
       "label": "开枪",
-      "category": "fire_weapon",
+      "category": "combat",
       "tags": [
         "combat",
-        "fire_weapon"
+        "combat"
       ],
       "target": "heijiake",
       "intervention_keywords": [
@@ -511,7 +511,7 @@
     },
     "bluff": {
       "label": "虚张声势",
-      "category": "verbal_confrontation",
+      "category": "confrontation",
       "tags": [
         "confront",
         "bluff"

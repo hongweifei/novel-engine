@@ -366,13 +366,12 @@
     "default_obstacle": "山门里没有风，剑却一直在响",
     "category_labels": {
       "investigation": "查探",
-      "verbal_confrontation": "说剑",
-      "combat": "动手",
+      "confrontation": "说剑",
+      "combat": "暗器",
       "movement": "赶路",
       "stealth": "潜伏",
       "rest": "调息",
       "dialogue": "交谈",
-      "fire_weapon": "暗器",
       "surveillance": "盯梢",
       "preparation": "整备"
     },
@@ -443,17 +442,12 @@
         "他找到了另一条时间线。",
         "剑穗的结法不对。"
       ],
-      "verbal_confrontation": [
+      "confrontation": [
         "对峙让局面偏离了原本的预期。",
         "对方没有按计划退让。",
         "话说到一半，门外有了动静。"
       ],
       "combat": [
-        "剑锋错开，双方都退了半步。",
-        "一声闷响之后，没有人再说话。",
-        "剑势落空，空气像被抽走。"
-      ],
-      "fire_weapon": [
         "暗器擦着衣角过去。",
         "袖箭落空，对方已经不在原地。"
       ],

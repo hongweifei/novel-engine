@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from novel_engine.agency.plan import Plan, PlanStep
+from novel_engine.core.action_categories import is_movement
 
 
 class PlanPlanner:
@@ -33,7 +34,7 @@ class PlanPlanner:
         steps: list[PlanStep] = []
         for index, (goal, action_id) in enumerate(self._steps(character_id, goal_id)):
             target_location = location
-            if self._bundle.action(action_id).category == "movement":
+            if is_movement(self._bundle.action(action_id).category):
                 target_location = self._destination(character_id, location, goal_id)
             steps.append(
                 PlanStep(
@@ -110,7 +111,7 @@ class PlanPlanner:
         candidates: list[str] = []
         for _, action_id in steps:
             profile = self._bundle.action(action_id)
-            if profile.category == "movement":
+            if is_movement(profile.category):
                 candidates.append(action_id)
                 continue
             for candidate_id, candidate in self._bundle.actions.items():

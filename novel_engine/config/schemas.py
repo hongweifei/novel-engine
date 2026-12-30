@@ -137,6 +137,7 @@ class WorldConfig(FlexibleModel):
     npc_schedules: dict[str, Any] = Field(default_factory=dict)
     rumor_settings: dict[str, Any] = Field(default_factory=dict)
     event_settings: dict[str, Any] = Field(default_factory=dict)
+    reaction_settings: dict[str, Any] = Field(default_factory=dict)
     status_duration_modifiers: dict[str, float] = Field(default_factory=dict)
     location_lexicon: dict[str, str] = Field(default_factory=dict)
     perception: dict[str, Any] = Field(default_factory=dict)

@@ -7,6 +7,7 @@ from dataclasses import asdict, dataclass, field
 from typing import Any
 
 from novel_engine.config.repository import ConfigBundle
+from novel_engine.core.action_categories import RESERVED
 from novel_engine.world.perception import BASE_SCENT_TYPES
 
 PLACEHOLDER = re.compile(r"\{([^{}]+)\}")
@@ -46,6 +47,14 @@ def validate_bundle(bundle: ConfigBundle) -> GenreReport:
         if action.default_template_pool and action.default_template_pool not in pools:
             report.issues.append(
                 GenreIssue("error", "missing_pool", f"动作 {action_id} 的模板池 {action.default_template_pool} 不存在")
+            )
+        if action.category not in RESERVED:
+            report.issues.append(
+                GenreIssue(
+                    "warning",
+                    "custom_action_category",
+                    f"动作 {action_id} 的类别 {action.category} 不是保留类别，引擎按普通动作处理",
+                )
             )
     for tree in bundle.trees.values():
         for root in tree.roots.values():

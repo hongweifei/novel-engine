@@ -7,6 +7,7 @@ from typing import Any
 
 from novel_engine.config.repository import ConfigBundle
 from novel_engine.config.schemas import ActionProfile, BTNode
+from novel_engine.core.action_categories import is_hostile, is_movement, is_social
 from novel_engine.core.blackboard import Blackboard
 from novel_engine.core.conditions import ConditionContext, evaluate
 from novel_engine.core.models import ActionResult, Goal
@@ -398,8 +399,8 @@ class BehaviorTreeEngine:
         if not target or target not in self._bundle.characters:
             return 1.0
         strength = self._relations.strength(context.character_id, str(target))
-        hostile = profile.category in {"combat", "fire_weapon", "verbal_confrontation"} or "hostile" in profile.tags
-        social = profile.category == "dialogue" or "social" in profile.tags
+        hostile = is_hostile(profile.category) or "hostile" in profile.tags
+        social = is_social(profile.category) or "social" in profile.tags
         if hostile:
             if strength < -30:
                 return 1.4
@@ -478,7 +479,7 @@ class BehaviorTreeEngine:
             factor *= tuning.category_hard_factor
         elif category_count >= tuning.category_soft_limit:
             factor *= tuning.category_soft_factor
-        if profile.category == "movement" and category_count >= tuning.movement_limit:
+        if is_movement(profile.category) and category_count >= tuning.movement_limit:
             factor *= 0.25
         if profile.category == "investigation" and category_count >= tuning.clue_limit:
             factor *= 0.3
@@ -507,7 +508,7 @@ class BehaviorTreeEngine:
             target_name = str(self._blackboard.get(f"characters.{target_id}.name", target_id))
         target_name = target_name or "对方"
         destination = node.params.get("destination") or context.scene.get("destination")
-        if profile.category == "movement" and (not destination or destination == current_location):
+        if is_movement(profile.category) and (not destination or destination == current_location):
             neighbors = self._world_map.neighbors(current_location) if self._world_map else {}
             destination = next((name for name in neighbors if name != current_location), "")
         params = {
@@ -542,7 +543,7 @@ class BehaviorTreeEngine:
 
     def _duration(self, profile: ActionProfile, base: int, context: _Context, destination: str | None) -> int:
         distance = 1.0
-        if profile.category == "movement" and destination and self._world_map:
+        if is_movement(profile.category) and destination and self._world_map:
             current = self._blackboard.get(f"characters.{context.character_id}.current.location", "")
             distance = max(1.0, float(self._world_map.distance(current, destination) or 1))
         state = 1.0

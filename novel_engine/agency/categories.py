@@ -22,7 +22,7 @@ class GoalCategorizer:
             score = sum(weight for phrase, weight in category.keywords.items() if phrase and phrase in text)
             scored.append((score, category.priority, category.id))
         score, _, category_id = max(scored)
-        return category_id if score > 0 else "investigate"
+        return category_id if score > 0 else "general"
 
     def _find(self, goal_id: str, character_id: str) -> Any | None:
         candidates = []

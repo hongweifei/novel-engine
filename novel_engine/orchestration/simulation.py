@@ -9,6 +9,7 @@ from novel_engine.agency.memory import PlanMemory, PlanOutcome
 from novel_engine.agency.plan import Plan
 from novel_engine.agency.planner import PlanPlanner
 from novel_engine.agency.reactions import ReactionSystem
+from novel_engine.core.action_categories import is_physical, is_social, relation_tone
 from novel_engine.core.models import WorldEvent
 from novel_engine.core.rng import Rng
 from novel_engine.world.scene_state import build_scene_state
@@ -139,11 +140,7 @@ class WorldSimulation:
                 action=action,
             )
             self._update_relations(character_id, action)
-            if (
-                action.target_id
-                and action.target_id != character_id
-                and action.category in {"dialogue", "verbal_confrontation"}
-            ):
+            if action.target_id and action.target_id != character_id and is_social(action.category):
                 dialogue = self._conversations.render(
                     character_id,
                     action.target_id,
@@ -227,7 +224,7 @@ class WorldSimulation:
         profile = self._bundle.action(action.action_id)
         if profile.scent:
             return profile.scent
-        if action.category in {"combat", "fire_weapon"}:
+        if is_physical(action.category):
             return "blood"
         return ""
 
@@ -251,13 +248,12 @@ class WorldSimulation:
         if not target or target not in self._bundle.characters:
             return
         tick = self._board.sim_tick()
-        if action.category in {"combat", "fire_weapon", "verbal_confrontation"}:
+        tone = relation_tone(action.category)
+        if tone == "hostile":
             self._relations.adjust(character_id, target, -6, tick, action.action_id)
             self._relations.adjust(target, character_id, -4, tick, action.action_id)
-        elif action.category == "dialogue":
+        elif tone == "friendly":
             self._relations.adjust(character_id, target, 2, tick, action.action_id)
-        if action.action_id == "bribe":
-            self._relations.adjust(character_id, target, 6, tick, "bribe")
 
     def _broadcast(self, character_id: str, action: Any, protagonist: str) -> None:
         location = self._board.location(character_id)

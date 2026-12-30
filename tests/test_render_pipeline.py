@@ -125,7 +125,7 @@ def test_close_scene_aligns_withheld_actions(engine: Engine) -> None:
     second = ActionResult(
         action_id="confront_with_information",
         character_id="lin_mo",
-        category="verbal_confrontation",
+        category="confrontation",
     )
     draft.add_action(first, "")
     draft.add_action(second, "他开口。")

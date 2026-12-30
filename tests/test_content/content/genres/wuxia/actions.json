@@ -164,7 +164,7 @@
     },
     "confront_with_information": {
       "label": "说剑",
-      "category": "verbal_confrontation",
+      "category": "confrontation",
       "tags": [
         "confront",
         "information",
@@ -221,7 +221,7 @@
     },
     "bluff": {
       "label": "虚张声势",
-      "category": "verbal_confrontation",
+      "category": "confrontation",
       "tags": [
         "bluff",
         "calm"
@@ -520,7 +520,7 @@
     },
     "use_hidden_weapon": {
       "label": "暗器",
-      "category": "fire_weapon",
+      "category": "combat",
       "tags": [
         "combat",
         "hidden_weapon"

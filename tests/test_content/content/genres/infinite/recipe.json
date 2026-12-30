@@ -14,7 +14,10 @@
     "info_gap": 0.55,
     "relationship_tension": 0.3,
     "growth": true,
-    "cost_actions": ["combat", "fire_weapon"]
+    "cost_actions": [
+      "combat",
+      "combat"
+    ]
   },
   "contract": {
     "opening_hook": true,

@@ -16,7 +16,7 @@
     "growth": true,
     "cost_actions": [
       "combat",
-      "fire_weapon"
+      "combat"
     ]
   },
   "contract": {

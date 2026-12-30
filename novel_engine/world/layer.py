@@ -85,10 +85,16 @@ class WorldLayer:
                 board.set(f"characters.{heir}.current.items", heir_items)
                 items.remove(item)
         board.set(f"characters.{character_id}.current.items", items)
-        self.rumors.add_rumor(
-            f"{character.name}死了",
-            {"location": board.get(f"characters.{character_id}.current.location", ""), "tick": self.time.tick},
-            reliability=1.0,
+        location = str(board.get(f"characters.{character_id}.current.location", ""))
+        self.broadcast(
+            WorldEvent(
+                event_id=f"death_{self.time.tick}_{character_id}",
+                type="death",
+                source=character_id,
+                location=location,
+                tick=self.time.tick,
+                content=f"{character.name}死了",
+            )
         )
 
     def get_simulation_frequency(self, character_id: str) -> int:

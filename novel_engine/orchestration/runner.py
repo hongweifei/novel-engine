@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from novel_engine.ai.diagnostician import SceneDiagnosis
+from novel_engine.core.action_categories import is_movement
 from novel_engine.core.models import ActionResult, ArbitrationResult, Chapter, Goal, Scene
 from novel_engine.expression.brief import build_brief
 from novel_engine.narrative.outline import ChapterOutline, OutlinePlanner
@@ -306,7 +307,7 @@ class ChapterRunner:
                 break
 
             word_count = draft.word_count()
-            natural_break = step.action.category != last_category or step.action.category == "movement"
+            natural_break = step.action.category != last_category or is_movement(step.action.category)
             last_category = step.action.category
             if word_count >= self._bundle.meta.max_words:
                 self._close_scene(draft, scene, scene_actions, scene_start, arbitration.constraints)
@@ -670,7 +671,7 @@ class ChapterRunner:
         if beat is None:
             return
         primary_used = any(action.action_id == beat.primary_action for action in actions)
-        moved = any(action.category == "movement" for action in actions)
+        moved = any(is_movement(action.category) for action in actions)
         changed = self._scene_props != self._context.props.snapshot()
         beat.completed = True
         beat.stalled = not (primary_used or moved or changed or len(actions) >= 5)

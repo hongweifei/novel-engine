@@ -243,7 +243,7 @@ class ConfigGenerator:
                     },
                     "confront": {
                         "label": "对峙",
-                        "category": "verbal_confrontation",
+                        "category": "confrontation",
                         "tags": ["confront", "information"],
                         "base_duration": 1,
                         "min_duration": 1,

@@ -409,13 +409,12 @@
     "default_obstacle": "没有明显阻碍，但信息并不完整",
     "category_labels": {
       "investigation": "调查",
-      "verbal_confrontation": "对峙",
-      "combat": "战斗",
+      "confrontation": "对峙",
+      "combat": "武力",
       "movement": "移动",
       "stealth": "潜行",
       "rest": "休整",
       "dialogue": "对话",
-      "fire_weapon": "武力",
       "surveillance": "跟踪",
       "preparation": "整备"
     },
@@ -429,17 +428,12 @@
         "他找到了另一条时间线。",
         "证词里出现了一个不该出现的名字。"
       ],
-      "verbal_confrontation": [
+      "confrontation": [
         "对峙让局面偏离了原本的预期。",
         "对方没有按计划退让。",
         "话说到一半，门外有了动静。"
       ],
       "combat": [
-        "武力让场面彻底失控。",
-        "拳头落下之后，没有人再说话。",
-        "短暂交火后，双方都退了半步。"
-      ],
-      "fire_weapon": [
         "枪声之后，没有人还能假装平静。",
         "枪口停下时，空气像被抽空。",
         "子弹打光了，恐惧留了下来。"

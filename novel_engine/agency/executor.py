@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from novel_engine.agency.plan import Plan
+from novel_engine.core.action_categories import is_movement
 from novel_engine.decision.behavior_tree import BehaviorTreeEngine
 
 
@@ -29,7 +30,7 @@ class PlanExecutor:
             return None
         location = self._board.location(character_id)
         profile = self._bundle.action(step.action_id)
-        if profile.category == "movement":
+        if is_movement(profile.category):
             if not step.location or step.location == location:
                 plan.advance("已在目的地")
                 return self.next_action(character_id, plan, dominant)

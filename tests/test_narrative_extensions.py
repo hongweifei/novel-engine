@@ -69,7 +69,7 @@ def test_narrative_traps(engine: Engine) -> None:
     board.set("current_chapter", 2)
     traps = NarrativeTrapSystem(engine.bundle, board, Rng(seed=1))
     twist = traps.check_twists(
-        ActionResult(action_id="confront_with_information", character_id="lin_mo", category="verbal_confrontation"),
+        ActionResult(action_id="confront_with_information", character_id="lin_mo", category="confrontation"),
         board,
     )
     assert twist is not None

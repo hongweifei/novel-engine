@@ -133,7 +133,7 @@
       "hide": "躲藏",
       "movement": "移动",
       "rest": "休整",
-      "verbal_confrontation": "对峙"
+      "confrontation": "对峙"
     }
   }
 }

@@ -20,6 +20,12 @@
     "adjacent_delay_ticks": 1,
     "same_location_delay_ticks": 0
   },
+  "reaction_settings": {
+    "hostile_delta": -8,
+    "hostile_urgency": 15,
+    "death_delta": -15,
+    "death_urgency": 20
+  },
   "rumor_settings": {
     "base_mutation_rate": 0.15,
     "reliability_decay": [

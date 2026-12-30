@@ -4,7 +4,14 @@ from __future__ import annotations
 
 from typing import Any
 
-HOSTILE_EVENTS = {"combat", "fire_weapon", "verbal_confrontation", "death"}
+from novel_engine.core.action_categories import is_hostile
+
+DEFAULTS = {
+    "hostile_delta": -8.0,
+    "hostile_urgency": 15.0,
+    "death_delta": -15.0,
+    "death_urgency": 20.0,
+}
 
 
 class ReactionSystem:
@@ -21,6 +28,7 @@ class ReactionSystem:
         self._goals = goals
         self._relations = relations
         self._perception = perception
+        self._settings = {**DEFAULTS, **dict(bundle.world.reaction_settings or {})}
 
     def scan(self, character_id: str) -> int:
         protagonist = self._bundle.meta.protagonist
@@ -40,32 +48,29 @@ class ReactionSystem:
             return False
         data = event.get("data", {}) or {}
         target = str(data.get("target", ""))
-        action_id = str(data.get("action", ""))
-        changed = False
-        if target == character_id and event.get("type") in HOSTILE_EVENTS:
+        category = str(data.get("category", ""))
+        tick = self._board.sim_tick()
+        if target == character_id and is_hostile(category):
             self._relations.adjust(
                 source,
                 character_id,
-                -8,
-                self._board.sim_tick(),
+                float(self._settings["hostile_delta"]),
+                tick,
                 str(event.get("type", "")),
             )
-            self._boost(character_id, 15)
-            changed = True
-        if source == protagonist and character_id != protagonist and event.get("type") == "death":
+            self._boost(character_id, float(self._settings["hostile_urgency"]))
+            return True
+        if event.get("type") == "death" and source == protagonist and character_id != protagonist:
             self._relations.adjust(
                 character_id,
                 protagonist,
-                -15,
-                self._board.sim_tick(),
+                float(self._settings["death_delta"]),
+                tick,
                 "death",
             )
-            self._boost(character_id, 20)
-            changed = True
-        if action_id == "bribe" and target == character_id:
-            self._relations.adjust(source, character_id, 6, self._board.sim_tick(), "bribe")
-            changed = True
-        return changed
+            self._boost(character_id, float(self._settings["death_urgency"]))
+            return True
+        return False
 
     def _boost(self, character_id: str, amount: float) -> None:
         character = self._bundle.character(character_id)

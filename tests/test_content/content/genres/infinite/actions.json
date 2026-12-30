@@ -34,7 +34,7 @@
     },
     "confront": {
       "label": "面对",
-      "category": "verbal_confrontation",
+      "category": "confrontation",
       "tags": [
         "confront",
         "information"

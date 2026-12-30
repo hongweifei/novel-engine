@@ -25,7 +25,7 @@ class RecipeMarket(RecipeModel):
     growth: bool = False
     levels_per_chapter: float = Field(default=1.0, ge=0.1, le=10)
     antagonist_ratio: float = Field(default=1.0, ge=0.1, le=5)
-    cost_actions: list[str] = Field(default_factory=lambda: ["combat", "fire_weapon"])
+    cost_actions: list[str] = Field(default_factory=lambda: ["combat"])
 
 
 class RecipeContract(RecipeModel):

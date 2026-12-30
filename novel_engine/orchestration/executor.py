@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
+from novel_engine.core.action_categories import is_visible
 from novel_engine.core.models import ActionResult, ArbitrationResult, WorldEvent
 from novel_engine.errors import DecisionPending
 from novel_engine.orchestration.context import EngineContext
@@ -331,7 +332,7 @@ class ActionExecutor:
                 keep=list(transition.keep),
                 migrate=list(transition.migrate),
             )
-        if action.category in {"combat", "fire_weapon", "verbal_confrontation", "investigation"}:
+        if is_visible(action.category):
             self._world.broadcast(
                 WorldEvent(
                     event_id=f"ev_{self._board.sim_tick()}_{action.action_id}",
@@ -340,6 +341,7 @@ class ActionExecutor:
                     location=self._board.location(protagonist),
                     tick=self._board.sim_tick(),
                     content=f"{self._board.name(protagonist)}在{self._board.location(protagonist)}{profile.label}",
+                    data={"action": action.action_id, "category": action.category},
                 )
             )
         self._update_scene_after_action(action)

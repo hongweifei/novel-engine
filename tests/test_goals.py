@@ -10,7 +10,7 @@ def test_goal_activation_and_arbitration(engine: Engine) -> None:
     result = engine._goals.arbitrate("lin_mo")
     assert result.dominant is not None
     assert result.dominant.id == "goal_never_again"
-    assert "fire_weapon" in result.forbidden_actions
+    assert "combat" in result.forbidden_actions
     assert "seek_help" in result.forbidden_actions
     assert result.constraints
 

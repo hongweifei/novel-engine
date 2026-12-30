@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from novel_engine.config.schemas import StyleProfile
+from novel_engine.core.action_categories import is_movement, is_physical, is_social
 from novel_engine.core.models import ActionResult
 from novel_engine.core.rng import Rng
 from novel_engine.tuning.schemas import TuningConfig
@@ -44,12 +45,9 @@ class Weaver:
             return "CAUSE"
         if previous.category == current.category:
             return "PROGRESS"
-        if previous.category in {"combat", "fire_weapon"} and current.category in {
-            "dialogue",
-            "verbal_confrontation",
-        }:
+        if is_physical(previous.category) and is_social(current.category):
             return "CONTRAST"
-        if current.category == "movement":
+        if is_movement(current.category):
             return "PARALLEL"
         if current.actual_duration >= self._climax_duration:
             return "CLIMAX"
