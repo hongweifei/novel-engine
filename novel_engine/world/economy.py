@@ -10,6 +10,7 @@ PRICE_PATH = "economy.prices"
 HISTORY_PATH = "economy.history"
 PRESSURE_PATH = "economy.pressure"
 STOCK_PATH = "economy.stock.{location}.{resource}"
+MERCHANT_STOCK_PATH = "economy.merchant_stock.{character}.{resource}"
 PRODUCTION_PATH = "economy.production.{recipe}"
 
 
@@ -19,6 +20,7 @@ class EconomySystem:
         self._board = blackboard
         self._config = bundle.world.economy
         self._seed = int(seed or 0)
+        self._merchants = {item.character: item for item in self._config.merchants}
 
     @property
     def enabled(self) -> bool:
@@ -38,11 +40,54 @@ class EconomySystem:
     def pressure(self, resource_id: str) -> float:
         return float(self._board.get(f"{PRESSURE_PATH}.{resource_id}", 0.0) or 0.0)
 
-    def quote(self, resource_id: str, quantity: float, side: str = "buy", location: str = "") -> float:
-        unit = self.price(resource_id, location)
+    def quote(
+        self,
+        resource_id: str,
+        quantity: float,
+        side: str = "buy",
+        location: str = "",
+        merchant: str = "",
+    ) -> float:
+        unit = self.merchant_price(merchant, resource_id, side) if merchant else self.price(resource_id, location)
         spread = float(self._config.spread or 0.0)
         unit = unit * (1 + spread) if side == "buy" else unit * (1 - spread)
         return max(0.0, unit * max(0.0, quantity))
+
+    def merchant_config(self, character: str) -> Any:
+        return self._merchants.get(character)
+
+    def merchant_price(self, character: str, resource_id: str, side: str = "buy") -> float:
+        config = self._merchants.get(character)
+        base = self.price(resource_id)
+        if config is None:
+            return base
+        if side == "buy":
+            return base * (1 + config.markup)
+        return base * max(0.0, 1 - config.discount)
+
+    def merchants_at(self, location: str, resource_id: str = "") -> list[str]:
+        result: list[str] = []
+        for character, config in self._merchants.items():
+            if self._board.location(character) != location:
+                continue
+            if resource_id and resource_id not in config.resources and self.merchant_stock(character, resource_id) <= 0:
+                continue
+            result.append(character)
+        return result
+
+    def merchant_stock(self, character: str, resource_id: str) -> float:
+        stored = self._board.get(MERCHANT_STOCK_PATH.format(character=character, resource=resource_id), None)
+        if stored is not None:
+            return float(stored)
+        config = self._merchants.get(character)
+        return float(config.stock.get(resource_id, 0.0)) if config else 0.0
+
+    def set_merchant_stock(self, character: str, resource_id: str, value: float) -> float:
+        config = self._merchants.get(character)
+        capacity = float(config.capacity) if config else 0.0
+        value = max(0.0, min(capacity, float(value)))
+        self._board.set(MERCHANT_STOCK_PATH.format(character=character, resource=resource_id), value)
+        return value
 
     def stock(self, location: str, resource_id: str) -> float:
         return float(self._board.get(STOCK_PATH.format(location=location, resource=resource_id), 0.0) or 0.0)
@@ -58,6 +103,9 @@ class EconomySystem:
     def buy(self, character_id: str, resource_id: str, quantity: float, location: str = "") -> float:
         if not self.enabled or quantity <= 0:
             return 0.0
+        merchants = self.merchants_at(location, resource_id) if location else []
+        if merchants:
+            return self._buy_from_merchants(character_id, resource_id, quantity, merchants)
         quantity = self._available(resource_id, quantity, location)
         if quantity <= 0:
             return 0.0
@@ -75,6 +123,9 @@ class EconomySystem:
     def sell(self, character_id: str, resource_id: str, quantity: float, location: str = "") -> float:
         if not self.enabled or quantity <= 0:
             return 0.0
+        merchants = self.merchants_at(location, resource_id) if location else []
+        if merchants:
+            return self._sell_to_merchants(character_id, resource_id, quantity, merchants)
         held = float(self._board.get(f"characters.{character_id}.persistent.resources.{resource_id}", 0.0) or 0.0)
         quantity = min(quantity, held)
         if quantity <= 0:
@@ -124,8 +175,12 @@ class EconomySystem:
             if not location:
                 continue
             for resource_id, rate in merchant.resources.items():
-                current = self.stock(location, resource_id)
-                self.set_stock(location, resource_id, min(merchant.capacity, current + rate * max(1, ticks)))
+                current = self.merchant_stock(merchant.character, resource_id)
+                self.set_merchant_stock(
+                    merchant.character,
+                    resource_id,
+                    min(merchant.capacity, current + rate * max(1, ticks)),
+                )
 
     def tick(self, ticks: int) -> None:
         if not self.enabled:
@@ -154,6 +209,86 @@ class EconomySystem:
             history = list(self._board.get(f"{HISTORY_PATH}.{resource_id}", []) or [])
             history.append({"tick": tick, "price": price})
             self._board.set(f"{HISTORY_PATH}.{resource_id}", history[-40:])
+
+    def _buy_from_merchants(
+        self,
+        character_id: str,
+        resource_id: str,
+        quantity: float,
+        merchants: list[str],
+    ) -> float:
+        spread = float(self._config.spread or 0.0)
+        ordered = sorted(
+            merchants,
+            key=lambda character: self.merchant_price(character, resource_id, "buy"),
+        )
+        remaining = quantity
+        total = 0.0
+        for merchant in ordered:
+            if remaining <= 0:
+                break
+            available = self.merchant_stock(merchant, resource_id)
+            if available <= 0:
+                continue
+            unit = self.merchant_price(merchant, resource_id, "buy") * (1 + spread)
+            amount = min(remaining, self._affordable_at(character_id, unit, available))
+            if amount <= 0:
+                continue
+            cost = self.quote(resource_id, amount, "buy", merchant=merchant)
+            self._move(character_id, self.currency(), -cost)
+            self._move(character_id, resource_id, amount)
+            self.set_merchant_stock(merchant, resource_id, available - amount)
+            self._pressure(resource_id, amount)
+            total += cost
+            remaining -= amount
+            if amount < available:
+                break
+        return total
+
+    def _sell_to_merchants(
+        self,
+        character_id: str,
+        resource_id: str,
+        quantity: float,
+        merchants: list[str],
+    ) -> float:
+        held = float(self._board.get(f"characters.{character_id}.persistent.resources.{resource_id}", 0.0) or 0.0)
+        remaining = min(quantity, held)
+        if remaining <= 0:
+            return 0.0
+        ordered = sorted(
+            merchants,
+            key=lambda character: self.merchant_price(character, resource_id, "sell"),
+            reverse=True,
+        )
+        total = 0.0
+        for merchant in ordered:
+            if remaining <= 0:
+                break
+            config = self._merchants.get(merchant)
+            if config is None:
+                continue
+            current = self.merchant_stock(merchant, resource_id)
+            room = max(0.0, float(config.capacity) - current)
+            amount = min(remaining, room)
+            if amount <= 0:
+                continue
+            revenue = self.quote(resource_id, amount, "sell", merchant=merchant)
+            self._move(character_id, resource_id, -amount)
+            self._move(character_id, self.currency(), revenue)
+            self.set_merchant_stock(merchant, resource_id, current + amount)
+            self._pressure(resource_id, -amount)
+            total += revenue
+            remaining -= amount
+        return total
+
+    def _affordable_at(self, character_id: str, unit_price: float, quantity: float) -> float:
+        if unit_price <= 0:
+            return quantity
+        balance = float(
+            self._board.get(f"characters.{character_id}.persistent.resources.{self.currency()}", 0.0) or 0.0
+        )
+        return max(0.0, min(quantity, balance / unit_price))
 
     def _available(self, resource_id: str, quantity: float, location: str) -> float:
         if location and self.supports_stock(location):

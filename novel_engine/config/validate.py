@@ -152,6 +152,9 @@ def validate_bundle(bundle: ConfigBundle) -> GenreReport:
                             f"生产 {recipe.id} 的资源 {resource_id} 未声明",
                         )
                     )
+        merchant_characters = [merchant.character for merchant in economy.merchants]
+        if len(set(merchant_characters)) != len(merchant_characters):
+            report.issues.append(GenreIssue("error", "duplicate_merchant", "同一角色被声明为多个商人"))
         for merchant in economy.merchants:
             if merchant.character not in bundle.characters:
                 report.issues.append(

@@ -214,6 +214,9 @@ class MerchantConfig(FlexibleModel):
     character: str
     resources: dict[str, float] = Field(default_factory=dict)
     capacity: float = Field(default=100.0, ge=0.0)
+    markup: float = Field(default=0.0, ge=0.0, le=5.0)
+    discount: float = Field(default=0.0, ge=0.0, le=1.0)
+    stock: dict[str, float] = Field(default_factory=dict)
 
 
 class EconomyConfig(FlexibleModel):
