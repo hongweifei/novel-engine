@@ -9,6 +9,7 @@ from novel_engine.config.schemas import FactionConfig
 STANCE_PATH = "faction_stance.{source}.{target}"
 REPUTATION_PATH = "faction_reputation.{faction}.{character}"
 FEEDBACK_PATH = "faction_feedback.{faction}.{character}"
+CONTROL_PATH = "faction_control.{location}"
 
 
 def clamp(value: float, low: float = -100.0, high: float = 100.0) -> float:
@@ -177,6 +178,33 @@ class FactionSystem:
             direction * config.dynamics.reputation_to_stance,
             f"reputation:{character_id}",
         )
+
+    def controller(self, location: str) -> str:
+        stored = str(self._blackboard.get(CONTROL_PATH.format(location=location), "") or "")
+        if stored:
+            return stored
+        for faction_id, config in self._config.items():
+            if location in config.territory:
+                return faction_id
+        return ""
+
+    def update_control(self, location: str) -> str:
+        members = [
+            character_id
+            for character_id in self._bundle.characters
+            if self._blackboard.location(character_id) == location and self.faction_of(character_id)
+        ]
+        if not members:
+            return self.controller(location)
+        scores: dict[str, float] = {}
+        for character_id in members:
+            faction_id = self.faction_of(character_id)
+            scores[faction_id] = (
+                scores.get(faction_id, 0.0) + 1.0 + max(0.0, self.reputation(faction_id, character_id)) / 100.0
+            )
+        winner = max(scores, key=lambda key: scores[key])
+        self._blackboard.set(CONTROL_PATH.format(location=location), winner)
+        return winner
 
     def territory(self, faction_id: str) -> list[str]:
         config = self._config.get(faction_id)

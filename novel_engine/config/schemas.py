@@ -263,6 +263,13 @@ class WeatherConfig(FlexibleModel):
     stock_locations: list[str] = Field(default_factory=list)
 
 
+class DeceptionConfig(FlexibleModel):
+    enabled: bool = False
+    dissonance: float = Field(default=0.3, ge=0.0, le=1.0)
+    decay: float = Field(default=0.98, gt=0.0, le=1.0)
+    threshold: float = Field(default=0.6, ge=0.0, le=1.0)
+
+
 class BriefConfig(FlexibleModel):
     enabled: bool = True
     include_factions: bool = True
@@ -301,6 +308,7 @@ class WorldConfig(FlexibleModel):
     brief: BriefConfig = Field(default_factory=BriefConfig)
     relation_axes: list[RelationAxisConfig] = Field(default_factory=list)
     relation_decay: RelationDecayConfig = Field(default_factory=RelationDecayConfig)
+    deception: DeceptionConfig = Field(default_factory=DeceptionConfig)
     weather: WeatherConfig = Field(default_factory=WeatherConfig)
     sight_hops: int = Field(default=1, ge=1, le=8)
     alertness: float = Field(default=1.0, ge=0.0, le=2.0)
@@ -314,6 +322,7 @@ class GoalPlanStepConfig(FlexibleModel):
     goal: str = ""
     action: str = ""
     alternatives: list[str] = Field(default_factory=list)
+    when: dict[str, Any] | None = None
 
 
 class GoalConfig(FlexibleModel):

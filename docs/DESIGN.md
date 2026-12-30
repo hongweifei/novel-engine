@@ -680,6 +680,16 @@ flowchart LR
 
 意图写入 `intents.{observer}.{actor}`。首次出现的敌意意图降低关系并提升紧迫度。
 
+**伪装识别**：观察到的动作与已推断意图冲突时，观察者积累怀疑。友好意图遇到敌意动作提高怀疑，怀疑按 `world.deception.decay` 逐刻衰减，超过 `threshold` 写入认知简报。
+
+```json
+{
+  "deception": { "enabled": true, "dissonance": 0.3, "decay": 0.98, "threshold": 0.6 }
+}
+```
+
+怀疑不改变关系，只改变观察者对对方的判断。它让“口蜜腹剑”与“先礼后兵”在行为上可被读者察觉。
+
 ### 4.6 行为树
 
 行为树把主导目标拆成可执行动作。
@@ -737,6 +747,17 @@ flowchart LR
 计划步骤的来源优先级：配置 `plan_steps` 高于默认计划，默认计划由场景目标与亲和动作组成。计划记忆按目标与类别加权，成功动作会被用于相似目标。
 
 每个步骤可以声明 `alternatives`。规划器按计划记忆的成功率在主行动与备选之间选择，成功率达到一半才采用备选，否则使用主行动。计划失败会记录为失败结果，下一轮重新规划时优先选择成功率更高的动作。
+
+步骤还可以声明 `when` 条件，条件按黑板与场景求值，不成立时整步跳过。全部步骤都被跳过时，该目标本轮不行动，角色保持待机。
+
+```json
+{
+  "plan_steps": [
+    { "goal": "有证人时询问", "action": "interrogate", "when": { "path": "scene.has_witness", "op": "==", "value": true } },
+    { "goal": "总是查看", "action": "investigate" }
+  ]
+}
+```
 
 ### 4.8 认知层接口
 
@@ -1011,6 +1032,16 @@ flowchart LR
 
 **招募**：无阵营的角色在模拟中会被声望最高的阵营招募，招募线由 `recruit_threshold` 控制，受 `recruit_enabled` 限制。招募改变成员归属，阵营关系与个人声望随之参与态度合成。
 
+**领地控制**：地点由在场成员与个人声望决定控制者。成员多、声望高的阵营占据该地；没有成员时回退到配置的 `territory`。控制者写入 `faction_control.{location}`，进入认知简报。
+
+```mermaid
+flowchart LR
+    M["在场成员"] --> S["成员数加声望"]
+    S --> W["控制者"]
+    T["配置领地"] -->|"无人时回退"| W
+    W --> B["认知简报"]
+```
+
 ### 5.5 传闻
 
 传闻按地点扩散、由角色携带、随传播衰减并可能变异。
@@ -1181,6 +1212,14 @@ flowchart LR
 | 资源争夺 | 同类声明 `kind: resource`，同一资源只有优先级最高的行动获得 |
 | 移动容量 | `movement_capacity` 大于零时，超过容量的目的地拒绝后续移动 |
 | 中断 | 计划步骤记为失败，触发 `npc.interrupted` 事件 |
+
+**阶段报告**：每次推进产出一份报告，记录刻数、到期角色、计划数、中断数、生效数、事件数、资源告警与阶段顺序。报告只用于观测，不进入世界状态，不影响复现。
+
+```python
+simulation.report()
+# {"ticks": 5, "due_agents": 3, "planned": 2, "interrupted": 0, "applied": 2,
+#  "events": 4, "resource_alerts": 1, "phases": ["time", "settle", "decision", ...]}
+```
 
 同一个种子与同一串输入产生同一个行动顺序与结算结果。
 

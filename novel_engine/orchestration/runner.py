@@ -660,6 +660,9 @@ class ChapterRunner:
         lines: list[str] = []
         if config.include_factions:
             lines.extend(self._world.factions.prompt_lines(protagonist))
+            controller = self._world.factions.controller(self._board.location(protagonist))
+            if controller:
+                lines.append(f"此地控制：{self._world.factions.name(controller)}")
         if config.include_resources:
             for resource_id, value in sorted(self._world.resources.stored(protagonist).items()):
                 resource = self._world.resources.config(resource_id)
@@ -676,7 +679,21 @@ class ChapterRunner:
         if config.include_intents and intents is not None:
             for intent in intents.snapshot(protagonist)[: config.max_items]:
                 lines.append(f"怀疑 {self._board.name(intent.actor)}：{intent.label}（{intent.confidence:.2f}）")
+            for line in self._intent_suspicions(protagonist, config.max_items):
+                lines.append(line)
         return lines[: config.max_items * 4]
+
+    def _intent_suspicions(self, protagonist: str, limit: int) -> list[str]:
+        intents = self._context.intents
+        if intents is None:
+            return []
+        threshold = float(self._bundle.world.deception.threshold)
+        result: list[str] = []
+        for actor in self._bundle.characters:
+            value = intents.suspicion(protagonist, actor)
+            if value >= threshold:
+                result.append(f"怀疑 {self._board.name(actor)} 在伪装（{value:.2f}）")
+        return result[:limit]
 
     def _world_events(self, protagonist: str) -> list[str]:
         events = self._context.perception.observe(protagonist)

@@ -7,6 +7,7 @@ from typing import Any
 
 from novel_engine.agency.intent_learning import IntentLearner
 from novel_engine.config.schemas import IntentRuleConfig
+from novel_engine.core.action_categories import is_hostile
 
 
 @dataclass
@@ -31,6 +32,7 @@ class IntentModel:
         self._board = blackboard
         self._rules: list[IntentRuleConfig] = list(bundle.world.intent_rules)
         self._learner = IntentLearner(bundle, blackboard)
+        self._deception = bundle.world.deception
 
     @property
     def learner(self) -> IntentLearner:
@@ -69,7 +71,36 @@ class IntentModel:
                         source="learned",
                     )
                 )
+        self._note_dissonance(observer, actor, category)
         return result
+
+    def suspicion(self, observer: str, actor: str) -> float:
+        if not self._deception.enabled:
+            return 0.0
+        stored = self._board.get(self._suspicion_path(observer, actor), None)
+        if not isinstance(stored, dict):
+            return 0.0
+        value = float(stored.get("value", 0.0) or 0.0)
+        age = max(0, self._board.sim_tick() - int(stored.get("tick", 0) or 0))
+        return min(1.0, value * (self._deception.decay**age))
+
+    def _note_dissonance(self, observer: str, actor: str, category: str) -> None:
+        if not self._deception.enabled or not is_hostile(category):
+            return
+        top = self.top(observer, actor)
+        if top is None or top.hostile:
+            return
+        path = self._suspicion_path(observer, actor)
+        stored = self._board.get(path, None)
+        evidence = int(stored.get("evidence", 0) or 0) + 1 if isinstance(stored, dict) else 1
+        value = min(1.0, self.suspicion(observer, actor) + self._deception.dissonance)
+        self._board.set(
+            path,
+            {"value": value, "evidence": evidence, "tick": self._board.sim_tick()},
+        )
+
+    def _suspicion_path(self, observer: str, actor: str) -> str:
+        return f"suspicion.{observer}.{actor}"
 
     def _tags(self, action_id: str) -> list[str]:
         profile = self._bundle.actions.get(action_id) if action_id else None

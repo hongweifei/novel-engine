@@ -6,6 +6,7 @@ from typing import Any
 
 from novel_engine.agency.plan import Plan, PlanStep
 from novel_engine.core.action_categories import is_movement
+from novel_engine.core.conditions import ConditionContext, evaluate
 
 
 class PlanPlanner:
@@ -31,10 +32,10 @@ class PlanPlanner:
     def category(self, goal_id: str, character_id: str = "") -> str:
         return self._categorizer.categorize(goal_id, character_id)
 
-    def plan(self, character_id: str, goal_id: str, tick: int) -> Plan:
+    def plan(self, character_id: str, goal_id: str, tick: int, scene: dict | None = None) -> Plan:
         location = self._board.location(character_id)
         steps: list[PlanStep] = []
-        for index, (goal, action_id) in enumerate(self._steps(character_id, goal_id)):
+        for index, (goal, action_id) in enumerate(self._steps(character_id, goal_id, scene)):
             target_location = location
             if is_movement(self._bundle.action(action_id).category):
                 target_location = self._destination(character_id, location, goal_id)
@@ -53,11 +54,14 @@ class PlanPlanner:
             created_tick=tick,
         )
 
-    def _steps(self, character_id: str, goal_id: str) -> list[tuple[str, str]]:
+    def _steps(self, character_id: str, goal_id: str, scene: dict | None = None) -> list[tuple[str, str]]:
         goal = self._find_goal(character_id, goal_id)
         if goal is not None and goal.plan_steps:
+            context = ConditionContext(blackboard=self._board, character_id=character_id, scene=scene or {})
             steps: list[tuple[str, str]] = []
             for position, step in enumerate(goal.plan_steps):
+                if step.when is not None and not evaluate(step.when, context):
+                    continue
                 candidates = [
                     candidate for candidate in [step.action, *step.alternatives] if candidate in self._bundle.actions
                 ]
@@ -65,8 +69,7 @@ class PlanPlanner:
                     continue
                 action = self._choose_step(goal.id, character_id, position, candidates)
                 steps.append((step.goal or goal.scene_goal or goal.statement, action))
-            if steps:
-                return steps
+            return steps
         default = self._default_steps(character_id, goal)
         if self._memory is None:
             return default

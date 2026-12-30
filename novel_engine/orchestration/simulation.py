@@ -14,6 +14,7 @@ from novel_engine.core.action_categories import is_physical, is_social, relation
 from novel_engine.core.models import WorldEvent
 from novel_engine.core.rng import Rng
 from novel_engine.decision.beliefs import BeliefSet
+from novel_engine.orchestration.phases import SimulationPhase, SimulationReport
 from novel_engine.orchestration.resolver import PlannedTurn, TurnResolver
 from novel_engine.orchestration.scheduler import AgentTicket, TickScheduler
 from novel_engine.world.scene_state import build_scene_state
@@ -67,17 +68,36 @@ class WorldSimulation:
         )
         self._conversations = context.conversations
         self._active_character = ""
+        self._last_report = SimulationReport()
 
     def set_active_character(self, character_id: str) -> None:
         self._active_character = character_id
 
     def tick(self, ticks: int) -> list[WorldEvent]:
+        report = SimulationReport(ticks=ticks)
         events = self._world.tick(ticks)
+        report.phases.append(SimulationPhase.TIME.value)
         self._relations.decay(self._bundle.world.relation_decay, self._board.sim_tick(), ticks)
-        self._apply_resource_alerts(self._world.resources.tick(ticks))
-        self._act_npcs(ticks)
+        alerts = self._world.resources.tick(ticks)
+        self._apply_resource_alerts(alerts)
+        report.resource_alerts = len(alerts)
+        report.phases.append(SimulationPhase.SETTLE.value)
+        due, planned, interrupted, applied = self._act_npcs(ticks)
+        report.due_agents = due
+        report.planned = planned
+        report.interrupted = interrupted
+        report.applied = applied
+        report.phases.append(SimulationPhase.DECISION.value)
+        report.phases.append(SimulationPhase.RESOLUTION.value)
+        report.phases.append(SimulationPhase.APPLY.value)
         self._gossip()
+        report.phases.append(SimulationPhase.GOSSIP.value)
+        report.events = len(events)
+        self._last_report = report
         return events
+
+    def report(self) -> dict:
+        return self._last_report.to_dict()
 
     def _apply_resource_alerts(self, alerts: list[Any]) -> None:
         for alert in alerts:
@@ -105,9 +125,9 @@ class WorldSimulation:
                     )
                 )
 
-    def _act_npcs(self, ticks: int) -> None:
+    def _act_npcs(self, ticks: int) -> tuple[int, int, int, int]:
         if not self._tuning.enabled:
-            return
+            return 0, 0, 0, 0
         protagonist = self._bundle.meta.protagonist
         tick = self._board.sim_tick()
         tickets: list[AgentTicket] = []
@@ -129,8 +149,9 @@ class WorldSimulation:
                 )
             )
         chapter = int(self._board.get("current_chapter", 1) or 1)
+        due_ids = self._scheduler.due(tickets, ticks, tick)
         planned: list[PlannedTurn] = []
-        for character_id in self._scheduler.due(tickets, ticks, tick):
+        for character_id in due_ids:
             budget_key = f"npc_actions.{chapter}.{character_id}"
             if int(self._board.get(budget_key, 0) or 0) >= self._tuning.actions_per_chapter:
                 continue
@@ -139,8 +160,14 @@ class WorldSimulation:
                 continue
             self._board.set(budget_key, int(self._board.get(budget_key, 0) or 0) + 1)
             planned.append(turn)
-        for turn in self._resolver.resolve(planned):
-            self._apply_npc(turn, protagonist)
+        due_count = len(due_ids)
+        resolved = self._resolver.resolve(planned)
+        interrupted = sum(1 for turn in resolved if turn.interrupted)
+        applied = 0
+        for turn in resolved:
+            if self._apply_npc(turn, protagonist):
+                applied += 1
+        return due_count, len(planned), interrupted, applied
 
     def _priority(self, character_id: str) -> int:
         character = self._bundle.character(character_id)
@@ -192,7 +219,7 @@ class WorldSimulation:
             action = self._plan_executor.next_action(character_id, plan, arbitration.dominant) if plan else None
             if action is None:
                 goal_id = arbitration.dominant.id if arbitration.dominant else ""
-                plan = self._planner.plan(character_id, goal_id, self._board.sim_tick())
+                plan = self._planner.plan(character_id, goal_id, self._board.sim_tick(), scene)
                 action = self._plan_executor.next_action(character_id, plan, arbitration.dominant)
             if action is None:
                 return None
@@ -214,7 +241,7 @@ class WorldSimulation:
         finally:
             self._board.set("scene", previous)
 
-    def _apply_npc(self, turn: PlannedTurn, protagonist: str) -> None:
+    def _apply_npc(self, turn: PlannedTurn, protagonist: str) -> bool:
         previous = self._board.scene()
         self._board.set("scene", turn.scene)
         try:
@@ -231,7 +258,7 @@ class WorldSimulation:
                         "chapter": int(self._board.get("current_chapter", 1) or 1),
                     },
                 )
-                return
+                return False
             self._executor.execute(
                 int(self._board.get("current_chapter", 1) or 1),
                 turn.character_id,
@@ -276,6 +303,8 @@ class WorldSimulation:
             else:
                 self._store_plan(turn.character_id, turn.plan)
             self._broadcast(turn.character_id, turn.action, protagonist)
+            self._world.factions.update_control(self._board.location(turn.character_id))
+            return True
         finally:
             self._board.set("scene", previous)
 

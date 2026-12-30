@@ -180,6 +180,7 @@ config/genres/your-genre/
 | `world.json` | `intent_rules` | 意图推断规则：类别、标签、目标与敌意 |
 | `world.json` | `intent_learning` | 意图学习：证据窗口、衰减、门限与类别标签 |
 | `world.json` | `conflict` | 回合结算：同目标策略、物品与资源争夺、移动容量 |
+| `world.json` | `deception` | 伪装识别：不协调增量、衰减与怀疑阈值 |
 | `world.json` | `brief` | 场景简报包含的阵营、资源、信念与意图摘要 |
 | `world.json` | `belief_settings.rumor_confidence` | 传闻写入信念时的置信度系数 |
 | `world.json` | `factions[].dynamics` | 阵营声望反馈、加入与退出、声望态度权重 |
@@ -207,6 +208,7 @@ config/genres/your-genre/
 | `characters.json` | `goals[].category` | 目标类别，缺省时按关键词推断 |
 | `characters.json` | `goals[].plan_steps` | 目标的多步计划，动作必须存在于 `actions.json` |
 | `characters.json` | `goals[].plan_steps[].alternatives` | 步骤的备选动作，规划器按计划记忆选择 |
+| `characters.json` | `goals[].plan_steps[].when` | 步骤条件，不成立时整步跳过 |
 | `characters.json` | `needs[].consumes` | 需求每刻消耗的资源，资源不足时需求加速下降 |
 | `meta.json` | `phases[].goal_factor` | 阶段对目标权重的影响 |
 | `arcs.json` | `phase_intensity` | 卷阶段到情绪强度的默认值 |
@@ -462,6 +464,10 @@ config/genres/your-genre/
 - **需求消耗**：需求按刻消耗资源，资源不足时需求加速下降。
 - **阵营招募**：无阵营的角色会被声望最高的阵营招募，招募线由类型包声明。
 - **谈判裁决**：对白可以带一次谈判判定，关系与确定性随机决定成败，并设置成功或失败标志。
+- **伪装识别**：观察到的动作与已推断意图冲突时积累怀疑，怀疑衰减并进入认知简报。
+- **条件计划**：计划步骤可以声明条件，条件不成立时整步跳过，全部跳过则本轮待机。
+- **领地控制**：地点由在场成员与个人声望决定控制者，无人时回退到配置领地。
+- **阶段报告**：每次世界推进产出阶段、到期、计划、中断、生效、事件与告警的计数，只用于观测。
 - **事件反应**：非玩家角色读取自己的已知事件，被攻击或目睹死亡时调整关系、提升目标紧迫度并改变阵营声望。
 - **关系化台词**：场景简报按关系强度给出称呼、语气、话题与回避项，模型据此写不同人物的对白。
 - **非玩家角色对白**：两个非玩家角色在场且发生交谈时，单独渲染一到三句对白，写入 `npc_dialogues`；主角在场时作为旁听对话进入场景简报。对白使用独立的 `budget.dialogue` 上限，不再占用场景渲染预算；调参日志单独记录上限、已用、调用数、延迟、失败与模板回退次数。
