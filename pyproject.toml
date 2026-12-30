@@ -1,0 +1,51 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "novel-engine"
+version = "0.1.0"
+description = "目标驱动型小说生成引擎：目标定义意图，行为树执行意图，程序保证一致性，数据决定内容，AI 负责辅助，人负责方向。"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn>=0.30",
+    "pydantic>=2.7",
+    "websockets>=12",
+    "httpx>=0.27",
+    "python-dotenv>=1.0",
+    "optuna>=3.6",
+    "filelock>=4.7.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "ruff>=0.8",
+]
+
+[project.scripts]
+novel-engine = "novel_engine.cli:main"
+
+[tool.uv]
+default-groups = ["dev"]
+
+[tool.setuptools.packages.find]
+include = ["novel_engine*"]
+
+[tool.setuptools.package-data]
+novel_engine = ["access/static/**/*"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "RUF", "SIM"]
+ignore = ["E501", "RUF001", "RUF002", "RUF003", "RUF005", "RUF100"]
