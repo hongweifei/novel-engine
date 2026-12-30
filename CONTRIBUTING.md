@@ -6,9 +6,12 @@
 
 ```bash
 uv sync
+uv run pre-commit install
 uv run ruff check novel_engine tests
 uv run pytest
 ```
+
+`pre-commit` 在每次提交前运行 `ruff` 与 `pytest`。不想安装钩子时，手动运行上面两条命令。
 
 ## 分支
 
