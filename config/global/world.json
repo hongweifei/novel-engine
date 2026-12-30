@@ -1,0 +1,145 @@
+{
+  "perception": {
+    "sight_range": 1,
+    "hearing_range": 2,
+    "scent_range": 0,
+    "night_penalty": 1,
+    "scent_types": ["blood", "medicine", "horse", "smoke"],
+    "custom_scent_types": []
+  },
+  "event_settings": {
+    "adjacent_delay_ticks": 1,
+    "same_location_delay_ticks": 0
+  },
+  "rumor_settings": {
+    "base_mutation_rate": 0.15,
+    "reliability_decay": [1.0, 0.9, 0.8, 0.6, 0.4, 0.2],
+    "spread_probabilities": {
+      "town": 0.6,
+      "inn": 0.8,
+      "bar": 0.8,
+      "workshop": 0.3,
+      "dock": 0.2,
+      "police": 0.4,
+      "warehouse": 0.1,
+      "apartment": 0.1,
+      "sect": 0.3,
+      "valley": 0.3,
+      "camp": 0.2,
+      "temple": 0.1,
+      "ferry": 0.1,
+      "escort": 0.4
+    }
+  },
+  "simulation_frequency": {
+    "near_distance": 1,
+    "near": 1,
+    "mid_distance": 3,
+    "mid": 3,
+    "far": 6
+  },
+  "status_duration_modifiers": {
+    "受伤": 1.2,
+    "中毒": 1.5
+  },
+  "goal_categories": [
+    {
+      "id": "force",
+      "label": "力压",
+      "priority": 70,
+      "keywords": {
+        "闭嘴": 3,
+        "灭口": 3,
+        "杀人": 3,
+        "清出去": 2,
+        "动手": 2,
+        "带走": 2,
+        "逼问": 2,
+        "处理": 1
+      }
+    },
+    {
+      "id": "deal",
+      "label": "交易",
+      "priority": 60,
+      "keywords": {
+        "卖": 2,
+        "买": 2,
+        "出价": 3,
+        "交易": 3,
+        "成交": 3,
+        "换": 1,
+        "谈": 1
+      }
+    },
+    {
+      "id": "protect",
+      "label": "守护",
+      "priority": 50,
+      "keywords": {
+        "保护": 3,
+        "活着": 3,
+        "女儿": 2,
+        "送到": 2,
+        "不让": 3,
+        "守住": 2,
+        "安全": 2,
+        "止住": 2,
+        "带回来": 3
+      }
+    },
+    {
+      "id": "investigate",
+      "label": "查证",
+      "priority": 40,
+      "keywords": {
+        "查": 2,
+        "找": 1,
+        "确认": 2,
+        "核对": 2,
+        "证据": 3,
+        "线索": 3,
+        "真相": 3,
+        "追问": 2,
+        "问清": 2,
+        "找出": 2
+      }
+    },
+    {
+      "id": "guard",
+      "label": "守心",
+      "priority": 30,
+      "keywords": {
+        "不让": 2,
+        "只问": 2,
+        "守住": 2,
+        "距离": 2,
+        "剑理": 3,
+        "底线": 3,
+        "原则": 3
+      }
+    },
+    {
+      "id": "escape",
+      "label": "脱身",
+      "priority": 20,
+      "keywords": {
+        "逃": 3,
+        "离开": 2,
+        "脱身": 3,
+        "撤": 2
+      }
+    },
+    {
+      "id": "revenge",
+      "label": "复仇",
+      "priority": 10,
+      "keywords": {
+        "仇": 2,
+        "报仇": 3,
+        "血债": 3,
+        "偿": 2
+      }
+    }
+  ]
+}
