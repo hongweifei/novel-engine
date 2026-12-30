@@ -82,13 +82,13 @@ flowchart TB
 | 层级 | 目录 | 职责 |
 |---|---|---|
 | 接入层 | `novel_engine/access` | Fast接口 REST、WebSocket、静态 Web 控制台、CLI |
-| 编排层 | `novel_engine/orchestration` | 章节流水线（准备、执行、装配）、块模型、检查点、评估调度、干预 |
+| 编排层 | `novel_engine/orchestration` | 章节流水线（准备、执行、装配）、块模型、检查点、评估调度、世界模拟、确定性调度器、干预 |
 | 决策层 | `novel_engine/decision` | 目标、需求、记忆、信念、行为树、力量体系 |
 | 叙事结构 | `novel_engine/narrative` | 阶段机、卷、伏笔、强制汇合、作者意图、情绪、跳跃、场景、陷阱、实例 |
-| 世界层 | `novel_engine/world` | 地图、时间、事件、日程、传闻、关系网络、阵营、感知 |
+| 世界层 | `novel_engine/world` | 地图、时间、事件、日程、传闻、关系网络、阵营、感知、资源 |
 | 数据层 | `novel_engine/config` | 配置堆叠、合并、校验、模板与词库索引、类型包校验 |
 | 状态层 | `novel_engine/state` | 道具账本、姓名登记、场景时钟 |
-| 行为层 | `novel_engine/agency` | 非玩家角色计划、计划记忆、计划执行、事件反应、关系化台词、非玩家角色对白 |
+| 行为层 | `novel_engine/agency` | 非玩家角色计划、计划记忆、计划执行、事件反应、意图推断、关系化台词、非玩家角色对白 |
 | 表达层 | `novel_engine/expression` | 模板、词库、编织、风格、对话、一致性、场景渲染、场景简报 |
 | 评审层 | `novel_engine/review` | 三视角评审、预算、校准、结构化问题、修复规划 |
 | 模型辅助 | `novel_engine/ai` | 质量评估器、风格分析师、场景诊断器 |
@@ -174,10 +174,14 @@ config/genres/your-genre/
 | `world.json` | `perception` | 视觉、听觉、嗅觉范围、夜间修正、气味类型与自定义气味 |
 | `world.json` | `goal_categories` | 目标类别、关键词权重与优先级，可配置扩展 |
 | `world.json` | `factions` | 阵营、成员归属、阵营关系、领地与个人声望 |
+| `world.json` | `resources` | 通用资源存量、衰减、临界告警与临界效果 |
+| `world.json` | `intent_rules` | 意图推断规则：类别、标签、目标与敌意 |
 | `world.json` | `reaction_settings` | 反应的关系修正、紧迫度提升与阵营声望变化 |
 | `world.json` | `belief_settings` | 信念的直接与间接置信度 |
 | `world.json` | `perception.status_penalties` | 状态对感知范围的修正 |
+| `world.json` | `perception.medium_thresholds` | 三种感官介质的可达阈值 |
 | `world.json` | `world_map.locations[].sealed` | 闭塞地点，阻断视觉与嗅觉，不阻断听觉 |
+| `world.json` | `world_map.locations[].media` | 地点对视觉、听觉、气味的逐通道透过率 |
 | `characters.json` | `address` | 角色被称呼的方式，默认使用姓名 |
 | `characters.json` | `faction` | 角色所属阵营 |
 | `characters.json` | `perception` | 单个角色的视觉、听觉、嗅觉范围与气味类型 |
@@ -414,6 +418,9 @@ config/genres/your-genre/
 - **计划记忆**：计划结果按目标与类别记录；目标可以显式指定 `category`，未指定时从编号、陈述与场景目标推断；同一类别下的其他目标贡献半权重，成功率高的动作会被用于相似目标上。配置校验拒绝未知类别。
 - **信念**：角色持有关于世界的信念，带置信度、来源与有效期；观察事件写入信念，计划按信念前往目标位置，误判与错失由此产生。
 - **阵营**：成员归属、阵营关系、领地与个人声望；对白与反应把双边关系与阵营关系相加，攻击本阵营成员降低攻击者的个人声望。
+- **意图**：从动作类别、标签与目标推断意图，累积证据；首次出现的敌意意图降低关系并提升紧迫度。
+- **资源**：通用存量，按刻衰减，跌破临界值时提升目标紧迫度、降低需求或广播事件；类型包决定世界里存在哪些资源。
+- **调度器**：按角色层级与视角权重排序，同优先级按种子打乱；同一输入产生同一行动顺序，结果可复现。
 - **事件反应**：非玩家角色读取自己的已知事件，被攻击或目睹死亡时调整关系、提升目标紧迫度并改变阵营声望。
 - **关系化台词**：场景简报按关系强度给出称呼、语气、话题与回避项，模型据此写不同人物的对白。
 - **非玩家角色对白**：两个非玩家角色在场且发生交谈时，单独渲染一到三句对白，写入 `npc_dialogues`；主角在场时作为旁听对话进入场景简报。对白使用独立的 `budget.dialogue` 上限，不再占用场景渲染预算；调参日志单独记录上限、已用、调用数、延迟、失败与模板回退次数。
@@ -430,15 +437,20 @@ config/genres/your-genre/
 ```mermaid
 flowchart LR
     T["世界时间推进"] --> W["日程与地图"]
-    W --> N["非玩家角色目标仲裁"]
+    W --> SCH["确定性调度器"]
+    SCH --> N["非玩家角色目标仲裁"]
     N --> B["非玩家角色行为树"]
     B --> E["动作效果"]
     E --> R["关系网络"]
     E --> V["世界事件"]
     E --> C["阵营声望"]
+    E --> P["资源存量"]
     V --> K["主角已知事件"]
     V --> B2["信念"]
+    V --> I["意图"]
     B2 --> N
+    I --> N
+    P --> N
     C --> N
     K --> S["场景简报"]
     R --> B
