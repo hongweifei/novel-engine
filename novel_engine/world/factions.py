@@ -102,6 +102,22 @@ class FactionSystem:
         self._blackboard.set(f"characters.{character_id}.current.faction", faction_id)
         return True
 
+    def try_recruit(self, character_id: str) -> str:
+        if self.faction_of(character_id):
+            return self.faction_of(character_id)
+        best = ""
+        best_reputation = -100.0
+        for faction_id, config in self._config.items():
+            if not config.dynamics.recruit_enabled:
+                continue
+            reputation = self.reputation(faction_id, character_id)
+            if reputation >= config.dynamics.recruit_threshold and reputation > best_reputation:
+                best = faction_id
+                best_reputation = reputation
+        if best:
+            self.join(best, character_id)
+        return best
+
     def leave(self, character_id: str) -> bool:
         faction_id = self.faction_of(character_id)
         config = self._config.get(faction_id)

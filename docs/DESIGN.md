@@ -356,6 +356,8 @@ genres/wuxia/
 | `scene_effects` | 写入场景、标志位或角色状态 |
 | `state_transition` | 实例切换时的状态槽迁移 |
 | `scent` / `loudness` | 气味类型与响度，供感知通道使用 |
+| `required_items` | 执行前置物品，缺件时行为树不选、执行器拒绝 |
+| `consumes_items` | 执行后消耗的物品 |
 | `default_template_pool` | 模板池，决定表达层选哪组模板 |
 
 完成效果按类型分派：
@@ -558,6 +560,7 @@ flowchart LR
 |:--|:--|
 | `kind` | 生理、安全、社交、尊重、心理 |
 | `decay` | 每刻衰减量与条件 |
+| `consumes` | 每刻消耗的资源，资源不足时需求加速下降 |
 | `satisfy` | 能满足该需求的动作类别 |
 | `threshold` | 紧急与危急阈值 |
 | `on_urgent` / `on_critical` | 触发时的强制分支与权重修正 |
@@ -976,6 +979,8 @@ flowchart TB
 攻击本阵营成员会降低攻击者在该阵营的声望。声望按负一百到一百截断，保留最近二十条历史。
 
 **阵营演化**：`factions[].dynamics` 控制声望反馈、加入与退出。个人声望越过 `reputation_threshold` 后，阵营关系按 `reputation_to_stance` 移动，双向同步并保留历史。`join` 与 `leave` 修改成员的运行时归属，受 `join_enabled` 与 `leave_enabled` 限制。
+
+**招募**：无阵营的角色在模拟中会被声望最高的阵营招募，招募线由 `recruit_threshold` 控制，受 `recruit_enabled` 限制。招募改变成员归属，阵营关系与个人声望随之参与态度合成。
 
 ### 5.5 传闻
 
@@ -1625,6 +1630,27 @@ flowchart LR
 非玩家角色对白使用独立预算，不占场景渲染预算。模型不可用时回退到关系模板。
 
 每次对白写入双方的记忆，内容是“与谁谈过什么”。后续场景可以引用这段记忆，关系、阵营与个人声望决定下次见面的语气。
+
+**谈判裁决**：对白可以带一次谈判判定。判定值是关系强度加确定性随机，达到阈值即成功。
+
+```json
+{
+  "type": "negotiate",
+  "target": "lao_zhou",
+  "threshold": 50,
+  "delta": 10,
+  "success_flag": "deal_done",
+  "failure_flag": "deal_refused"
+}
+```
+
+| 字段 | 说明 |
+|:--|:--|
+| `threshold` | 判定线，默认 50 |
+| `delta` | 成功时的关系增量，失败时扣除一半 |
+| `success_flag` / `failure_flag` | 成功或失败时设置的全局标志 |
+
+判定使用全局种子，结果可复现。谈判结果写入动作元数据，评审层可以看到成功与否。
 
 ### 7.8 一致性
 

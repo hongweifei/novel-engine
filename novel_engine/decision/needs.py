@@ -23,7 +23,19 @@ class NeedSystem:
                 self._blackboard.get(f"characters.{character_id}.needs.{config.id}.value", config.value) or 0
             )
             decay = float((config.decay or {}).get("per_tick", 0) or 0)
-            value = max(0.0, min(100.0, current - decay * ticks))
+            value = current - decay * ticks
+            if config.consumes:
+                stored = dict(self._blackboard.get(f"characters.{character_id}.persistent.resources", {}) or {})
+                for resource_id, amount in config.consumes.items():
+                    held = float(stored.get(resource_id, 0.0) or 0.0)
+                    required = float(amount) * ticks
+                    if held >= required:
+                        stored[resource_id] = held - required
+                    else:
+                        stored[resource_id] = 0.0
+                        value -= 10.0 * ticks
+                self._blackboard.set(f"characters.{character_id}.persistent.resources", stored)
+            value = max(0.0, min(100.0, value))
             self._blackboard.set(f"characters.{character_id}.needs.{config.id}.value", round(value, 2))
             urgent = float((config.threshold or {}).get("urgent", 30))
             critical = float((config.threshold or {}).get("critical", 15))

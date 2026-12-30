@@ -173,6 +173,8 @@ class WorldSimulation:
 
     def _plan_npc(self, character_id: str) -> PlannedTurn | None:
         self.absorb_rumors(character_id)
+        if not self._world.factions.faction_of(character_id):
+            self._world.factions.try_recruit(character_id)
         previous = self._board.scene()
         scene = build_scene_state(self._bundle, self._board, self._world, character_id)
         scene["text"] = ""
@@ -194,7 +196,10 @@ class WorldSimulation:
                 action = self._plan_executor.next_action(character_id, plan, arbitration.dominant)
             if action is None:
                 return None
-            return PlannedTurn(
+            profile = self._bundle.action(action.action_id)
+            items = self._board.items(character_id)
+            missing = [item for item in profile.required_items if item not in items]
+            turn = PlannedTurn(
                 character_id=character_id,
                 priority=self._priority(character_id),
                 action=action,
@@ -202,6 +207,10 @@ class WorldSimulation:
                 arbitration=arbitration,
                 scene=scene,
             )
+            if missing:
+                turn.interrupted = True
+                turn.reason = f"缺少物品：{'、'.join(missing)}"
+            return turn
         finally:
             self._board.set("scene", previous)
 

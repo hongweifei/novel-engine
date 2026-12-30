@@ -218,6 +218,10 @@ class ActionExecutor:
 
     def _apply_effects(self, action: ActionResult, protagonist: str) -> None:
         profile = self._bundle.action(action.action_id)
+        owned = self._board.items(action.character_id)
+        if any(item not in owned for item in profile.required_items):
+            action.metadata["rejected"] = [item for item in profile.required_items if item not in owned]
+            return
         if action.category in self._bundle.recipe.market.cost_actions:
             self._board.set_flag("cost_paid", True)
         for effect in profile.completion_effects:
@@ -362,6 +366,36 @@ class ActionExecutor:
                         source=str(action.character_id),
                         tick=self._board.sim_tick(),
                     )
+            elif effect_type == "negotiate":
+                if target:
+                    threshold = float(effect.threshold if effect.threshold is not None else 50.0)
+                    base = (
+                        self._context.relations.strength(protagonist, target)
+                        if self._context.relations is not None
+                        else 0.0
+                    )
+                    score = base + self._context.rng.uniform(-20.0, 20.0)
+                    success = score >= threshold
+                    delta = float(effect.delta if effect.delta is not None else 0.0)
+                    if self._context.relations is not None and delta:
+                        self._context.relations.adjust(
+                            protagonist,
+                            target,
+                            delta if success else -abs(delta) * 0.5,
+                            self._board.sim_tick(),
+                            "negotiate",
+                        )
+                    flag = effect.success_flag if success else effect.failure_flag
+                    if flag:
+                        self._board.set_flag(flag, True)
+                    action.metadata.setdefault("negotiations", []).append(
+                        {
+                            "target": target,
+                            "score": score,
+                            "threshold": threshold,
+                            "success": success,
+                        }
+                    )
             elif effect_type == "spawn_event":
                 self._world.broadcast(
                     WorldEvent(
@@ -410,6 +444,12 @@ class ActionExecutor:
                     data={"action": action.action_id, "category": action.category},
                 )
             )
+        if profile.consumes_items:
+            owned = self._board.items(action.character_id)
+            for item in profile.consumes_items:
+                if item in owned:
+                    owned.remove(item)
+            self._board.set(f"characters.{action.character_id}.current.items", owned)
         self._update_scene_after_action(action)
 
     def _update_scene_after_action(self, action: ActionResult) -> None:

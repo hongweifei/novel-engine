@@ -136,6 +136,8 @@ class FactionDynamicsConfig(FlexibleModel):
     reputation_to_stance: float = Field(default=0.0, ge=0.0, le=2.0)
     reputation_threshold: float = Field(default=50.0, ge=0.0, le=100.0)
     reputation_weight: float = Field(default=0.5, ge=0.0, le=2.0)
+    recruit_enabled: bool = True
+    recruit_threshold: float = Field(default=40.0, ge=0.0, le=100.0)
     join_enabled: bool = True
     leave_enabled: bool = True
 
@@ -334,6 +336,7 @@ class NeedConfig(FlexibleModel):
     owner: str = ""
     kind: Literal["physiological", "safety", "social", "esteem", "psychological"] = "psychological"
     value: float = Field(default=50, ge=0, le=100)
+    consumes: dict[str, float] = Field(default_factory=dict)
     decay: dict[str, Any] = Field(default_factory=lambda: {"per_tick": 1})
     satisfy: list[str] = Field(default_factory=list)
     threshold: dict[str, float] = Field(default_factory=lambda: {"urgent": 30, "critical": 15})
@@ -410,6 +413,9 @@ class EffectConfig(FlexibleModel):
     key: str | None = None
     location: str = ""
     axis: str = ""
+    threshold: float | None = None
+    success_flag: str = ""
+    failure_flag: str = ""
     confidence: float | None = None
     value: Any = None
 
@@ -445,6 +451,8 @@ class ActionProfile(FlexibleModel):
     target_role: str = ""
     scent: str = ""
     loudness: float = Field(default=1.0, ge=0.0, le=10.0)
+    required_items: list[str] = Field(default_factory=list)
+    consumes_items: list[str] = Field(default_factory=list)
     intervention_keywords: list[str] = Field(default_factory=list)
     scene_effects: list[SceneEffectConfig] = Field(default_factory=list)
 

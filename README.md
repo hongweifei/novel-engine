@@ -165,6 +165,7 @@ config/genres/your-genre/
 | `actions.json` | `target` / `target_role` | 动作默认目标，或按角色定位目标 |
 | `actions.json` | `scent` | 动作留下的气味类型，可覆盖默认映射 |
 | `actions.json` | `loudness` | 动作的响度，放大听觉范围 |
+| `actions.json` | `required_items` / `consumes_items` | 执行前置物品与消耗物品 |
 | `actions.json` | `intervention_keywords` | 自然语言干预的匹配关键词 |
 | `actions.json` | `scene_effects` | 动作完成后写入场景、标志位或角色状态 |
 | `actions.json` | `state_transition` | 动作完成或实例切换时的状态迁移 |
@@ -206,6 +207,7 @@ config/genres/your-genre/
 | `characters.json` | `goals[].category` | 目标类别，缺省时按关键词推断 |
 | `characters.json` | `goals[].plan_steps` | 目标的多步计划，动作必须存在于 `actions.json` |
 | `characters.json` | `goals[].plan_steps[].alternatives` | 步骤的备选动作，规划器按计划记忆选择 |
+| `characters.json` | `needs[].consumes` | 需求每刻消耗的资源，资源不足时需求加速下降 |
 | `meta.json` | `phases[].goal_factor` | 阶段对目标权重的影响 |
 | `arcs.json` | `phase_intensity` | 卷阶段到情绪强度的默认值 |
 | `narrative.json` | `pov` | 多主角优先级参数 |
@@ -456,6 +458,10 @@ config/genres/your-genre/
 - **关系衰减**：关系随时间冷却，有接触的关系不衰减；长期不出现的角色不会永远停在初始态度。
 - **声望态度**：个人在阵营里的声望按权重进入对白态度，名望高的人更受礼遇。
 - **对白记忆**：每次对白写入双方记忆，后续场景可以引用“与谁谈过什么”。
+- **物品所有权**：动作可以声明执行前置物品与消耗物品；缺件时行为树不选、执行器拒绝。
+- **需求消耗**：需求按刻消耗资源，资源不足时需求加速下降。
+- **阵营招募**：无阵营的角色会被声望最高的阵营招募，招募线由类型包声明。
+- **谈判裁决**：对白可以带一次谈判判定，关系与确定性随机决定成败，并设置成功或失败标志。
 - **事件反应**：非玩家角色读取自己的已知事件，被攻击或目睹死亡时调整关系、提升目标紧迫度并改变阵营声望。
 - **关系化台词**：场景简报按关系强度给出称呼、语气、话题与回避项，模型据此写不同人物的对白。
 - **非玩家角色对白**：两个非玩家角色在场且发生交谈时，单独渲染一到三句对白，写入 `npc_dialogues`；主角在场时作为旁听对话进入场景简报。对白使用独立的 `budget.dialogue` 上限，不再占用场景渲染预算；调参日志单独记录上限、已用、调用数、延迟、失败与模板回退次数。

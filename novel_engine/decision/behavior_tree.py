@@ -262,7 +262,8 @@ class BehaviorTreeEngine:
         for child in available:
             weight = self._weight(child, context)
             candidates.append((weight, child))
-        remaining = list(candidates)
+        positive = [item for item in candidates if item[0] > 0]
+        remaining = positive or candidates
         while remaining:
             chosen = self._rng.weighted_choice((item[1], item[0]) for item in remaining)
             remaining = [item for item in remaining if item[1] is not chosen]
@@ -356,6 +357,8 @@ class BehaviorTreeEngine:
         if node.type != "Action" or not node.action_id:
             return node.weight
         weight = self._base_weight(node, context)
+        if weight <= 0:
+            return 0.0
         weight *= self._rng.uniform(1.0 - self._tuning.action.random_spread, 1.0 + self._tuning.action.random_spread)
         return max(0.01, weight)
 
@@ -363,6 +366,9 @@ class BehaviorTreeEngine:
         if node.type != "Action" or not node.action_id:
             return node.weight
         profile = self._bundle.action(node.action_id)
+        items = self._blackboard.items(context.character_id)
+        if any(item not in items for item in profile.required_items):
+            return 0.0
         tuning = self._tuning.action
         weight = node.weight
         if context.dominant:
