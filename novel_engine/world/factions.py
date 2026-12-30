@@ -23,6 +23,7 @@ class FactionSystem:
         self._bundle = bundle
         self._blackboard = blackboard
         self._config: dict[str, FactionConfig] = {item.id: item for item in bundle.world.factions}
+        blackboard.watch("config.revision", lambda _: self.reload())
 
     def reload(self) -> None:
         """按当前配置重建阵营索引。"""

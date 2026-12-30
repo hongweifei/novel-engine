@@ -33,6 +33,7 @@ class IntentModel:
         self._rules: list[IntentRuleConfig] = list(bundle.world.intent_rules)
         self._learner = IntentLearner(bundle, blackboard)
         self._deception = bundle.world.deception
+        blackboard.watch("config.revision", lambda _: self.reload())
 
     def reload(self) -> None:
         """按当前配置重建规则、情绪与学习参数。"""

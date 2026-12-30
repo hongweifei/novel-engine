@@ -29,6 +29,7 @@ class ResourceSystem:
         self._bundle = bundle
         self._board = blackboard
         self._config: dict[str, ResourceConfig] = {item.id: item for item in bundle.world.resources}
+        blackboard.watch("config.revision", lambda _: self.reload())
 
     def reload(self) -> None:
         """按当前配置重建资源定义。"""

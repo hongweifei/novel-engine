@@ -21,6 +21,7 @@ class EconomySystem:
         self._config = bundle.world.economy
         self._seed = int(seed or 0)
         self._merchants = {item.character: item for item in self._config.merchants}
+        blackboard.watch("config.revision", lambda _: self.reload())
 
     def reload(self) -> None:
         """按当前配置重建价格、商人索引。"""

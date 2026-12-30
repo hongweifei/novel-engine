@@ -13,6 +13,7 @@ class WorldTime:
         self._bundle = bundle
         self._blackboard = blackboard
         self._config = bundle.world.time
+        blackboard.watch("config.revision", lambda _: self.reload())
 
     def reload(self) -> None:
         """按当前配置重建时间参数。"""

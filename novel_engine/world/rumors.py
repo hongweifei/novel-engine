@@ -21,6 +21,7 @@ class RumorSystem:
         self._map = world_map
         self._rng = rng or Rng()
         self._settings = bundle.world.rumor_settings or {}
+        blackboard.watch("config.revision", lambda _: self.reload())
 
     def reload(self) -> None:
         """按当前配置重建传闻参数。"""

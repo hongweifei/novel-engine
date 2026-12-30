@@ -17,6 +17,7 @@ class WeatherSystem:
         self._config = bundle.world.weather
         self._rng = rng or Rng()
         self._states: dict[str, WeatherStateConfig] = {item.id: item for item in self._config.states}
+        blackboard.watch("config.revision", lambda _: self.reload())
 
     def reload(self) -> None:
         """按当前配置重建天气状态表。"""

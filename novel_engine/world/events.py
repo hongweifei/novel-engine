@@ -20,6 +20,7 @@ class EventBus:
         self._capture: list[WorldEvent] | None = None
         self._pending_cache: tuple[int, list[tuple[float, str, WorldEvent]]] | None = None
         blackboard.watch("events.pending_version", self._invalidate_pending)
+        blackboard.watch("config.revision", self._invalidate_pending)
 
     def reload(self) -> None:
         """队列保存在黑板，重建时失效解析缓存。"""

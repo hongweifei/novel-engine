@@ -14,6 +14,7 @@ class ScheduleSystem:
         self._bundle = bundle
         self._blackboard = blackboard
         self._schedules = bundle.world.npc_schedules or {}
+        blackboard.watch("config.revision", lambda _: self.reload())
 
     def reload(self) -> None:
         """按当前配置重建日程索引。"""

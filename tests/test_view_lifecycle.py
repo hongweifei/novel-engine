@@ -113,3 +113,28 @@ def test_replace_notifies_path_watchers() -> None:
     board.watch("flag", seen.append)
     board.replace({"flag": 2})
     assert seen == [2]
+
+
+def test_config_revision_invalidates_factions(engine: Engine) -> None:
+    engine.bundle.world.factions[0].name = "新码头帮"
+    engine.blackboard.set("config.revision", 1)
+    assert engine._world.factions.name("dock_union") == "新码头帮"
+
+
+def test_config_revision_invalidates_map_views(engine: Engine) -> None:
+    engine._world.map._views["stale"] = WorldMapLocation(type="town")
+    engine.blackboard.set("config.revision", 1)
+    assert engine._world.map._views == {}
+
+
+def test_config_revision_invalidates_pending_cache(engine: Engine) -> None:
+    engine._world.events.pending
+    assert engine._world.events._pending_cache is not None
+    engine.blackboard.set("config.revision", 1)
+    assert engine._world.events._pending_cache is None
+
+
+def test_relations_watch_external_replace(engine: Engine) -> None:
+    engine._context.relations.set("a", "b", 10)
+    engine.blackboard.replace({"relations": [{"source": "c", "target": "d", "strength": 20}]})
+    assert engine._context.relations.strength("c", "d") == 20

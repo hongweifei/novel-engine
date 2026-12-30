@@ -20,6 +20,7 @@ class WorldMap:
         self._views: dict[str, WorldMapLocation | None] = {}
         self._view_source: dict[str, Any] | None = None
         blackboard.watch("instance.locations", self._invalidate_views)
+        blackboard.watch("config.revision", self._invalidate_views)
 
     def reload(self) -> None:
         """按当前配置重建静态地点索引，并失效地点视图缓存。"""

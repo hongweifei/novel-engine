@@ -61,6 +61,8 @@ class RelationGraph:
         self._blackboard = blackboard
         self._bond_follow = bond_follow
         self._edges: dict[tuple[str, str], RelationEdge] = {(edge.source, edge.target): edge for edge in edges or []}
+        self._writing = False
+        blackboard.watch("relations", self._on_relations)
 
     @classmethod
     def from_blackboard(
@@ -85,10 +87,18 @@ class RelationGraph:
         return graph
 
     def persist(self) -> None:
-        self._blackboard.set(
-            "relations",
-            [edge.to_dict() for edge in self._edges.values()],
-        )
+        self._writing = True
+        try:
+            self._blackboard.set(
+                "relations",
+                [edge.to_dict() for edge in self._edges.values()],
+            )
+        finally:
+            self._writing = False
+
+    def _on_relations(self, value: Any = None) -> None:
+        if not self._writing:
+            self.reload()
 
     def reload(self) -> None:
         """按黑板重新载入关系边，用于隔离推演后恢复。"""

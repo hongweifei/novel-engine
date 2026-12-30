@@ -30,6 +30,7 @@ class PerceptionSystem:
         self._board = blackboard
         self._map = world_map
         self._config = dict(bundle.world.perception or {})
+        blackboard.watch("config.revision", lambda _: self.reload())
 
     def reload(self) -> None:
         """按当前配置重建感知参数。"""

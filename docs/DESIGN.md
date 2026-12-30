@@ -1444,12 +1444,24 @@ flowchart LR
 
 视图只保存规范化后的地点与事件对象，不保存会变化的业务状态。重建方法会清空缓存，隔离推演读取到的永远是当前快照对应的视图。
 
-**监听失效**：视图失效挂在黑板监听上。`instance.locations` 变化时清空地点视图，`events.pending_version` 变化时清空队列解析缓存。黑板 `replace` 会通知路径监听，因此隔离推演替换快照时也会自动失效，不依赖调用方显式重建。
+**监听失效**：每个系统监听自己的数据来源路径，变化时自动失效或重建。`config.revision` 由配置热加载递增，`relations` 由关系图自身写入时跳过，避免递归。黑板 `replace` 会通知路径监听，因此隔离推演替换快照时也会自动失效。
 
-| 视图 | 监听路径 | 失效动作 |
+| 系统 | 监听路径 | 失效动作 |
 |:--|:--|:--|
-| 地点视图 | `instance.locations` | 清空 `_views` 与来源身份 |
-| 投递队列 | `events.pending_version` | 清空解析缓存 |
+| 地图 | `instance.locations`、`config.revision` | 清空地点视图 |
+| 事件 | `events.pending_version`、`config.revision` | 清空队列缓存 |
+| 阵营 | `config.revision` | 重建阵营索引 |
+| 资源 | `config.revision` | 重建资源定义 |
+| 经济 | `config.revision` | 重建价格与商人索引 |
+| 天气 | `config.revision` | 重建天气状态表 |
+| 日程 | `config.revision` | 重建日程索引 |
+| 传闻 | `config.revision` | 重建传闻参数 |
+| 感知 | `config.revision` | 重建感知参数 |
+| 时间 | `config.revision` | 重建时间参数 |
+| 关系 | `relations` | 从黑板恢复关系边 |
+| 意图 | `config.revision` | 重建意图规则 |
+
+监听在构造时注册，系统销毁时随黑板一起释放。监听回调只做失效，不做业务计算，保证写入路径轻量。
 
 列表状态的合并按主键进行：关系边按起点与终点，世界事件与已知事件按事件编号，信念按对象，意图按标签，对白按说话人、听话人与时刻。这样两个行动各自新增的关系与事件不会互相覆盖。
 
