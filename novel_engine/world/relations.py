@@ -90,6 +90,14 @@ class RelationGraph:
             [edge.to_dict() for edge in self._edges.values()],
         )
 
+    def reload(self) -> None:
+        """按黑板重新载入关系边，用于隔离推演后恢复。"""
+        stored = self._blackboard.get("relations", []) or []
+        self._edges = {
+            (edge.source, edge.target): edge
+            for edge in (RelationEdge.from_dict(item) for item in stored if isinstance(item, dict))
+        }
+
     def get(self, source: str, target: str) -> RelationEdge | None:
         return self._edges.get((source, target))
 

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 from typing import Any
 
 from novel_engine.agency.executor import PlanExecutor
@@ -14,6 +15,7 @@ from novel_engine.core.action_categories import is_hostile, is_physical, is_soci
 from novel_engine.core.models import WorldEvent
 from novel_engine.core.rng import Rng
 from novel_engine.decision.beliefs import BeliefSet
+from novel_engine.orchestration.patches import diff, merge
 from novel_engine.orchestration.phases import SimulationPhase, SimulationReport
 from novel_engine.orchestration.resolver import PlannedTurn, TurnResolver, concurrent
 from novel_engine.orchestration.scheduler import AgentTicket, TickScheduler
@@ -71,6 +73,7 @@ class WorldSimulation:
         self._last_report = SimulationReport()
         self._last_events: list[WorldEvent] = []
         self._replanned = 0
+        self._isolated = 0
 
     def set_active_character(self, character_id: str) -> None:
         self._active_character = character_id
@@ -79,6 +82,7 @@ class WorldSimulation:
         span = max(1, ticks)
         report = SimulationReport(ticks=span)
         self._replanned = 0
+        self._isolated = 0
         self._last_events = []
         start = self._board.sim_tick()
         protagonist = self._bundle.meta.protagonist
@@ -96,6 +100,7 @@ class WorldSimulation:
                 cursor = completion
             report.applied += self._apply_group(group, protagonist)
             report.replanned = self._replanned
+            report.isolated = self._isolated
             report.phases.append(SimulationPhase.RESOLUTION.value)
             report.phases.append(SimulationPhase.APPLY.value)
         if start + span > cursor:
@@ -133,11 +138,26 @@ class WorldSimulation:
         return [(completion, groups[completion]) for completion in sorted(groups)]
 
     def _apply_group(self, group: list[PlannedTurn], protagonist: str) -> int:
-        applied = 0
-        for turn in group:
-            if self._apply_npc(turn, protagonist):
-                applied += 1
-        return applied
+        interrupted = [turn for turn in group if turn.interrupted]
+        for turn in interrupted:
+            self._apply_npc(turn, protagonist)
+        active = [turn for turn in group if not turn.interrupted]
+        if not self._tuning.isolate or len(active) <= 1:
+            for turn in active:
+                self._apply_npc(turn, protagonist)
+            return len(active)
+        base = self._board.snapshot()
+        results: list[tuple[PlannedTurn, Any]] = []
+        for turn in sorted(active, key=lambda item: (item.priority, item.character_id)):
+            self._board.replace(copy.deepcopy(base))
+            self._relations.reload()
+            self._apply_npc(turn, protagonist)
+            results.append((turn, self._board.snapshot()))
+        patches = [diff(base, result) for _, result in sorted(results, key=lambda item: item[0].priority)]
+        self._board.replace(merge(base, patches))
+        self._relations.reload()
+        self._isolated += len(active)
+        return len(active)
 
     def _apply_resource_alerts(self, alerts: list[Any]) -> None:
         for alert in alerts:
