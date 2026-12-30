@@ -680,7 +680,12 @@ class Engine:
         )
         self._perception = PerceptionSystem(self._bundle, self._blackboard, self._world.map)
         self._relations = RelationGraph.from_blackboard(self._blackboard, self._bundle.characters)
-        self._relations_voice = DialogueProfiles(self._bundle, self._blackboard, self._relations)
+        self._relations_voice = DialogueProfiles(
+            self._bundle,
+            self._blackboard,
+            self._relations,
+            self._world.factions,
+        )
         self._category_learner = GoalCategoryLearner(self._bundle)
         self._category_learner.apply(self._category_learner.learn())
         self._pov = PovManager(self._bundle, self._blackboard)

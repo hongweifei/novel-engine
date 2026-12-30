@@ -11,6 +11,7 @@ DEFAULTS = {
     "hostile_urgency": 15.0,
     "death_delta": -15.0,
     "death_urgency": 20.0,
+    "faction_hostile_delta": -5.0,
 }
 
 
@@ -22,12 +23,14 @@ class ReactionSystem:
         goals: Any,
         relations: Any,
         perception: Any = None,
+        factions: Any = None,
     ) -> None:
         self._bundle = bundle
         self._board = blackboard
         self._goals = goals
         self._relations = relations
         self._perception = perception
+        self._factions = factions
         self._settings = {**DEFAULTS, **dict(bundle.world.reaction_settings or {})}
 
     def scan(self, character_id: str) -> int:
@@ -58,6 +61,14 @@ class ReactionSystem:
                 tick,
                 str(event.get("type", "")),
             )
+            faction = self._factions.faction_of(character_id) if self._factions is not None else ""
+            if faction:
+                self._factions.adjust_reputation(
+                    faction,
+                    source,
+                    float(self._settings["faction_hostile_delta"]),
+                    category,
+                )
             self._boost(character_id, float(self._settings["hostile_urgency"]))
             return True
         if event.get("type") == "death" and source == protagonist and character_id != protagonist:

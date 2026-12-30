@@ -128,6 +128,16 @@ class GoalCategoryConfig(FlexibleModel):
     keywords: dict[str, int] = Field(default_factory=dict)
 
 
+class FactionConfig(FlexibleModel):
+    id: str
+    name: str = ""
+    kind: Literal["faction", "gang", "family", "sect", "nation", "organization", "school"] = "faction"
+    symbol: str = ""
+    territory: list[str] = Field(default_factory=list)
+    stance: dict[str, float] = Field(default_factory=dict)
+    goals: list[str] = Field(default_factory=list)
+
+
 class WorldConfig(FlexibleModel):
     name: str
     tagline: str = ""
@@ -142,6 +152,7 @@ class WorldConfig(FlexibleModel):
     location_lexicon: dict[str, str] = Field(default_factory=dict)
     perception: dict[str, Any] = Field(default_factory=dict)
     goal_categories: list[GoalCategoryConfig] = Field(default_factory=list)
+    factions: list[FactionConfig] = Field(default_factory=list)
     default_location_lexicon: str = "default"
     simulation_frequency: SimulationFrequencyConfig = Field(default_factory=SimulationFrequencyConfig)
 
@@ -213,6 +224,7 @@ class CharacterConfig(FlexibleModel):
     language_fingerprint: dict[str, Any] = Field(default_factory=dict)
     perception: dict[str, Any] = Field(default_factory=dict)
     address: str = ""
+    faction: str = ""
     pov_weight: float = Field(default=0.0, ge=0.0, le=5.0)
     voice: VoiceConfig = Field(default_factory=VoiceConfig)
     behavior_tree_id: str | None = None

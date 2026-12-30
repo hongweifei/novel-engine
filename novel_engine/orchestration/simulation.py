@@ -49,6 +49,7 @@ class WorldSimulation:
             self._goals,
             self._relations,
             perception=self._perception,
+            factions=self._world.factions,
         )
         self._conversations = context.conversations
         self._active_character = ""

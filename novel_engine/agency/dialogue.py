@@ -25,22 +25,25 @@ class RelationVoice:
 
 
 class DialogueProfiles:
-    def __init__(self, bundle: Any, blackboard: Any, relations: Any) -> None:
+    def __init__(self, bundle: Any, blackboard: Any, relations: Any, factions: Any = None) -> None:
         self._bundle = bundle
         self._board = blackboard
         self._relations = relations
+        self._factions = factions
 
     def strength(self, source: str, target: str) -> float:
         edge = self._relations.get(source, target)
-        return edge.strength if edge else 0.0
+        value = edge.strength if edge else 0.0
+        if self._factions is not None:
+            value += self._factions.stance_between(source, target)
+        return max(-100.0, min(100.0, value))
 
     def profiles(self, character_id: str, participants: list[str]) -> list[RelationVoice]:
         result: list[RelationVoice] = []
         for participant in participants:
             if participant == character_id or participant not in self._bundle.characters:
                 continue
-            edge = self._relations.get(character_id, participant)
-            strength = edge.strength if edge else 0.0
+            strength = self.strength(character_id, participant)
             character = self._bundle.character(participant)
             name = character.name
             address = character.address or name

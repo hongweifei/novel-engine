@@ -243,5 +243,35 @@
         "比对": 2
       }
     }
+  ],
+  "factions": [
+    {
+      "id": "dock_union",
+      "name": "码头帮",
+      "kind": "gang",
+      "territory": [
+        "第三码头",
+        "码头仓库"
+      ],
+      "stance": {
+        "syndicate": -70
+      },
+      "goals": [
+        "控制码头货运"
+      ]
+    },
+    {
+      "id": "syndicate",
+      "name": "黑鸦会",
+      "kind": "gang",
+      "territory": [
+        "废弃仓库",
+        "老街"
+      ],
+      "stance": {},
+      "goals": [
+        "吞并码头"
+      ]
+    }
   ]
 }

@@ -625,7 +625,8 @@
         "scent_types": [
           "blood"
         ]
-      }
+      },
+      "faction": "dock_union"
     },
     {
       "id": "heijiake",
@@ -769,7 +770,8 @@
           "低声说",
           "敲了敲桌面"
         ]
-      }
+      },
+      "faction": "syndicate"
     },
     {
       "id": "pharmacist",

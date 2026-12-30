@@ -64,7 +64,20 @@ def validate_bundle(bundle: ConfigBundle) -> GenreReport:
                         GenreIssue("error", "missing_action", f"行为树 {tree.id} 引用了不存在的动作 {node.action_id}")
                     )
     location_types = {item.type for item in bundle.world.world_map.locations.values()}
+    location_names = set(bundle.world.world_map.locations)
     category_ids = {category.id for category in bundle.world.goal_categories}
+    faction_ids = {faction.id for faction in bundle.world.factions}
+    for faction in bundle.world.factions:
+        for other in faction.stance:
+            if other not in faction_ids:
+                report.issues.append(
+                    GenreIssue("error", "unknown_faction", f"阵营 {faction.id} 的关系对象 {other} 不存在")
+                )
+        for location in faction.territory:
+            if location not in location_names:
+                report.issues.append(
+                    GenreIssue("warning", "unknown_territory", f"阵营 {faction.id} 的领地 {location} 不在世界地图里")
+                )
     base_scents = set(BASE_SCENT_TYPES)
     configured_scents = set(bundle.world.perception.get("scent_types", base_scents))
     for scent in configured_scents - base_scents:
@@ -82,6 +95,14 @@ def validate_bundle(bundle: ConfigBundle) -> GenreReport:
                 )
         if character.behavior_tree_id and character.behavior_tree_id not in bundle.trees:
             report.issues.append(GenreIssue("error", "missing_tree", f"角色 {character.id} 的行为树不存在"))
+        if character.faction and character.faction not in faction_ids:
+            report.issues.append(
+                GenreIssue(
+                    "error",
+                    "unknown_character_faction",
+                    f"角色 {character.id} 的阵营 {character.faction} 不存在",
+                )
+            )
         for goal in character.goals:
             if goal.category and goal.category not in category_ids:
                 report.issues.append(

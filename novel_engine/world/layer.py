@@ -10,6 +10,7 @@ from novel_engine.core.conditions import ConditionContext
 from novel_engine.core.models import WorldEvent
 from novel_engine.core.rng import Rng
 from novel_engine.world.events import EventBus
+from novel_engine.world.factions import FactionSystem
 from novel_engine.world.map import WorldMap
 from novel_engine.world.rumors import RumorSystem
 from novel_engine.world.schedules import ScheduleSystem
@@ -26,6 +27,7 @@ class WorldLayer:
         self.events = EventBus(bundle, blackboard, self.map)
         self.schedules = ScheduleSystem(bundle, blackboard)
         self.rumors = RumorSystem(bundle, blackboard, self.map, self._rng)
+        self.factions = FactionSystem(bundle, blackboard)
 
     def tick(self, ticks: int, blackboard: Blackboard | None = None) -> list[WorldEvent]:
         board = blackboard or self._blackboard
