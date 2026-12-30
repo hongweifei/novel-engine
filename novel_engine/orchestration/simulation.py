@@ -15,7 +15,7 @@ from novel_engine.core.models import WorldEvent
 from novel_engine.core.rng import Rng
 from novel_engine.decision.beliefs import BeliefSet
 from novel_engine.orchestration.phases import SimulationPhase, SimulationReport
-from novel_engine.orchestration.resolver import PlannedTurn, TurnResolver
+from novel_engine.orchestration.resolver import PlannedTurn, TurnResolver, concurrent
 from novel_engine.orchestration.scheduler import AgentTicket, TickScheduler
 from novel_engine.world.scene_state import build_scene_state
 
@@ -86,14 +86,15 @@ class WorldSimulation:
         report.due_agents = due_count
         report.planned = len(planned)
         report.phases.append(SimulationPhase.DECISION.value)
+        resolved = self._resolver.resolve(planned)
+        report.interrupted = sum(1 for turn in resolved if turn.interrupted)
+        report.parallel = len(concurrent(resolved))
         cursor = start
-        for completion, group in self._timeline(planned, start, span):
+        for completion, group in self._timeline(resolved, start, span):
             if completion > cursor:
                 self._advance_world(completion - cursor, report)
                 cursor = completion
-            interrupted, applied = self._resolve_group(group, protagonist)
-            report.interrupted += interrupted
-            report.applied += applied
+            report.applied += self._apply_group(group, protagonist)
             report.replanned = self._replanned
             report.phases.append(SimulationPhase.RESOLUTION.value)
             report.phases.append(SimulationPhase.APPLY.value)
@@ -131,14 +132,12 @@ class WorldSimulation:
             groups.setdefault(min(start + span, bucket), []).append(turn)
         return [(completion, groups[completion]) for completion in sorted(groups)]
 
-    def _resolve_group(self, group: list[PlannedTurn], protagonist: str) -> tuple[int, int]:
-        resolved = self._resolver.resolve(group)
-        interrupted = sum(1 for turn in resolved if turn.interrupted)
+    def _apply_group(self, group: list[PlannedTurn], protagonist: str) -> int:
         applied = 0
-        for turn in resolved:
+        for turn in group:
             if self._apply_npc(turn, protagonist):
                 applied += 1
-        return interrupted, applied
+        return applied
 
     def _apply_resource_alerts(self, alerts: list[Any]) -> None:
         for alert in alerts:
@@ -260,6 +259,8 @@ class WorldSimulation:
             profile = self._bundle.action(action.action_id)
             items = self._board.items(character_id)
             missing = [item for item in profile.required_items if item not in items]
+            start_tick = self._board.sim_tick()
+            duration = max(1, int(getattr(action, "actual_duration", 1) or 1))
             turn = PlannedTurn(
                 character_id=character_id,
                 priority=self._priority(character_id),
@@ -267,6 +268,8 @@ class WorldSimulation:
                 plan=plan,
                 arbitration=arbitration,
                 scene=scene,
+                start_tick=start_tick,
+                end_tick=start_tick + duration,
             )
             if missing:
                 turn.interrupted = True
@@ -365,6 +368,7 @@ class WorldSimulation:
             return False
         turn.plan = plan
         turn.action = action
+        turn.end_tick = turn.start_tick + max(1, int(getattr(action, "actual_duration", 1) or 1))
         turn.interrupted = False
         turn.reason = ""
         turn.notes.append("重规划后重试")
