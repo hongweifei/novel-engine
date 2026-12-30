@@ -10,7 +10,7 @@ from novel_engine.agency.memory import PlanMemory, PlanOutcome
 from novel_engine.agency.plan import Plan
 from novel_engine.agency.planner import PlanPlanner
 from novel_engine.agency.reactions import ReactionSystem
-from novel_engine.core.action_categories import is_physical, is_social, relation_tone
+from novel_engine.core.action_categories import is_hostile, is_physical, is_social, relation_tone
 from novel_engine.core.models import WorldEvent
 from novel_engine.core.rng import Rng
 from novel_engine.decision.beliefs import BeliefSet
@@ -69,12 +69,14 @@ class WorldSimulation:
         self._conversations = context.conversations
         self._active_character = ""
         self._last_report = SimulationReport()
+        self._replanned = 0
 
     def set_active_character(self, character_id: str) -> None:
         self._active_character = character_id
 
     def tick(self, ticks: int) -> list[WorldEvent]:
         report = SimulationReport(ticks=ticks)
+        self._replanned = 0
         events = self._world.tick(ticks)
         report.phases.append(SimulationPhase.TIME.value)
         self._relations.decay(self._bundle.world.relation_decay, self._board.sim_tick(), ticks)
@@ -86,6 +88,7 @@ class WorldSimulation:
         report.due_agents = due
         report.planned = planned
         report.interrupted = interrupted
+        report.replanned = self._replanned
         report.applied = applied
         report.phases.append(SimulationPhase.DECISION.value)
         report.phases.append(SimulationPhase.RESOLUTION.value)
@@ -246,19 +249,30 @@ class WorldSimulation:
         self._board.set("scene", turn.scene)
         try:
             if turn.interrupted:
-                turn.plan.fail(turn.reason)
-                turn.notes.append(turn.reason)
-                self._store_plan(turn.character_id, turn.plan)
+                reason = turn.reason
+                turn.plan.fail(reason)
+                turn.notes.append(reason)
+                self._record_outcome(turn.character_id, turn.plan)
                 self._context.emit(
                     "npc.interrupted",
                     {
                         "character": turn.character_id,
                         "action": turn.action.action_id,
-                        "reason": turn.reason,
+                        "reason": reason,
                         "chapter": int(self._board.get("current_chapter", 1) or 1),
                     },
                 )
-                return False
+                if not self._replan_npc(turn):
+                    self._store_plan(turn.character_id, turn.plan)
+                    return False
+                self._context.emit(
+                    "npc.replanned",
+                    {
+                        "character": turn.character_id,
+                        "action": turn.action.action_id,
+                        "chapter": int(self._board.get("current_chapter", 1) or 1),
+                    },
+                )
             self._executor.execute(
                 int(self._board.get("current_chapter", 1) or 1),
                 turn.character_id,
@@ -280,18 +294,7 @@ class WorldSimulation:
                     self._broadcast_dialogue(dialogue, protagonist)
             turn.plan.advance(turn.action.action_id)
             if turn.plan.status == "completed":
-                category = self._planner.category(turn.plan.goal_id, turn.character_id)
-                self._plan_memory.record(
-                    PlanOutcome(
-                        goal_id=turn.plan.goal_id,
-                        steps=[step.action_id for step in turn.plan.steps],
-                        category=category,
-                        success=turn.plan.success,
-                        reason=next((step.reason for step in turn.plan.steps if step.reason), ""),
-                        tick=self._board.sim_tick(),
-                        chapter=int(self._board.get("current_chapter", 1) or 1),
-                    )
-                )
+                category = self._record_outcome(turn.character_id, turn.plan)
                 self._intents.learner.record(
                     turn.character_id,
                     [self._bundle.action(step.action_id).category for step in turn.plan.steps],
@@ -307,6 +310,50 @@ class WorldSimulation:
             return True
         finally:
             self._board.set("scene", previous)
+
+    def _replan_npc(self, turn: PlannedTurn) -> bool:
+        if turn.plan is None or not turn.plan.goal_id:
+            return False
+        plan = self._planner.plan(
+            turn.character_id,
+            turn.plan.goal_id,
+            self._board.sim_tick(),
+            turn.scene,
+            exclude={turn.action.action_id},
+        )
+        if not plan.steps:
+            return False
+        action = self._plan_executor.next_action(turn.character_id, plan, turn.arbitration.dominant)
+        if action is None or action.action_id == turn.action.action_id:
+            return False
+        if (
+            action.target_id == turn.action.target_id
+            and is_hostile(action.category)
+            and is_hostile(turn.action.category)
+        ):
+            return False
+        turn.plan = plan
+        turn.action = action
+        turn.interrupted = False
+        turn.reason = ""
+        turn.notes.append("重规划后重试")
+        self._replanned += 1
+        return True
+
+    def _record_outcome(self, character_id: str, plan: Plan) -> str:
+        category = self._planner.category(plan.goal_id, character_id)
+        self._plan_memory.record(
+            PlanOutcome(
+                goal_id=plan.goal_id,
+                steps=[step.action_id for step in plan.steps],
+                category=category,
+                success=plan.success,
+                reason=next((step.reason for step in plan.steps if step.reason), ""),
+                tick=self._board.sim_tick(),
+                chapter=int(self._board.get("current_chapter", 1) or 1),
+            )
+        )
+        return category
 
     def _store_plan(self, character_id: str, plan: Plan) -> None:
         if plan.status == "completed":

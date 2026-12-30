@@ -21,6 +21,7 @@ class SimulationReport:
     due_agents: int = 0
     planned: int = 0
     interrupted: int = 0
+    replanned: int = 0
     applied: int = 0
     events: int = 0
     resource_alerts: int = 0

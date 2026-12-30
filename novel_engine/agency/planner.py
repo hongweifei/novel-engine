@@ -32,10 +32,18 @@ class PlanPlanner:
     def category(self, goal_id: str, character_id: str = "") -> str:
         return self._categorizer.categorize(goal_id, character_id)
 
-    def plan(self, character_id: str, goal_id: str, tick: int, scene: dict | None = None) -> Plan:
+    def plan(
+        self,
+        character_id: str,
+        goal_id: str,
+        tick: int,
+        scene: dict | None = None,
+        exclude: set[str] | None = None,
+    ) -> Plan:
         location = self._board.location(character_id)
         steps: list[PlanStep] = []
-        for index, (goal, action_id) in enumerate(self._steps(character_id, goal_id, scene)):
+        selected = self._steps(character_id, goal_id, scene, exclude)
+        for index, (goal, action_id) in enumerate(selected):
             target_location = location
             if is_movement(self._bundle.action(action_id).category):
                 target_location = self._destination(character_id, location, goal_id)
@@ -54,7 +62,13 @@ class PlanPlanner:
             created_tick=tick,
         )
 
-    def _steps(self, character_id: str, goal_id: str, scene: dict | None = None) -> list[tuple[str, str]]:
+    def _steps(
+        self,
+        character_id: str,
+        goal_id: str,
+        scene: dict | None = None,
+        exclude: set[str] | None = None,
+    ) -> list[tuple[str, str]]:
         goal = self._find_goal(character_id, goal_id)
         if goal is not None and goal.plan_steps:
             context = ConditionContext(blackboard=self._board, character_id=character_id, scene=scene or {})
@@ -63,21 +77,27 @@ class PlanPlanner:
                 if step.when is not None and not evaluate(step.when, context):
                     continue
                 candidates = [
-                    candidate for candidate in [step.action, *step.alternatives] if candidate in self._bundle.actions
+                    candidate
+                    for candidate in [step.action, *step.alternatives]
+                    if candidate in self._bundle.actions and candidate not in (exclude or set())
                 ]
                 if not candidates:
                     continue
                 action = self._choose_step(goal.id, character_id, position, candidates)
                 steps.append((step.goal or goal.scene_goal or goal.statement, action))
             return steps
-        default = self._default_steps(character_id, goal)
+        default = [
+            (label, action)
+            for label, action in self._default_steps(character_id, goal)
+            if action not in (exclude or set())
+        ]
         if self._memory is None:
             return default
         return self._memory.best_steps(
             goal_id,
             self.category(goal_id, character_id),
             default,
-            self._candidates(default),
+            [item for item in self._candidates(default) if item not in (exclude or set())],
         )
 
     def _choose_step(self, goal_id: str, character_id: str, position: int, candidates: list[str]) -> str:
