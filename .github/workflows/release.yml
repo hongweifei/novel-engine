@@ -22,5 +22,7 @@ jobs:
       - name: 创建发布
         uses: softprops/action-gh-release@v3
         with:
-          files: dist/*
+          files: |
+            dist/*.whl
+            dist/*.tar.gz
           generate_release_notes: true
