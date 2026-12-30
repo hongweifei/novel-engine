@@ -74,3 +74,34 @@ def test_tick_advances_the_full_span(engine: Engine) -> None:
     events = engine._simulation.tick(5)
     assert engine.blackboard.sim_tick() == before + 5
     assert isinstance(events, list)
+
+
+def test_exact_endpoints_without_window(engine: Engine) -> None:
+    simulation = engine._simulation
+    simulation._tuning.window = 0.0
+    turns = [
+        _turn("slow", ActionResult("strike", "slow", category="combat"), 1, 3),
+        _turn("fast", ActionResult("strike", "fast", category="combat"), 2, 1),
+        _turn("mid", ActionResult("strike", "mid", category="combat"), 3, 2.5),
+    ]
+    timeline = simulation._timeline(turns, start=0, span=10)
+    assert [completion for completion, _ in timeline] == [1, 2.5, 3]
+
+
+def test_same_instant_groups(engine: Engine) -> None:
+    simulation = engine._simulation
+    simulation._tuning.window = 0.0
+    turns = [
+        _turn("a", ActionResult("strike", "a", category="combat"), 1, 2),
+        _turn("b", ActionResult("strike", "b", category="combat"), 2, 2),
+    ]
+    timeline = simulation._timeline(turns, start=0, span=10)
+    assert len(timeline) == 1
+    assert len(timeline[0][1]) == 2
+
+
+def test_tick_accepts_fractional_span(engine: Engine) -> None:
+    before = engine.blackboard.sim_tick()
+    engine._simulation.tick(1.5)
+    assert engine.blackboard.sim_tick() == before + 1.5
+    assert engine._simulation.report()["ticks"] == 1.5

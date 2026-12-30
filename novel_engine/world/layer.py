@@ -59,7 +59,7 @@ class WorldLayer:
                 reliability=0.9,
             )
 
-    def move(self, character_id: str, target_location: str) -> int:
+    def move(self, character_id: str, target_location: str) -> float:
         return self.map.move(character_id, target_location)
 
     def get_present_characters(self, location: str) -> list[str]:

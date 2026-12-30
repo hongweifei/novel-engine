@@ -132,13 +132,19 @@ class WorldSimulation:
         report.phases.append(SimulationPhase.SETTLE.value)
 
     def _timeline(self, planned: list[PlannedTurn], start: float, span: float) -> list[tuple[float, list[PlannedTurn]]]:
-        window = max(1.0, float(self._tuning.window))
+        window = max(0.0, float(self._tuning.window))
         groups: dict[float, list[PlannedTurn]] = {}
         for turn in planned:
-            duration = max(0.001, float(getattr(turn.action, "actual_duration", 1) or 1))
-            offset = min(span, duration)
-            bucket = start + math.ceil(offset / window) * window
-            groups.setdefault(min(start + span, bucket), []).append(turn)
+            end = (
+                turn.end_tick
+                if turn.end_tick > start
+                else start + max(0.001, float(getattr(turn.action, "actual_duration", 1) or 1))
+            )
+            offset = min(span, end - start)
+            if offset <= 0:
+                continue
+            completion = start + offset if window <= 0 else start + math.ceil(offset / window) * window
+            groups.setdefault(min(start + span, completion), []).append(turn)
         return [(completion, groups[completion]) for completion in sorted(groups)]
 
     def _apply_group(self, group: list[PlannedTurn], protagonist: str) -> int:

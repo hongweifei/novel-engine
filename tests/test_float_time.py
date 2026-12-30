@@ -44,3 +44,21 @@ def test_time_game_tick_keeps_int_day_hour(engine: Engine) -> None:
     assert value["day"] == 1
     assert value["hour"] == 3
     assert value["tick"] == 3.5
+
+
+def test_fractional_movement(engine: Engine) -> None:
+    from novel_engine.config.schemas import WeatherConfig, WeatherStateConfig
+
+    engine.bundle.world.weather = WeatherConfig(
+        enabled=True,
+        start="rain",
+        transition=0.0,
+        states=[WeatherStateConfig(id="rain", label="雨", movement=1.5)],
+    )
+    engine.blackboard.set("characters.lin_mo.current.location", "第三码头")
+    cost = engine._world.map.move("lin_mo", "废弃仓库")
+    assert cost == 3.0
+    engine._world.map.tick(1.5)
+    assert engine.blackboard.location("lin_mo") == "第三码头"
+    engine._world.map.tick(1.5)
+    assert engine.blackboard.location("lin_mo") == "废弃仓库"

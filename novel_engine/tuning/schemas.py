@@ -253,7 +253,7 @@ class SimulationTuning(TuningModel):
     mid_ticks: int = Field(default=4, ge=1, le=48)
     far_ticks: int = Field(default=8, ge=1, le=96)
     actions_per_chapter: int = Field(default=12, ge=1, le=100)
-    window: float = Field(default=1.0, ge=0.1, le=10.0)
+    window: float = Field(default=0.0, ge=0.0, le=10.0)
     isolate: bool = True
 
 

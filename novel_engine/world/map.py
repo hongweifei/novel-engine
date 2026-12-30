@@ -244,11 +244,11 @@ class WorldMap:
                     queue.append((neighbor, cost + weight))
         return 99
 
-    def move(self, character_id: str, target: str) -> int:
+    def move(self, character_id: str, target: str) -> float:
         current = str(self._blackboard.get(f"characters.{character_id}.current.location", "") or "")
-        cost = round(self.distance(current, target) * self._movement_multiplier())
+        cost = float(self.distance(current, target) * self._movement_multiplier())
         self._blackboard.set(f"characters.{character_id}.current.moving_to", target)
-        self._blackboard.set(f"characters.{character_id}.current.remaining_ticks", float(cost))
+        self._blackboard.set(f"characters.{character_id}.current.remaining_ticks", cost)
         return cost
 
     def _movement_multiplier(self) -> float:
