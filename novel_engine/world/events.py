@@ -59,6 +59,25 @@ class EventBus:
         kept = {index for index, _ in keep}
         return [item for index, item in indexed if index in kept]
 
+    def chain(self, event_id: str) -> list[dict[str, Any]]:
+        """沿 `causes` 反查事件链，返回从自身到根因的顺序。"""
+        events = self._blackboard.get("world_events", []) or []
+        by_id = {str(item.get("event_id", "")): item for item in events if isinstance(item, dict)}
+        result: list[dict[str, Any]] = []
+        stack = [event_id]
+        seen: set[str] = set()
+        while stack:
+            current = stack.pop()
+            if current in seen:
+                continue
+            seen.add(current)
+            event = by_id.get(current)
+            if event is None:
+                continue
+            result.append(event)
+            stack.extend(str(cause) for cause in event.get("causes", []) or [])
+        return result
+
     def get_events(self, location: str, tick: int | None = None) -> list[dict[str, Any]]:
         events = self._blackboard.get("world_events", []) or []
         if tick is None:

@@ -224,6 +224,7 @@ class EconomyConfig(FlexibleModel):
     production: list[ProductionConfig] = Field(default_factory=list)
     merchants: list[MerchantConfig] = Field(default_factory=list)
     elasticity: float = Field(default=0.05, ge=0.0, le=1.0)
+    stock_elasticity: float = Field(default=0.0, ge=0.0, le=1.0)
     drift: float = Field(default=0.0, ge=0.0, le=1.0)
     spread: float = Field(default=0.1, ge=0.0, le=1.0)
     min_price: float = Field(default=0.1, gt=0.0)
@@ -255,12 +256,6 @@ class WeatherConfig(FlexibleModel):
     start: str = "clear"
     transition: float = Field(default=0.2, ge=0.0, le=1.0)
     states: list[WeatherStateConfig] = Field(default_factory=list)
-    elasticity: float = Field(default=0.05, ge=0.0, le=1.0)
-    drift: float = Field(default=0.0, ge=0.0, le=1.0)
-    spread: float = Field(default=0.1, ge=0.0, le=1.0)
-    min_price: float = Field(default=0.1, gt=0.0)
-    max_price: float = Field(default=1000.0, gt=0.0)
-    stock_locations: list[str] = Field(default_factory=list)
 
 
 class DeceptionConfig(FlexibleModel):
@@ -425,6 +420,10 @@ class EffectConfig(FlexibleModel):
     location: str = ""
     axis: str = ""
     threshold: float | None = None
+    rounds: int | None = None
+    concession: float | None = None
+    leverage: float | None = None
+    gain: float | None = None
     success_flag: str = ""
     failure_flag: str = ""
     confidence: float | None = None

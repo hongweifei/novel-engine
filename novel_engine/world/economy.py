@@ -27,17 +27,19 @@ class EconomySystem:
     def currency(self) -> str:
         return str(self._config.currency)
 
-    def price(self, resource_id: str) -> float:
+    def price(self, resource_id: str, location: str = "") -> float:
         stored = self._board.get(f"{PRICE_PATH}.{resource_id}", None)
-        if stored is not None:
-            return float(stored)
-        return float((self._config.prices or {}).get(resource_id, 1.0))
+        base = float(stored) if stored is not None else float((self._config.prices or {}).get(resource_id, 1.0))
+        elasticity = float(self._config.stock_elasticity or 0.0)
+        if location and elasticity > 0:
+            base = base / (1.0 + elasticity * self.stock(location, resource_id))
+        return base
 
     def pressure(self, resource_id: str) -> float:
         return float(self._board.get(f"{PRESSURE_PATH}.{resource_id}", 0.0) or 0.0)
 
-    def quote(self, resource_id: str, quantity: float, side: str = "buy") -> float:
-        unit = self.price(resource_id)
+    def quote(self, resource_id: str, quantity: float, side: str = "buy", location: str = "") -> float:
+        unit = self.price(resource_id, location)
         spread = float(self._config.spread or 0.0)
         unit = unit * (1 + spread) if side == "buy" else unit * (1 - spread)
         return max(0.0, unit * max(0.0, quantity))
@@ -59,10 +61,10 @@ class EconomySystem:
         quantity = self._available(resource_id, quantity, location)
         if quantity <= 0:
             return 0.0
-        quantity = self._affordable(character_id, resource_id, quantity)
+        quantity = self._affordable(character_id, resource_id, quantity, location)
         if quantity <= 0:
             return 0.0
-        cost = self.quote(resource_id, quantity, "buy")
+        cost = self.quote(resource_id, quantity, "buy", location)
         self._move(character_id, self.currency(), -cost)
         self._move(character_id, resource_id, quantity)
         if location and self.supports_stock(location):
@@ -77,7 +79,7 @@ class EconomySystem:
         quantity = min(quantity, held)
         if quantity <= 0:
             return 0.0
-        revenue = self.quote(resource_id, quantity, "sell")
+        revenue = self.quote(resource_id, quantity, "sell", location)
         self._move(character_id, resource_id, -quantity)
         self._move(character_id, self.currency(), revenue)
         if location and self.supports_stock(location):
@@ -158,8 +160,8 @@ class EconomySystem:
             return min(quantity, self.stock(location, resource_id))
         return quantity
 
-    def _affordable(self, character_id: str, resource_id: str, quantity: float) -> float:
-        unit = self.price(resource_id) * (1 + float(self._config.spread or 0.0))
+    def _affordable(self, character_id: str, resource_id: str, quantity: float, location: str = "") -> float:
+        unit = self.price(resource_id, location) * (1 + float(self._config.spread or 0.0))
         if unit <= 0:
             return quantity
         balance = float(

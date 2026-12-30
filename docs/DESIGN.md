@@ -895,6 +895,16 @@ flowchart TB
 
 每个事件带 `importance`。世界事件超过 `max_world_events`、角色已知事件超过 `max_known_events` 时，优先保留高重要性事件，并按时间顺序保留剩余部分。
 
+事件可以声明 `causes`，记录导致它的事件编号。`EventBus.chain` 沿 `causes` 反查，从当前事件回溯到根因，形成因果链。因果链用于复盘、评审与叙事解释，不改变传播规则。
+
+```json
+{
+  "event_id": "ev_fight",
+  "type": "npc_action",
+  "causes": ["ev_insult", "ev_rumor"]
+}
+```
+
 **感知通道**：
 
 | 通道 | 判定 |
@@ -1118,6 +1128,7 @@ flowchart LR
 | 供需 | 买入积累需求压力，卖出积累供给压力，价格按 `elasticity` 响应 |
 | 回归 | `equilibrium` 给出目标价，价格每刻向目标回归 |
 | 库存 | `stock_locations` 声明有库存的地点，买卖受库存约束 |
+| 地点价格 | `stock_elasticity` 让库存多的地点价格更低 |
 
 价格公式：`价格 = 价格 × (1 + 压力 × elasticity)`，再向 `equilibrium` 回归，再叠加确定性漂移，最后按上下限截断。压力每刻衰减。
 
@@ -1719,6 +1730,36 @@ flowchart LR
 | `success_flag` / `failure_flag` | 成功或失败时设置的全局标志 |
 
 判定使用全局种子，结果可复现。谈判结果写入动作元数据，评审层可以看到成功与否。
+
+**多轮议价**：一次判定可能不够，谈判可以分多轮报价，每轮目标抗拒度按 `concession` 下降。
+
+```json
+{
+  "type": "negotiate_rounds",
+  "target": "lao_zhou",
+  "rounds": 3,
+  "threshold": 50,
+  "concession": 0.15,
+  "gain": 5,
+  "leverage": 1.0,
+  "key": "credits",
+  "delta": 10,
+  "success_flag": "deal_done",
+  "failure_flag": "deal_refused"
+}
+```
+
+| 字段 | 说明 |
+|:--|:--|
+| `rounds` | 最大轮数 |
+| `threshold` | 初始抗拒度 |
+| `concession` | 每轮抗拒度下降比例 |
+| `gain` | 每轮说服力增长 |
+| `leverage` | 资源对说服力的权重 |
+| `key` | 作为筹码的资源编号 |
+| `delta` | 成功时的关系增量，失败扣除一半 |
+
+每轮报价写入 `negotiations[].rounds`，包含轮次、报价与抗拒度。高关系或高筹码在前几轮成交，低关系会耗尽轮数。
 
 ### 7.8 一致性
 

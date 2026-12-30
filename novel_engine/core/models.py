@@ -200,6 +200,7 @@ class WorldEvent:
     scent: str = ""
     loudness: float = 1.0
     importance: float = 50.0
+    causes: list[str] = field(default_factory=list)
     data: dict[str, Any] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, Any]:

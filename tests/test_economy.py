@@ -79,3 +79,20 @@ def test_economy_stock_limits_purchase(engine: Engine) -> None:
     assert system.stock("第三码头", "ammo") == 0
     resources = engine.blackboard.get("characters.lin_mo.persistent.resources")
     assert resources["ammo"] == 3.0
+
+
+def test_stock_lowers_local_price(engine: Engine) -> None:
+    system = _system(engine)
+    system._config.stock_locations = ["第三码头"]
+    system._config.stock_elasticity = 0.1
+    system.set_stock("第三码头", "ammo", 5)
+    assert abs(system.price("ammo", "第三码头") - 10 / 1.5) < 1e-6
+    assert system.price("ammo") == 10
+
+
+def test_local_price_changes_quote(engine: Engine) -> None:
+    system = _system(engine)
+    system._config.stock_locations = ["第三码头"]
+    system._config.stock_elasticity = 0.1
+    system.set_stock("第三码头", "ammo", 5)
+    assert system.quote("ammo", 1, "buy", "第三码头") < system.quote("ammo", 1, "buy")

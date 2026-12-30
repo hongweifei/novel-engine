@@ -396,6 +396,51 @@ class ActionExecutor:
                             "success": success,
                         }
                     )
+            elif effect_type == "negotiate_rounds":
+                if target:
+                    rounds = max(1, int(effect.rounds or 3))
+                    threshold = float(effect.threshold if effect.threshold is not None else 50.0)
+                    concession = float(effect.concession if effect.concession is not None else 0.15)
+                    relation = (
+                        self._context.relations.strength(protagonist, target)
+                        if self._context.relations is not None
+                        else 0.0
+                    )
+                    leverage = relation * 0.5
+                    if effect.key:
+                        held = float(
+                            self._board.get(f"characters.{protagonist}.persistent.resources.{effect.key}", 0.0) or 0.0
+                        )
+                        leverage += held * float(effect.leverage if effect.leverage is not None else 1.0)
+                    resistance = threshold
+                    offers: list[dict] = []
+                    success = False
+                    for round_index in range(rounds):
+                        resistance *= 1 - concession
+                        score = (
+                            leverage
+                            + round_index * float(effect.gain if effect.gain is not None else 5.0)
+                            + self._context.rng.uniform(-5.0, 5.0)
+                        )
+                        offers.append({"round": round_index + 1, "score": score, "resistance": resistance})
+                        if score >= resistance:
+                            success = True
+                            break
+                    delta = float(effect.delta if effect.delta is not None else 0.0)
+                    if self._context.relations is not None and delta:
+                        self._context.relations.adjust(
+                            protagonist,
+                            target,
+                            delta if success else -abs(delta) * 0.5,
+                            self._board.sim_tick(),
+                            "negotiate_rounds",
+                        )
+                    flag = effect.success_flag if success else effect.failure_flag
+                    if flag:
+                        self._board.set_flag(flag, True)
+                    action.metadata.setdefault("negotiations", []).append(
+                        {"target": target, "rounds": offers, "success": success}
+                    )
             elif effect_type == "spawn_event":
                 self._world.broadcast(
                     WorldEvent(
