@@ -56,11 +56,15 @@ class PlanPlanner:
     def _steps(self, character_id: str, goal_id: str) -> list[tuple[str, str]]:
         goal = self._find_goal(character_id, goal_id)
         if goal is not None and goal.plan_steps:
-            steps = [
-                (step.goal or goal.scene_goal or goal.statement, step.action)
-                for step in goal.plan_steps
-                if step.action in self._bundle.actions
-            ]
+            steps: list[tuple[str, str]] = []
+            for position, step in enumerate(goal.plan_steps):
+                candidates = [
+                    candidate for candidate in [step.action, *step.alternatives] if candidate in self._bundle.actions
+                ]
+                if not candidates:
+                    continue
+                action = self._choose_step(goal.id, character_id, position, candidates)
+                steps.append((step.goal or goal.scene_goal or goal.statement, action))
             if steps:
                 return steps
         default = self._default_steps(character_id, goal)
@@ -72,6 +76,18 @@ class PlanPlanner:
             default,
             self._candidates(default),
         )
+
+    def _choose_step(self, goal_id: str, character_id: str, position: int, candidates: list[str]) -> str:
+        if len(candidates) == 1 or self._memory is None:
+            return candidates[0]
+        category = self.category(goal_id, character_id)
+        scored = [
+            (float(self._memory.weighted_rate(goal_id, category, position, candidate) or 0.0), candidate)
+            for candidate in candidates
+        ]
+        scored.sort(key=lambda item: item[0], reverse=True)
+        best_rate, best_action = scored[0]
+        return best_action if best_rate >= 0.5 else candidates[0]
 
     def _default_steps(self, character_id: str, goal: Any | None) -> list[tuple[str, str]]:
         if goal is None:

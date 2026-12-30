@@ -46,6 +46,7 @@ class ConversationRenderer:
         client: Any,
         budget: Any,
         enabled: bool = True,
+        memory: Any = None,
     ) -> None:
         self._bundle = bundle
         self._board = blackboard
@@ -54,6 +55,7 @@ class ConversationRenderer:
         self._client = client
         self._budget = budget
         self._enabled = enabled
+        self._memory = memory
         self._llm_calls = 0
         self._template_fallbacks = 0
 
@@ -80,7 +82,29 @@ class ConversationRenderer:
         )
         stored = self._board.get("npc_dialogues", []) or []
         self._board.set("npc_dialogues", (stored + [dialogue.to_dict()])[-100:])
+        self._remember(speaker, listener, dialogue)
         return dialogue
+
+    def _remember(self, speaker: str, listener: str, dialogue: NpcDialogue) -> None:
+        if self._memory is None:
+            return
+        speaker_name = self._bundle.character(speaker).name
+        listener_name = self._bundle.character(listener).name
+        for owner, other in ((speaker, listener_name), (listener, speaker_name)):
+            self._memory.add(
+                owner,
+                {
+                    "type": "episodic",
+                    "tick": dialogue.tick,
+                    "location": dialogue.location,
+                    "participants": [speaker, listener],
+                    "content": f"与{other}谈过：{dialogue.text}",
+                    "importance": 40,
+                    "trigger": {"participants": [speaker, listener]},
+                    "effects": {},
+                    "decay": {"enabled": True},
+                },
+            )
 
     def _llm_line(
         self,

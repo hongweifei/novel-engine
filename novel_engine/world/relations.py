@@ -156,6 +156,25 @@ class RelationGraph:
             return ""
         return max(edge.axes, key=lambda key: abs(edge.axes[key]))
 
+    def decay(self, settings: Any, tick: int, ticks: int) -> int:
+        if settings is None or not settings.enabled:
+            return 0
+        changed = 0
+        for edge in self._edges.values():
+            if edge.strength == 0 or tick - edge.last_tick < settings.idle_ticks:
+                continue
+            direction = 1.0 if edge.strength > 0 else -1.0
+            amount = min(abs(edge.strength), settings.per_tick * max(1, ticks))
+            updated = edge.strength - direction * amount
+            if abs(updated) <= settings.floor:
+                updated = 0.0
+            if updated != edge.strength:
+                edge.strength = updated
+                changed += 1
+        if changed:
+            self.persist()
+        return changed
+
     def neighbors(self, source: str) -> list[RelationEdge]:
         return [edge for edge in self._edges.values() if edge.source == source]
 

@@ -86,6 +86,15 @@ class FactionSystem:
     def stance_between(self, source: str, target: str) -> float:
         return self.stance(self.faction_of(source), self.faction_of(target))
 
+    def attitude(self, source: str, target: str) -> float:
+        value = self.stance_between(source, target)
+        target_faction = self.faction_of(target)
+        if not target_faction:
+            return clamp(value)
+        config = self._config.get(target_faction)
+        weight = config.dynamics.reputation_weight if config else 0.0
+        return clamp(value + self.reputation(target_faction, source) * weight)
+
     def join(self, faction_id: str, character_id: str) -> bool:
         config = self._config.get(faction_id)
         if config is None or not config.dynamics.join_enabled:

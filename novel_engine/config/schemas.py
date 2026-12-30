@@ -135,8 +135,16 @@ class GoalCategoryConfig(FlexibleModel):
 class FactionDynamicsConfig(FlexibleModel):
     reputation_to_stance: float = Field(default=0.0, ge=0.0, le=2.0)
     reputation_threshold: float = Field(default=50.0, ge=0.0, le=100.0)
+    reputation_weight: float = Field(default=0.5, ge=0.0, le=2.0)
     join_enabled: bool = True
     leave_enabled: bool = True
+
+
+class RelationDecayConfig(FlexibleModel):
+    enabled: bool = False
+    per_tick: float = Field(default=0.05, ge=0.0, le=5.0)
+    idle_ticks: int = Field(default=48, ge=1, le=100000)
+    floor: float = Field(default=0.0, ge=0.0, le=100.0)
 
 
 class FactionConfig(FlexibleModel):
@@ -288,6 +296,7 @@ class WorldConfig(FlexibleModel):
     conflict: ConflictConfig = Field(default_factory=ConflictConfig)
     brief: BriefConfig = Field(default_factory=BriefConfig)
     relation_axes: list[RelationAxisConfig] = Field(default_factory=list)
+    relation_decay: RelationDecayConfig = Field(default_factory=RelationDecayConfig)
     weather: WeatherConfig = Field(default_factory=WeatherConfig)
     sight_hops: int = Field(default=1, ge=1, le=8)
     alertness: float = Field(default=1.0, ge=0.0, le=2.0)
@@ -300,6 +309,7 @@ class WorldConfig(FlexibleModel):
 class GoalPlanStepConfig(FlexibleModel):
     goal: str = ""
     action: str = ""
+    alternatives: list[str] = Field(default_factory=list)
 
 
 class GoalConfig(FlexibleModel):

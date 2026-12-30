@@ -35,7 +35,7 @@ class DialogueProfiles:
         edge = self._relations.get(source, target)
         value = edge.strength if edge else 0.0
         if self._factions is not None:
-            value += self._factions.stance_between(source, target)
+            value += self._factions.attitude(source, target)
         return max(-100.0, min(100.0, value))
 
     def _axis_voice(self, character_id: str, participant: str) -> RelationVoice | None:

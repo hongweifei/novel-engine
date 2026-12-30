@@ -751,6 +751,7 @@ class Engine:
             ),
             self._budget,
             enabled=llm_allowed and self._bundle.llm.renderer == "llm",
+            memory=self._memory,
         )
         self._expression.switch_style(self._style)
         self._context = EngineContext(

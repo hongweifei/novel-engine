@@ -73,6 +73,7 @@ class WorldSimulation:
 
     def tick(self, ticks: int) -> list[WorldEvent]:
         events = self._world.tick(ticks)
+        self._relations.decay(self._bundle.world.relation_decay, self._board.sim_tick(), ticks)
         self._apply_resource_alerts(self._world.resources.tick(ticks))
         self._act_npcs(ticks)
         self._gossip()
