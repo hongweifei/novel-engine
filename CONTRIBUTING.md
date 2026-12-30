@@ -20,6 +20,9 @@ uv run pytest
 | `test/` | 增加或修正测试 |
 | `docs/` | 修改文档 |
 | `chore/` | 工程配置、依赖与脚本 |
+| `hotfix/` | 紧急修正，从 `main` 切出 |
+
+`main` 保存已发布或待发布的稳定代码，`develop` 是集成分支。功能分支从 `develop` 切出，合并回 `develop`；发布流程见 [`docs/RELEASE.md`](docs/RELEASE.md)。
 
 ## 提交
 
