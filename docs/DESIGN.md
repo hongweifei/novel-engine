@@ -1395,9 +1395,26 @@ flowchart LR
 | 列表 | 关系按起点终点、事件按编号、信念按对象、意图按标签合并 |
 | 隔离 | `simulation.isolate` 控制，默认开启 |
 | 计数 | 隔离推演的行动数写入 `isolated` |
-| 关系 | 每次推演后按黑板重载关系边，避免内存缓存泄漏 |
+| 缓存 | 每次推演前后重建派生索引，避免内存缓存泄漏 |
 
 隔离对同一窗口内两个以上行动生效，包括被中断的行动。单个行动或关闭隔离时，按顺序直接应用。
+
+**派生缓存**：各子系统把配置索引与关系边缓存在内存，并提供显式重建接口。世界层提供统一重建，隔离推演在每次替换状态后调用，合并完成后再调用一次。
+
+| 系统 | 重建方法 |
+|:--|:--|
+| 阵营 | `FactionSystem.reload` |
+| 资源 | `ResourceSystem.reload` |
+| 经济 | `EconomySystem.reload` |
+| 天气 | `WeatherSystem.reload` |
+| 日程 | `ScheduleSystem.reload` |
+| 传闻 | `RumorSystem.reload` |
+| 感知 | `PerceptionSystem.reload` |
+| 时间 | `WorldTime.reload` |
+| 关系 | `RelationGraph.reload` |
+| 世界 | `WorldLayer.rebuild` |
+
+隔离结果不依赖缓存的历史状态：替换快照后先重建，再从黑板读取。缓存只保存配置索引，不保存角色状态。
 
 列表状态的合并按主键进行：关系边按起点与终点，世界事件与已知事件按事件编号，信念按对象，意图按标签，对白按说话人、听话人与时刻。这样两个行动各自新增的关系与事件不会互相覆盖。
 

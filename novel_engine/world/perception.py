@@ -31,6 +31,10 @@ class PerceptionSystem:
         self._map = world_map
         self._config = dict(bundle.world.perception or {})
 
+    def reload(self) -> None:
+        """按当前配置重建感知参数。"""
+        self._config = dict(self._bundle.world.perception or {})
+
     def ranges(self, character_id: str) -> dict[str, int]:
         phase = str(self._board.get("in_game_time.phase", "夜") or "夜")
         penalty = int(self._config.get("night_penalty", DEFAULTS["night_penalty"])) if phase == "夜" else 0

@@ -30,6 +30,10 @@ class ResourceSystem:
         self._board = blackboard
         self._config: dict[str, ResourceConfig] = {item.id: item for item in bundle.world.resources}
 
+    def reload(self) -> None:
+        """按当前配置重建资源定义。"""
+        self._config = {item.id: item for item in self._bundle.world.resources}
+
     def ids(self) -> list[str]:
         return list(self._config)
 

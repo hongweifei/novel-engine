@@ -65,6 +65,16 @@ class WorldLayer:
     def get_present_characters(self, location: str) -> list[str]:
         return self.map.get_present_characters(location)
 
+    def rebuild(self) -> None:
+        """按当前配置重建全部派生缓存，供隔离推演前后调用。"""
+        self.time.reload()
+        self.rumors.reload()
+        self.schedules.reload()
+        self.factions.reload()
+        self.resources.reload()
+        self.economy.reload()
+        self.weather.reload()
+
     def block_path(self, start: str, target: str) -> None:
         self.map.block(start, target)
 

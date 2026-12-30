@@ -14,6 +14,10 @@ class WorldTime:
         self._blackboard = blackboard
         self._config = bundle.world.time
 
+    def reload(self) -> None:
+        """按当前配置重建时间参数。"""
+        self._config = self._bundle.world.time
+
     @property
     def tick(self) -> float:
         return float(self._blackboard.get("sim_tick", float(self._config.start_tick)) or 0.0)

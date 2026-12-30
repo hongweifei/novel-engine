@@ -18,6 +18,11 @@ class WeatherSystem:
         self._rng = rng or Rng()
         self._states: dict[str, WeatherStateConfig] = {item.id: item for item in self._config.states}
 
+    def reload(self) -> None:
+        """按当前配置重建天气状态表。"""
+        self._config = self._bundle.world.weather
+        self._states = {item.id: item for item in self._config.states}
+
     def enabled(self) -> bool:
         return bool(self._config.enabled and self._states)
 

@@ -157,15 +157,21 @@ class WorldSimulation:
         results: list[tuple[PlannedTurn, Any, list[WorldEvent], list[tuple[str, Any]]]] = []
         for turn in sorted(group, key=lambda item: (item.priority, item.character_id)):
             self._board.replace(copy.deepcopy(base))
-            self._relations.reload()
+            self._rebuild()
             broadcasts, emitted = self._apply_isolated(turn, protagonist)
             results.append((turn, self._board.snapshot(), broadcasts, emitted))
         patches = [diff(base, result) for _, result, _, _ in sorted(results, key=lambda item: item[0].priority)]
         self._board.replace(merge(base, patches))
-        self._relations.reload()
+        self._rebuild()
         self._side_effects += self._replay_side_effects(results)
         self._isolated += len(group)
         return applied
+
+    def _rebuild(self) -> None:
+        """重建世界派生缓存，保证隔离推演不读取过期索引。"""
+        self._world.rebuild()
+        self._perception.reload()
+        self._relations.reload()
 
     def _apply_isolated(self, turn: PlannedTurn, protagonist: str) -> tuple[list[WorldEvent], list[tuple[str, Any]]]:
         self._world.events.begin_capture()

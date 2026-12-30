@@ -22,6 +22,10 @@ class RumorSystem:
         self._rng = rng or Rng()
         self._settings = bundle.world.rumor_settings or {}
 
+    def reload(self) -> None:
+        """按当前配置重建传闻参数。"""
+        self._settings = self._bundle.world.rumor_settings or {}
+
     def add_rumor(
         self, content: str, origin: dict[str, Any], reliability: float = 1.0, carriers: list[str] | None = None
     ) -> str:

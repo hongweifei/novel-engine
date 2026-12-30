@@ -15,6 +15,10 @@ class ScheduleSystem:
         self._blackboard = blackboard
         self._schedules = bundle.world.npc_schedules or {}
 
+    def reload(self) -> None:
+        """按当前配置重建日程索引。"""
+        self._schedules = self._bundle.world.npc_schedules or {}
+
     def schedule_action(
         self, character_id: str, tick: int, context: ConditionContext | None = None
     ) -> dict[str, Any] | None:

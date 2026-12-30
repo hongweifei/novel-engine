@@ -24,6 +24,10 @@ class FactionSystem:
         self._blackboard = blackboard
         self._config: dict[str, FactionConfig] = {item.id: item for item in bundle.world.factions}
 
+    def reload(self) -> None:
+        """按当前配置重建阵营索引。"""
+        self._config = {item.id: item for item in self._bundle.world.factions}
+
     def ids(self) -> list[str]:
         return list(self._config)
 

@@ -22,6 +22,11 @@ class EconomySystem:
         self._seed = int(seed or 0)
         self._merchants = {item.character: item for item in self._config.merchants}
 
+    def reload(self) -> None:
+        """按当前配置重建价格、商人索引。"""
+        self._config = self._bundle.world.economy
+        self._merchants = {item.character: item for item in self._config.merchants}
+
     @property
     def enabled(self) -> bool:
         return bool(self._config.enabled and self._config.currency)
