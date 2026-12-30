@@ -90,6 +90,11 @@ class WorldMapLocation(FlexibleModel):
     scent: bool = True
     sealed: bool = False
     media: dict[str, float] = Field(default_factory=dict)
+    x: float = 0.0
+    y: float = 0.0
+    elevation: float = 0.0
+    ceiling: float | None = None
+    obstructions: dict[str, float] = Field(default_factory=dict)
 
 
 class WorldMapConfig(FlexibleModel):

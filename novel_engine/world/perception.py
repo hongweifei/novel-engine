@@ -88,6 +88,7 @@ class PerceptionSystem:
         thresholds = self._thresholds()
         facing = str(self._board.get(f"characters.{character_id}.current.facing", "") or "")
         facing_enabled = bool(getattr(self._bundle.world, "facing_enabled", False))
+        eye_height, target_eye_height, fov = self._sight_params(character_id)
         if (
             distance <= ranges["sight"]
             and self._map.sight_signal(
@@ -96,6 +97,9 @@ class PerceptionSystem:
                 self._sight_hops(),
                 facing=facing,
                 facing_enabled=facing_enabled,
+                eye_height=eye_height,
+                target_eye_height=target_eye_height,
+                fov=fov,
             )
             >= thresholds["sight"]
         ):
@@ -122,6 +126,14 @@ class PerceptionSystem:
 
     def _sight_hops(self) -> int:
         return int(getattr(self._bundle.world, "sight_hops", 1) or 1)
+
+    def _sight_params(self, character_id: str) -> tuple[float, float, float]:
+        config = self._config
+        world_eye = float(config.get("eye_height", 1.6) or 1.6)
+        trait = self._bundle.character(character_id).perception or {}
+        eye_height = float(trait.get("eye_height", world_eye) or world_eye)
+        fov = float(config.get("fov", 360.0) or 360.0)
+        return eye_height, world_eye, fov
 
     def scent_types(self, character_id: str) -> set[str]:
         trait = self._bundle.character(character_id).perception or {}

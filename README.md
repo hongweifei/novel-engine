@@ -201,6 +201,10 @@ config/genres/your-genre/
 | `world.json` | `perception.medium_thresholds` | 三种感官介质的可达阈值 |
 | `world.json` | `world_map.locations[].views` | 地点能直接看见哪些地点，未声明时等于相邻地点 |
 | `world.json` | `world_map.locations[].view_directions` | 可见地点的方向，配合角色朝向过滤 |
+| `world.json` | `world_map.locations[].x` / `y` | 平面坐标，用于方位与视野锥 |
+| `world.json` | `world_map.locations[].elevation` / `ceiling` | 地面高度与顶面高度 |
+| `world.json` | `world_map.locations[].obstructions` | 指向相邻地点的遮挡墙高度 |
+| `world.json` | `perception.eye_height` / `fov` | 视线高度与视野锥角度 |
 | `world.json` | `world_map.locations[].sealed` | 闭塞地点，阻断视觉与嗅觉，不阻断听觉 |
 | `world.json` | `world_map.locations[].media` | 地点对视觉、听觉、气味的逐通道透过率 |
 | `characters.json` | `address` | 角色被称呼的方式，默认使用姓名 |
@@ -450,6 +454,7 @@ config/genres/your-genre/
 - **调度器**：按角色层级与视角权重排序，同优先级按种子打乱；同一输入产生同一行动顺序，结果可复现。
 - **回合结算**：先收集本回合全部计划动作，再统一消解同一目标、物品与资源争夺、移动容量冲突，最后依次应用效果；被中断的行动写明原因并记为失败。
 - **视线几何**：地点可声明能直接看见哪些地点，`sight_hops` 限制视线跳数，`sealed` 与 `media` 控制遮挡与透过率；`view_directions` 配合角色朝向形成视线锥，`block_path` 与 `open_path` 提供动态遮挡。
+- **三维视线**：地点可声明平面坐标、地面高度、顶面高度与遮挡墙；按方位角判断视野锥，按射线中点高度判断是否被墙或顶面挡住；未声明三维数据的地点保持二维可见关系。
 - **持续感知**：`current.alertness` 缩放视觉、听觉与嗅觉范围，睡着或分心时范围归零；动态遮挡随时可以开关。
 - **认知简报**：场景简报包含阵营、资源、信念与意图摘要，传闻按可信度写入信念，角色会带着误判行动。
 - **跳跃结算**：时间跳跃按 `max_skip_ticks` 分块运行世界模拟，非玩家角色在跳跃期间继续行动。

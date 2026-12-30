@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from collections import deque
 from typing import Any
 
@@ -47,6 +48,91 @@ class WorldMap:
         occlusions = [item for item in self._occlusion_list() if not self._same_edge(item, start, target)]
         self._blackboard.set("occlusions", occlusions)
 
+    def coordinates(self, location: str) -> tuple[float, float] | None:
+        item = self._location(location)
+        if item is None:
+            return None
+        return (float(item.x), float(item.y))
+
+    def elevation(self, location: str) -> float:
+        item = self._location(location)
+        return float(item.elevation) if item else 0.0
+
+    def ceiling(self, location: str) -> float | None:
+        item = self._location(location)
+        return None if item is None or item.ceiling is None else float(item.ceiling)
+
+    def obstruction(self, start: str, target: str) -> float:
+        item = self._location(start)
+        if item is None:
+            return 0.0
+        return max(0.0, float(item.obstructions.get(target, 0.0)))
+
+    @staticmethod
+    def direction_angle(direction: str) -> float | None:
+        angles = {
+            "北": 0.0,
+            "东北": 45.0,
+            "东": 90.0,
+            "东南": 135.0,
+            "南": 180.0,
+            "西南": 225.0,
+            "西": 270.0,
+            "西北": 315.0,
+        }
+        if direction in angles:
+            return angles[direction]
+        try:
+            return float(direction) % 360.0
+        except (TypeError, ValueError):
+            return None
+
+    def bearing(self, start: str, target: str) -> float | None:
+        first = self.coordinates(start)
+        second = self.coordinates(target)
+        if first is None or second is None:
+            return None
+        delta_x = second[0] - first[0]
+        delta_y = second[1] - first[1]
+        if delta_x == 0 and delta_y == 0:
+            return None
+        return math.degrees(math.atan2(delta_x, delta_y)) % 360.0
+
+    def in_cone(self, observer: str, target: str, facing: str, fov: float) -> bool:
+        facing_angle = self.direction_angle(facing)
+        bearing = self.bearing(observer, target)
+        if facing_angle is None or bearing is None or fov >= 360:
+            return True
+        delta = abs((bearing - facing_angle + 180.0) % 360.0 - 180.0)
+        return delta <= fov / 2.0
+
+    def ray_clear(
+        self,
+        start: str,
+        target: str,
+        eye_height: float,
+        target_eye_height: float,
+    ) -> bool:
+        if not self.has_3d(start, target):
+            return True
+        source_z = self.elevation(start) + eye_height
+        target_z = self.elevation(target) + target_eye_height
+        middle = (source_z + target_z) / 2.0
+        obstruction = self.obstruction(start, target)
+        below_wall = obstruction > 0 and middle < self.elevation(start) + obstruction
+        ceiling = self.ceiling(start)
+        over_ceiling = ceiling is not None and target_z > self.elevation(start) + ceiling
+        return not (below_wall or over_ceiling)
+
+    def has_3d(self, start: str, target: str) -> bool:
+        first = self._location(start)
+        second = self._location(target)
+        if first is None or second is None:
+            return False
+        return bool(
+            first.obstructions or first.ceiling is not None or first.elevation != 0.0 or second.elevation != 0.0
+        )
+
     def sight_signal(
         self,
         start: str,
@@ -54,6 +140,9 @@ class WorldMap:
         max_hops: int,
         facing: str = "",
         facing_enabled: bool = False,
+        eye_height: float = 1.6,
+        target_eye_height: float = 1.6,
+        fov: float = 360.0,
     ) -> float:
         """沿可见关系传播的视觉信号强度，超过跳数上限即不可达。"""
         if not start or not target:
@@ -68,6 +157,10 @@ class WorldMap:
                 continue
             product = best[current]
             for neighbor in self.views(current, facing if current == start else "", facing_enabled):
+                if current == start and not self.in_cone(start, neighbor, facing, fov):
+                    continue
+                if not self.ray_clear(current, neighbor, eye_height, target_eye_height):
+                    continue
                 candidate = product * self.media(neighbor).get("sight", 1.0)
                 if candidate > best.get(neighbor, 0.0):
                     best[neighbor] = candidate
