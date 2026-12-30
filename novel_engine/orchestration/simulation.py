@@ -74,6 +74,7 @@ class WorldSimulation:
         self._last_events: list[WorldEvent] = []
         self._replanned = 0
         self._isolated = 0
+        self._side_effects = 0
 
     def set_active_character(self, character_id: str) -> None:
         self._active_character = character_id
@@ -83,6 +84,7 @@ class WorldSimulation:
         report = SimulationReport(ticks=span)
         self._replanned = 0
         self._isolated = 0
+        self._side_effects = 0
         self._last_events = []
         start = self._board.sim_tick()
         protagonist = self._bundle.meta.protagonist
@@ -101,6 +103,7 @@ class WorldSimulation:
             report.applied += self._apply_group(group, protagonist)
             report.replanned = self._replanned
             report.isolated = self._isolated
+            report.side_effects = self._side_effects
             report.phases.append(SimulationPhase.RESOLUTION.value)
             report.phases.append(SimulationPhase.APPLY.value)
         if start + span > cursor:
@@ -147,17 +150,47 @@ class WorldSimulation:
                 self._apply_npc(turn, protagonist)
             return len(active)
         base = self._board.snapshot()
-        results: list[tuple[PlannedTurn, Any]] = []
+        results: list[tuple[PlannedTurn, Any, list[WorldEvent], list[tuple[str, Any]]]] = []
         for turn in sorted(active, key=lambda item: (item.priority, item.character_id)):
             self._board.replace(copy.deepcopy(base))
             self._relations.reload()
-            self._apply_npc(turn, protagonist)
-            results.append((turn, self._board.snapshot()))
-        patches = [diff(base, result) for _, result in sorted(results, key=lambda item: item[0].priority)]
+            broadcasts, emitted = self._apply_isolated(turn, protagonist)
+            results.append((turn, self._board.snapshot(), broadcasts, emitted))
+        patches = [diff(base, result) for _, result, _, _ in sorted(results, key=lambda item: item[0].priority)]
         self._board.replace(merge(base, patches))
         self._relations.reload()
+        self._side_effects += self._replay_side_effects(results)
         self._isolated += len(active)
         return len(active)
+
+    def _apply_isolated(self, turn: PlannedTurn, protagonist: str) -> tuple[list[WorldEvent], list[tuple[str, Any]]]:
+        self._world.events.begin_capture()
+        original_emit = self._context.emit
+        emitted: list[tuple[str, Any]] = []
+        self._context.emit = lambda event_type, data: emitted.append((event_type, data))
+        try:
+            self._apply_npc(turn, protagonist)
+        finally:
+            self._context.emit = original_emit
+            broadcasts = self._world.events.end_capture()
+        return broadcasts, emitted
+
+    def _replay_side_effects(
+        self, results: list[tuple[PlannedTurn, Any, list[WorldEvent], list[tuple[str, Any]]]]
+    ) -> int:
+        seen: set[str] = set()
+        count = 0
+        for turn, _, broadcasts, emitted in sorted(results, key=lambda item: item[0].priority):
+            for event in broadcasts:
+                if event.event_id in seen:
+                    continue
+                seen.add(event.event_id)
+                self._world.broadcast(event)
+                count += 1
+            for event_type, data in emitted:
+                self._context.emit(event_type, data)
+                count += 1
+        return count
 
     def _apply_resource_alerts(self, alerts: list[Any]) -> None:
         for alert in alerts:

@@ -48,6 +48,9 @@ class WorldLayer:
         return delivered
 
     def broadcast(self, event: WorldEvent) -> None:
+        if self.events.capturing:
+            self.events.broadcast(event)
+            return
         self.events.broadcast(event)
         if event.type in {"action_visible", "state_change", "death"}:
             self.rumors.add_rumor(

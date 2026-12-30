@@ -16,8 +16,24 @@ class EventBus:
         self._blackboard = blackboard
         self._map = world_map
         self._pending: list[tuple[int, str, WorldEvent]] = []
+        self._capture: list[WorldEvent] | None = None
+
+    @property
+    def capturing(self) -> bool:
+        return self._capture is not None
+
+    def begin_capture(self) -> None:
+        self._capture = []
+
+    def end_capture(self) -> list[WorldEvent]:
+        captured = self._capture or []
+        self._capture = None
+        return captured
 
     def broadcast(self, event: WorldEvent) -> None:
+        if self._capture is not None:
+            self._capture.append(event)
+            return
         settings = self._bundle.world.event_settings or {}
         max_world = int(settings.get("max_world_events", 200) or 200)
         events = list(self._blackboard.get("world_events", []) or [])
