@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import threading
-import time
 
 from novel_engine.config.schemas import WorldMapLocation
 from novel_engine.core.blackboard import Blackboard
@@ -196,97 +195,49 @@ def test_watch_all_priority() -> None:
     assert seen == ["high", "low"]
 
 
-def test_listener_stats_start_at_zero() -> None:
+def test_listener_error_propagates() -> None:
     board = Blackboard()
-    assert board.listener_stats() == {"timeouts": 0, "forced": 0, "skipped": 0, "errors": 0}
-
-
-def test_listener_timeout_recorded() -> None:
-    board = Blackboard()
-    board.set_listener_budget(timeout=0.000001, disable_after=0)
-    board.watch("flag", lambda value: None)
-    board.set("flag", 1)
-    assert board.listener_stats()["timeouts"] == 1
-
-
-def test_listener_disabled_after_timeouts() -> None:
-    board = Blackboard()
-    board.set_listener_budget(timeout=0.000001, disable_after=1)
-    seen: list[object] = []
-    board.watch("flag", seen.append)
-    board.set("flag", 1)
-    board.set("flag", 2)
-    assert seen == [1]
-    assert board.listener_stats()["skipped"] == 1
-
-
-def test_listener_budget_skips_remaining() -> None:
-    board = Blackboard()
-    board.set_listener_budget(budget=0.001)
-    seen: list[str] = []
-
-    def slow(value: object) -> None:
-        time.sleep(0.005)
-        seen.append("first")
-
-    board.watch("flag", slow, priority=10)
-    board.watch("flag", lambda value: seen.append("second"), priority=0)
-    board.set("flag", 1)
-    assert seen == ["first"]
-    assert board.listener_stats()["skipped"] == 1
-
-
-def test_listener_error_recorded() -> None:
-    board = Blackboard()
-    seen: list[object] = []
 
     def broken(value: object) -> None:
         raise RuntimeError("broken")
 
-    board.watch("flag", broken, priority=10)
-    board.watch("flag", seen.append, priority=0)
-    board.set("flag", 1)
-    assert board.listener_stats()["errors"] == 1
-    assert seen == [1]
+    board.watch("flag", broken)
+    try:
+        board.set("flag", 1)
+    except RuntimeError as error:
+        assert str(error) == "broken"
+    else:
+        raise AssertionError("监听异常未向上抛出")
+    assert board.get("flag") == 1
 
 
-def test_forced_timeout_recorded() -> None:
+def test_listener_receives_copy() -> None:
+    board = Blackboard({"nested": {"count": 1}})
+    board.watch("nested", lambda value: value.update(count=99))
+    board.set("nested", {"count": 2})
+    assert board.get("nested") == {"count": 2}
+
+
+def test_listener_count_by_path() -> None:
     board = Blackboard()
-    board.set_listener_budget(timeout=0.001)
-    board.watch("flag", lambda value: time.sleep(0.08), force=True)
-    started = time.perf_counter()
-    board.set("flag", 1)
-    elapsed = time.perf_counter() - started
-    assert elapsed < 0.06
-    stats = board.listener_stats()
-    assert stats["forced"] == 1
-    assert stats["timeouts"] == 1
+    board.watch("flag", lambda value: None)
+    board.watch("other", lambda value: None)
+    assert board.listener_count("flag") == 1
+    assert board.listener_count() == 2
 
 
-def test_forced_timeout_does_not_block_next_listener() -> None:
+def test_unwatch_unknown_callback_is_noop() -> None:
     board = Blackboard()
-    board.set_listener_budget(timeout=0.001)
-    seen: list[object] = []
-    board.watch("flag", lambda value: time.sleep(0.08), priority=10, force=True)
-    board.watch("flag", seen.append, priority=0)
-    board.set("flag", 1)
-    assert seen == [1]
-
-
-def test_inline_listener_not_forced() -> None:
-    board = Blackboard()
-    board.set_listener_budget(timeout=0.001)
-    seen: list[object] = []
-    board.watch("flag", seen.append)
-    board.set("flag", 1)
-    assert board.listener_stats()["forced"] == 0
+    board.watch("flag", lambda value: None)
+    board.unwatch("flag", lambda value: None)
+    board.unwatch_all(lambda value: None)
+    assert board.listener_count() == 1
 
 
 def test_thread_safe_writes_with_listeners() -> None:
     board = Blackboard()
-    board.set_listener_budget(timeout=0.05)
     seen: list[object] = []
-    board.watch("flag", seen.append, force=True)
+    board.watch("flag", seen.append)
     threads = [threading.Thread(target=lambda value=value: board.set("flag", value)) for value in range(20)]
     for thread in threads:
         thread.start()

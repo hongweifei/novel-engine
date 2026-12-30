@@ -64,7 +64,7 @@ class RelationGraph:
         self._edges: dict[tuple[str, str], RelationEdge] = {(edge.source, edge.target): edge for edge in edges or []}
         self._writing = False
         self._listeners = ListenerScope()
-        self._listeners.watch(blackboard, "relations", self._on_relations, priority=90, force=True)
+        self._listeners.watch(blackboard, "relations", self._on_relations, priority=90)
 
     def close(self) -> None:
         self._listeners.close()

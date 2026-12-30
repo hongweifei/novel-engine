@@ -18,9 +18,8 @@ class ListenerScope:
         path: str,
         callback: Callable[[Any], None],
         priority: int = 0,
-        force: bool = False,
     ) -> Callable[[Any], None]:
-        self._handles.append(blackboard.watch(path, callback, priority, force))
+        self._handles.append(blackboard.watch(path, callback, priority))
         return callback
 
     def watch_all(
@@ -28,9 +27,8 @@ class ListenerScope:
         blackboard: Any,
         callback: Callable[[Any], None],
         priority: int = 0,
-        force: bool = False,
     ) -> Callable[[Any], None]:
-        self._handles.append(blackboard.watch_all(callback, priority, force))
+        self._handles.append(blackboard.watch_all(callback, priority))
         return callback
 
     def close(self) -> None:

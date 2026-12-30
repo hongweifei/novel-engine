@@ -21,8 +21,8 @@ class EventBus:
         self._capture: list[WorldEvent] | None = None
         self._pending_cache: tuple[int, list[tuple[float, str, WorldEvent]]] | None = None
         self._listeners = ListenerScope()
-        self._listeners.watch(blackboard, "events.pending_version", self._invalidate_pending, priority=100, force=True)
-        self._listeners.watch(blackboard, "config.revision", self._invalidate_pending, priority=100, force=True)
+        self._listeners.watch(blackboard, "events.pending_version", self._invalidate_pending, priority=100)
+        self._listeners.watch(blackboard, "config.revision", self._invalidate_pending, priority=100)
 
     def close(self) -> None:
         self._listeners.close()

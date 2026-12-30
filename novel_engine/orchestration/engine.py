@@ -607,11 +607,6 @@ class Engine:
     def _build_systems(self) -> None:
         assert self._bundle is not None and self._blackboard is not None
         self._close_runtime()
-        self._blackboard.set_listener_budget(
-            timeout=self._tuning.listener.timeout,
-            budget=self._tuning.listener.budget,
-            disable_after=self._tuning.listener.disable_after,
-        )
         if not self._rng_seeded and self._bundle.meta.seed is not None:
             self._rng = Rng(int(self._bundle.meta.seed))
         tuning = self._tuning
