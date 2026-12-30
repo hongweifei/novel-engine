@@ -148,17 +148,14 @@ class WorldSimulation:
         return [(completion, groups[completion]) for completion in sorted(groups)]
 
     def _apply_group(self, group: list[PlannedTurn], protagonist: str) -> int:
-        interrupted = [turn for turn in group if turn.interrupted]
-        for turn in interrupted:
-            self._apply_npc(turn, protagonist)
-        active = [turn for turn in group if not turn.interrupted]
-        if not self._tuning.isolate or len(active) <= 1:
-            for turn in active:
+        applied = sum(1 for turn in group if not turn.interrupted)
+        if not self._tuning.isolate or len(group) <= 1:
+            for turn in group:
                 self._apply_npc(turn, protagonist)
-            return len(active)
+            return applied
         base = self._board.snapshot()
         results: list[tuple[PlannedTurn, Any, list[WorldEvent], list[tuple[str, Any]]]] = []
-        for turn in sorted(active, key=lambda item: (item.priority, item.character_id)):
+        for turn in sorted(group, key=lambda item: (item.priority, item.character_id)):
             self._board.replace(copy.deepcopy(base))
             self._relations.reload()
             broadcasts, emitted = self._apply_isolated(turn, protagonist)
@@ -167,8 +164,8 @@ class WorldSimulation:
         self._board.replace(merge(base, patches))
         self._relations.reload()
         self._side_effects += self._replay_side_effects(results)
-        self._isolated += len(active)
-        return len(active)
+        self._isolated += len(group)
+        return applied
 
     def _apply_isolated(self, turn: PlannedTurn, protagonist: str) -> tuple[list[WorldEvent], list[tuple[str, Any]]]:
         self._world.events.begin_capture()

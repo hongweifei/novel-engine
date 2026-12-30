@@ -31,3 +31,19 @@ def test_merge_keeps_independent_paths() -> None:
     left = diff(base, {"a": 2, "b": 1})
     right = diff(base, {"a": 1, "b": 2})
     assert merge(base, [left, right]) == {"a": 2, "b": 2}
+
+
+def test_merge_relations_by_pair() -> None:
+    base = {"relations": [{"source": "a", "target": "b", "strength": 10}]}
+    left = diff(base, {"relations": [{"source": "a", "target": "b", "strength": 20}]})
+    right = diff(base, {"relations": [{"source": "c", "target": "d", "strength": 30}]})
+    merged = merge(base, [left, right])
+    assert {(item["source"], item["target"]) for item in merged["relations"]} == {("a", "b"), ("c", "d")}
+
+
+def test_merge_events_by_id() -> None:
+    base = {"world_events": [{"event_id": "e1"}]}
+    left = diff(base, {"world_events": [{"event_id": "e1"}, {"event_id": "e2"}]})
+    right = diff(base, {"world_events": [{"event_id": "e1"}, {"event_id": "e3"}]})
+    merged = merge(base, [left, right])
+    assert {item["event_id"] for item in merged["world_events"]} == {"e1", "e2", "e3"}
