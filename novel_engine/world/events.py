@@ -18,10 +18,11 @@ class EventBus:
         self._pending: list[tuple[int, str, WorldEvent]] = []
 
     def broadcast(self, event: WorldEvent) -> None:
+        settings = self._bundle.world.event_settings or {}
+        max_world = int(settings.get("max_world_events", 200) or 200)
         events = list(self._blackboard.get("world_events", []) or [])
         events.append(event.to_dict())
-        self._blackboard.set("world_events", events[-200:])
-        settings = self._bundle.world.event_settings or {}
+        self._blackboard.set("world_events", self._trim(events, max_world))
         adjacent_delay = int(settings.get("adjacent_delay_ticks", 1) or 1)
         same_delay = int(settings.get("same_location_delay_ticks", 0) or 0)
         by_location: dict[str, list[str]] = {}
@@ -41,12 +42,22 @@ class EventBus:
         due = [item for item in self._pending if item[0] <= current_tick]
         self._pending = [item for item in self._pending if item[0] > current_tick]
         delivered: list[WorldEvent] = []
+        max_known = int((self._bundle.world.event_settings or {}).get("max_known_events", 100) or 100)
         for _, character_id, event in due:
             delivered.append(event)
             events = list(self._blackboard.get(f"characters.{character_id}.known.events", []) or [])
             events.append(event.to_dict())
-            self._blackboard.set(f"characters.{character_id}.known.events", events[-100:])
+            self._blackboard.set(f"characters.{character_id}.known.events", self._trim(events, max_known))
         return delivered
+
+    @staticmethod
+    def _trim(items: list[dict[str, Any]], limit: int) -> list[dict[str, Any]]:
+        if len(items) <= limit:
+            return items
+        indexed = list(enumerate(items))
+        keep = sorted(indexed, key=lambda pair: (float(pair[1].get("importance", 50.0) or 50.0), pair[0]))[-limit:]
+        kept = {index for index, _ in keep}
+        return [item for index, item in indexed if index in kept]
 
     def get_events(self, location: str, tick: int | None = None) -> list[dict[str, Any]]:
         events = self._blackboard.get("world_events", []) or []

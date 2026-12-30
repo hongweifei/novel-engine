@@ -9,6 +9,7 @@ from novel_engine.config.schemas import ResourceConfig
 
 RESOURCES_PATH = "characters.{character_id}.persistent.resources"
 ALERT_PATH = "resource_alerts.{character_id}.{resource_id}"
+DEPLETED_PATH = "resource_depleted.{character_id}.{resource_id}"
 
 
 @dataclass
@@ -17,6 +18,7 @@ class ResourceAlert:
     resource_id: str
     value: float
     effects: dict[str, Any]
+    kind: str = "critical"
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -92,8 +94,37 @@ class ResourceSystem:
                 resources[resource_id] = value
                 if config.critical_below is not None:
                     self._check_critical(character_id, resource_id, config, value, alerts)
+                self._check_depleted(character_id, resource_id, config, value, alerts)
             self._board.set(RESOURCES_PATH.format(character_id=character_id), resources)
         return alerts
+
+    def _check_depleted(
+        self,
+        character_id: str,
+        resource_id: str,
+        config: ResourceConfig,
+        value: float,
+        alerts: list[ResourceAlert],
+    ) -> None:
+        key = DEPLETED_PATH.format(character_id=character_id, resource_id=resource_id)
+        depleted = value <= config.minimum
+        if not depleted:
+            self._board.set(key, False)
+            return
+        if self._board.get(key, False):
+            return
+        self._board.set(key, True)
+        if not config.on_depleted:
+            return
+        alerts.append(
+            ResourceAlert(
+                character_id=character_id,
+                resource_id=resource_id,
+                value=value,
+                effects=dict(config.on_depleted),
+                kind="depleted",
+            )
+        )
 
     def _check_critical(
         self,

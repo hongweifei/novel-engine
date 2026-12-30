@@ -56,6 +56,15 @@ def validate_bundle(bundle: ConfigBundle) -> GenreReport:
                     f"动作 {action_id} 的类别 {action.category} 不是保留类别，引擎按普通动作处理",
                 )
             )
+        for effect in action.completion_effects:
+            if effect.type == "plant_belief" and (not effect.key or not effect.target):
+                report.issues.append(
+                    GenreIssue(
+                        "warning",
+                        "incomplete_belief_effect",
+                        f"动作 {action_id} 的 belief 效果缺少目标或对象",
+                    )
+                )
     for tree in bundle.trees.values():
         for root in tree.roots.values():
             for node in _nodes(root):
@@ -120,6 +129,29 @@ def validate_bundle(bundle: ConfigBundle) -> GenreReport:
                 report.issues.append(
                     GenreIssue("error", "unknown_priced_resource", f"经济价格里的资源 {resource_id} 未声明")
                 )
+        for location in economy.stock_locations:
+            if location not in location_names:
+                report.issues.append(
+                    GenreIssue("warning", "unknown_stock_location", f"经济库存地点 {location} 不在世界地图里")
+                )
+        for recipe in economy.production:
+            if recipe.location and recipe.location not in economy.stock_locations:
+                report.issues.append(
+                    GenreIssue(
+                        "warning",
+                        "production_location_not_stocked",
+                        f"生产 {recipe.id} 的地点 {recipe.location} 未声明为库存地点",
+                    )
+                )
+            for resource_id in list(recipe.inputs) + list(recipe.outputs):
+                if resource_id not in resource_ids and resource_id not in economy.prices:
+                    report.issues.append(
+                        GenreIssue(
+                            "warning",
+                            "unknown_production_resource",
+                            f"生产 {recipe.id} 的资源 {resource_id} 未声明",
+                        )
+                    )
     for character in bundle.characters.values():
         for scent in (character.perception or {}).get("scent_types", []) or []:
             if scent not in allowed_scents:

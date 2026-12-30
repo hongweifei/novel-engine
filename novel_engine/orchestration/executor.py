@@ -288,6 +288,9 @@ class ActionExecutor:
                 if effect.status and effect.status not in statuses:
                     statuses.append(effect.status)
                     self._board.set(f"characters.{target}.current.status_effects", statuses)
+            elif effect_type == "change_hp":
+                current_hp = float(self._board.get(f"characters.{target}.current.hp", 0.0) or 0.0)
+                self._board.set(f"characters.{target}.current.hp", max(0.0, current_hp + float(effect.amount or 0.0)))
             elif effect_type == "move_character":
                 destination = effect.to or action.params.get("destination")
                 if destination and "{" in str(destination):
@@ -325,6 +328,18 @@ class ActionExecutor:
                 current["value"] = max(-100, min(100, int(current.get("value", 0)) + int(effect.delta or 0)))
                 relationships[target] = current
                 self._board.set(f"characters.{protagonist}.persistent.relationships", relationships)
+            elif effect_type == "plant_belief":
+                beliefs = self._context.beliefs
+                subject = str(effect.key or "")
+                if beliefs is not None and subject:
+                    beliefs.hold(
+                        target,
+                        subject,
+                        effect.value if effect.value is not None else effect.content,
+                        float(effect.confidence if effect.confidence is not None else 0.6),
+                        source=str(action.character_id),
+                        tick=self._board.sim_tick(),
+                    )
             elif effect_type == "spawn_event":
                 self._world.broadcast(
                     WorldEvent(

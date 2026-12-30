@@ -183,6 +183,9 @@ config/genres/your-genre/
 | `world.json` | `belief_settings.rumor_confidence` | 传闻写入信念时的置信度系数 |
 | `world.json` | `factions[].dynamics` | 阵营声望反馈、加入与退出 |
 | `world.json` | `economy.elasticity` / `equilibrium` / `stock_locations` | 供需响应、目标价与库存地点 |
+| `world.json` | `economy.production` | 生产链：地点、投入、产出与周期 |
+| `world.json` | `resources[].on_depleted` | 资源耗尽效果，可声明 `kill` |
+| `world.json` | `event_settings.max_world_events` / `max_known_events` | 世界事件与已知事件的容量，超额保留高重要性 |
 | `world.json` | `sight_hops` | 视线可穿过的最大跳数 |
 | `world.json` | `alertness` / `facing_enabled` / `max_skip_ticks` | 全局警戒、朝向过滤与跳跃结算分块 |
 | `world.json` | `reaction_settings` | 反应的关系修正、紧迫度提升与阵营声望变化 |
@@ -431,7 +434,9 @@ config/genres/your-genre/
 - **阵营**：成员归属、阵营关系、领地与个人声望；对白与反应把双边关系与阵营关系相加，攻击本阵营成员降低攻击者的个人声望。
 - **意图**：从动作类别、标签与目标推断意图，累积证据；首次出现的敌意意图降低关系并提升紧迫度。意图学习从历史计划里估计动作类别与目标类别的关联，规则给先验，行为给后验。
 - **资源**：通用存量，按刻衰减，跌破临界值时提升目标紧迫度、降低需求或广播事件；类型包决定世界里存在哪些资源。
-- **经济**：资源按价格买卖，买入加 `spread`、卖出减 `spread`；价格按种子确定性漂移；动作通过 `buy` 与 `sell` 完成效果交易。
+- **经济**：资源按价格买卖，买入加 `spread`、卖出减 `spread`；买卖积累供需压力，价格响应压力并向目标价回归；生产链按周期把投入转换为产出，库存地点约束买卖。
+- **欺骗**：动作的 `plant_belief` 效果给目标角色写入信念，来源标记为行动者；目标会按假信念行动，后续高置信度证据可以覆盖。
+- **自然死亡**：每刻检查生命，归零触发死亡流程；动作 `change_hp` 削减生命；资源耗尽可通过 `on_depleted` 声明死亡。
 - **调度器**：按角色层级与视角权重排序，同优先级按种子打乱；同一输入产生同一行动顺序，结果可复现。
 - **回合结算**：先收集本回合全部计划动作，再统一消解同一目标、物品与资源争夺、移动容量冲突，最后依次应用效果；被中断的行动写明原因并记为失败。
 - **视线几何**：地点可声明能直接看见哪些地点，`sight_hops` 限制视线跳数，`sealed` 与 `media` 控制遮挡与透过率；`view_directions` 配合角色朝向形成视线锥，`block_path` 与 `open_path` 提供动态遮挡。

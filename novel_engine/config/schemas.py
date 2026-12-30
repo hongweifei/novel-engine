@@ -160,6 +160,7 @@ class ResourceConfig(FlexibleModel):
     critical_below: float | None = None
     critical_cooldown: int = Field(default=24, ge=1, le=10000)
     on_critical: dict[str, Any] = Field(default_factory=dict)
+    on_depleted: dict[str, Any] = Field(default_factory=dict)
 
 
 class IntentRuleConfig(FlexibleModel):
@@ -189,11 +190,20 @@ class IntentLearningConfig(FlexibleModel):
     labels: dict[str, IntentLabelConfig] = Field(default_factory=dict)
 
 
+class ProductionConfig(FlexibleModel):
+    id: str
+    location: str = ""
+    inputs: dict[str, float] = Field(default_factory=dict)
+    outputs: dict[str, float] = Field(default_factory=dict)
+    ticks: int = Field(default=1, ge=1, le=1000)
+
+
 class EconomyConfig(FlexibleModel):
     enabled: bool = False
     currency: str = ""
     prices: dict[str, float] = Field(default_factory=dict)
     equilibrium: dict[str, float] = Field(default_factory=dict)
+    production: list[ProductionConfig] = Field(default_factory=list)
     elasticity: float = Field(default=0.05, ge=0.0, le=1.0)
     drift: float = Field(default=0.0, ge=0.0, le=1.0)
     spread: float = Field(default=0.1, ge=0.0, le=1.0)
@@ -348,6 +358,7 @@ class EffectConfig(FlexibleModel):
     delta: float | None = None
     key: str | None = None
     location: str = ""
+    confidence: float | None = None
     value: Any = None
 
 

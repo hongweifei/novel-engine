@@ -80,6 +80,7 @@ class Engine:
         self._store = store
         self._emit = emit or (lambda event_type, data: None)
         self._rng = rng or Rng()
+        self._rng_seeded = rng is not None
         self._evaluator = evaluator
         self._tuning_override = tuning
         self._tuning = tuning or TuningConfig()
@@ -590,6 +591,8 @@ class Engine:
 
     def _build_systems(self) -> None:
         assert self._bundle is not None and self._blackboard is not None
+        if not self._rng_seeded and self._bundle.meta.seed is not None:
+            self._rng = Rng(int(self._bundle.meta.seed))
         tuning = self._tuning
         llm_allowed = not os.environ.get("NOVEL_LLM_DISABLED")
         self._budget = BudgetTracker(

@@ -10,6 +10,7 @@ PRICE_PATH = "economy.prices"
 HISTORY_PATH = "economy.history"
 PRESSURE_PATH = "economy.pressure"
 STOCK_PATH = "economy.stock.{location}.{resource}"
+PRODUCTION_PATH = "economy.production.{recipe}"
 
 
 class EconomySystem:
@@ -84,9 +85,39 @@ class EconomySystem:
         self._pressure(resource_id, -quantity)
         return revenue
 
+    def produce_tick(self, ticks: int) -> list[dict[str, Any]]:
+        if not self.enabled:
+            return []
+        results: list[dict[str, Any]] = []
+        for recipe in self._config.production or []:
+            if not recipe.location:
+                continue
+            key = PRODUCTION_PATH.format(recipe=recipe.id)
+            progress = float(self._board.get(key, 0.0) or 0.0) + max(1, ticks)
+            if progress < recipe.ticks:
+                self._board.set(key, progress)
+                continue
+            cycles = int(progress // recipe.ticks)
+            possible = cycles
+            for resource, amount in recipe.inputs.items():
+                if amount <= 0:
+                    continue
+                possible = min(possible, int(self.stock(recipe.location, resource) // amount))
+            if possible <= 0:
+                self._board.set(key, progress % recipe.ticks)
+                continue
+            for resource, amount in recipe.inputs.items():
+                self.set_stock(recipe.location, resource, self.stock(recipe.location, resource) - amount * possible)
+            for resource, amount in recipe.outputs.items():
+                self.set_stock(recipe.location, resource, self.stock(recipe.location, resource) + amount * possible)
+            self._board.set(key, progress - possible * recipe.ticks)
+            results.append({"recipe": recipe.id, "location": recipe.location, "cycles": possible})
+        return results
+
     def tick(self, ticks: int) -> None:
         if not self.enabled:
             return
+        self.produce_tick(ticks)
         resources = list(self._config.prices or {})
         if not resources:
             return

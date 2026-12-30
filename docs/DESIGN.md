@@ -632,6 +632,18 @@ flowchart LR
 
 传闻也会写入信念：角色所在地点的传闻按可信度乘以 `belief_settings.rumor_confidence` 写入，作为低置信度来源。传闻与直接观察使用同一套修订规则，置信度高的来源覆盖置信度低的来源。
 
+**欺骗**：动作的完成效果 `plant_belief` 可以给目标角色写入一条信念，来源标记为行动者。目标角色会按这条信念行动，形成误导、嫁祸与错失。信念的修订规则对欺骗同样生效：后续的高置信度证据会覆盖假信念。
+
+```json
+{
+  "type": "plant_belief",
+  "target": "heijiake",
+  "key": "location:lao_zhou",
+  "value": "废弃仓库",
+  "confidence": 0.9
+}
+```
+
 ### 4.5 意图
 
 意图回答“对方想干什么”。两条来源合并：
@@ -829,6 +841,8 @@ flowchart TB
 | `resource_critical` | 资源跌破临界 | 同地即刻 |
 | `trap` | 叙事陷阱 | 同地即刻 |
 
+每个事件带 `importance`。世界事件超过 `max_world_events`、角色已知事件超过 `max_known_events` 时，优先保留高重要性事件，并按时间顺序保留剩余部分。
+
 **感知通道**：
 
 | 通道 | 判定 |
@@ -972,6 +986,24 @@ flowchart TB
 
 价格公式：`价格 = 价格 × (1 + 压力 × elasticity)`，再向 `equilibrium` 回归，再叠加确定性漂移，最后按上下限截断。压力每刻衰减。
 
+**生产链**：`economy.production` 声明地点、投入、产出与周期。生产按周期运行，受库存约束。
+
+```json
+{
+  "production": [
+    {
+      "id": "smelt",
+      "location": "熔炉",
+      "inputs": { "ore": 2 },
+      "outputs": { "bar": 1 },
+      "ticks": 1
+    }
+  ]
+}
+```
+
+没有投入、只有产出的生产等于补货。生产与价格共同决定库存的流向：低价买入原料，生产后在高价地点卖出。
+
 ### 5.7 日程
 
 日程给非玩家角色提供默认轨迹。
@@ -1068,6 +1100,8 @@ flowchart TD
 3. 物品按 `inheritance` 分配。
 4. 写入死亡事件，传播到同地与相邻地点。
 5. 死亡进入传闻，可信度为一。
+
+**自然死亡**：每刻检查 `current.hp`，归零即执行死亡流程。动作的 `change_hp` 效果负责削减生命。资源耗尽时，`resources[].on_depleted` 可以声明 `kill`，让缺氧气、缺补给的角色真正死亡。
 
 物品冲突按主角、T3、T2、T1 的优先级解决。T0 不参与物品争夺。
 

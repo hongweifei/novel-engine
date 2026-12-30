@@ -30,7 +30,7 @@ class WorldSimulation:
         self._relations = context.relations
         self._executor = executor
         self._tuning = context.tuning.simulation
-        self._rng = Rng()
+        self._rng = Rng(self._bundle.meta.seed)
         self._plan_memory = PlanMemory(self._board)
         self._beliefs = context.beliefs or BeliefSet(self._board)
         context.beliefs = self._beliefs
@@ -88,6 +88,9 @@ class WorldSimulation:
             need_id = str(effects.get("need_id", ""))
             if need_id and self._needs.has(character_id, need_id):
                 self._needs.adjust(character_id, need_id, float(effects.get("need", -10.0)))
+            if alert.kind == "depleted" and effects.get("kill"):
+                self._world.handle_death(character_id)
+                continue
             content = str(effects.get("broadcast", ""))
             if content:
                 self._world.broadcast(

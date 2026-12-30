@@ -41,6 +41,7 @@ class WorldLayer:
         delivered = self.events.tick(ticks)
         self.rumors.spread(self.time.tick)
         self._run_schedules(board)
+        self.check_deaths(board)
         return delivered
 
     def broadcast(self, event: WorldEvent) -> None:
@@ -109,6 +110,18 @@ class WorldLayer:
                 content=f"{character.name}死了",
             )
         )
+
+    def check_deaths(self, blackboard: Blackboard | None = None) -> list[str]:
+        board = blackboard or self._blackboard
+        dead: list[str] = []
+        for character_id in board.character_ids():
+            if character_id not in self._bundle.characters or board.is_dead(character_id):
+                continue
+            hp = board.get(f"characters.{character_id}.current.hp", None)
+            if hp is not None and float(hp) <= 0:
+                self.handle_death(character_id, board)
+                dead.append(character_id)
+        return dead
 
     def get_simulation_frequency(self, character_id: str) -> int:
         config = self._bundle.world.simulation_frequency
