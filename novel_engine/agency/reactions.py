@@ -12,7 +12,11 @@ DEFAULTS = {
     "death_delta": -15.0,
     "death_urgency": 20.0,
     "faction_hostile_delta": -5.0,
+    "direct_confidence": 1.0,
+    "indirect_confidence": 0.6,
 }
+
+LOCATED_EVENTS = {"npc_action", "action_visible", "npc_dialogue", "death"}
 
 
 class ReactionSystem:
@@ -24,6 +28,7 @@ class ReactionSystem:
         relations: Any,
         perception: Any = None,
         factions: Any = None,
+        beliefs: Any = None,
     ) -> None:
         self._bundle = bundle
         self._board = blackboard
@@ -31,7 +36,12 @@ class ReactionSystem:
         self._relations = relations
         self._perception = perception
         self._factions = factions
-        self._settings = {**DEFAULTS, **dict(bundle.world.reaction_settings or {})}
+        self._beliefs = beliefs
+        self._settings = {
+            **DEFAULTS,
+            **dict(bundle.world.reaction_settings or {}),
+            **dict(bundle.world.belief_settings or {}),
+        }
 
     def scan(self, character_id: str) -> int:
         protagonist = self._bundle.meta.protagonist
@@ -41,9 +51,23 @@ class ReactionSystem:
             events = self._board.get(f"characters.{character_id}.known.events", []) or []
         changed = 0
         for event in events:
+            self._observe(character_id, event)
             if self._apply(character_id, protagonist, event):
                 changed += 1
         return changed
+
+    def _observe(self, character_id: str, event: dict[str, Any]) -> None:
+        if self._beliefs is None or event.get("type") not in LOCATED_EVENTS:
+            return
+        source = str(event.get("source", ""))
+        location = str(event.get("location", ""))
+        if not source or not location:
+            return
+        direct = location == self._board.location(character_id)
+        confidence = float(self._settings["direct_confidence"] if direct else self._settings["indirect_confidence"])
+        self._beliefs.hold(character_id, f"location:{source}", location, confidence, source=character_id)
+        if event.get("type") == "death":
+            self._beliefs.hold(character_id, f"dead:{source}", True, confidence, source=character_id)
 
     def _apply(self, character_id: str, protagonist: str, event: dict[str, Any]) -> bool:
         source = str(event.get("source", ""))

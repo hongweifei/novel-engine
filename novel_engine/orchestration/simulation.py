@@ -12,6 +12,7 @@ from novel_engine.agency.reactions import ReactionSystem
 from novel_engine.core.action_categories import is_physical, is_social, relation_tone
 from novel_engine.core.models import WorldEvent
 from novel_engine.core.rng import Rng
+from novel_engine.decision.beliefs import BeliefSet
 from novel_engine.world.scene_state import build_scene_state
 
 
@@ -28,12 +29,14 @@ class WorldSimulation:
         self._tuning = context.tuning.simulation
         self._rng = Rng()
         self._plan_memory = PlanMemory(self._board)
+        self._beliefs = BeliefSet(self._board)
         self._planner = PlanPlanner(
             self._bundle,
             self._board,
             self._world.map,
             self._relations,
             memory=self._plan_memory,
+            beliefs=self._beliefs,
         )
         self._plan_executor = PlanExecutor(
             self._bundle,
@@ -50,6 +53,7 @@ class WorldSimulation:
             self._relations,
             perception=self._perception,
             factions=self._world.factions,
+            beliefs=self._beliefs,
         )
         self._conversations = context.conversations
         self._active_character = ""
@@ -271,6 +275,7 @@ class WorldSimulation:
                 content=f"{self._board.name(character_id)}在{location}{profile.label}",
                 visibility="protagonist" if visible else "public",
                 scent=self._scent(action),
+                loudness=profile.loudness,
                 data={
                     "action": action.action_id,
                     "category": action.category,

@@ -341,6 +341,7 @@ class ActionExecutor:
                     location=self._board.location(protagonist),
                     tick=self._board.sim_tick(),
                     content=f"{self._board.name(protagonist)}在{self._board.location(protagonist)}{profile.label}",
+                    loudness=profile.loudness,
                     data={"action": action.action_id, "category": action.category},
                 )
             )

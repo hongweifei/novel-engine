@@ -24,6 +24,25 @@ class WorldMap:
         item = self._location(location)
         return dict(item.connections) if item else {}
 
+    def adjacent(self, start: str, target: str) -> bool:
+        return target in self.neighbors(start) or start in self.neighbors(target)
+
+    def sealed(self, location: str) -> bool:
+        item = self._location(location)
+        return bool(item.sealed) if item else False
+
+    def visible_between(self, start: str, target: str) -> bool:
+        if not start or not target or start == target:
+            return True
+        if self.sealed(start) or self.sealed(target):
+            return False
+        return self.adjacent(start, target)
+
+    def scent_open(self, start: str, target: str) -> bool:
+        if not start or not target:
+            return True
+        return not self.sealed(start) and not self.sealed(target)
+
     def distance(self, start: str, target: str) -> int:
         if start == target:
             return 0
@@ -89,6 +108,8 @@ class WorldMap:
                 return WorldMapLocation(
                     type=str(raw.get("type", "town")),
                     connections={str(key): int(value) for key, value in (raw.get("connections", {}) or {}).items()},
+                    scent=bool(raw.get("scent", True)),
+                    sealed=bool(raw.get("sealed", False)),
                 )
             return None
         return self._locations.get(location)

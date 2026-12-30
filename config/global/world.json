@@ -27,6 +27,10 @@
     "death_urgency": 20,
     "faction_hostile_delta": -5
   },
+  "belief_settings": {
+    "direct_confidence": 1.0,
+    "indirect_confidence": 0.6
+  },
   "rumor_settings": {
     "base_mutation_rate": 0.15,
     "reliability_decay": [

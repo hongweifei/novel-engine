@@ -61,21 +61,24 @@ class PerceptionSystem:
     def _visible(self, character_id: str, event: dict[str, Any]) -> bool:
         if event.get("visibility") == "private" and event.get("source") != character_id:
             return False
-        distance = self._map.distance(
-            str(event.get("location", "")),
-            self._board.location(character_id),
-        )
+        event_location = str(event.get("location", ""))
+        observer_location = self._board.location(character_id)
+        distance = self._map.distance(event_location, observer_location)
         if distance <= 0:
             return True
         ranges = self.ranges(character_id)
-        if distance <= ranges["sight"] or distance <= ranges["hearing"]:
+        loudness = float(event.get("loudness", 1.0) or 1.0)
+        if distance <= ranges["hearing"] * loudness:
+            return True
+        sealed = not self._map.scent_open(event_location, observer_location)
+        if not sealed and distance <= ranges["sight"]:
             return True
         if event.get("type") == "npc_dialogue":
             return False
         scent = str(event.get("scent", ""))
-        if not scent or distance > ranges["scent"]:
+        if not scent or sealed or distance > ranges["scent"]:
             return False
-        location = self._bundle.world.world_map.locations.get(str(event.get("location", "")))
+        location = self._bundle.world.world_map.locations.get(event_location)
         if location is not None and not location.scent:
             return False
         allowed = self.scent_types(character_id)

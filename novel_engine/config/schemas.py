@@ -86,6 +86,7 @@ class WorldMapLocation(FlexibleModel):
     type: str = "town"
     connections: dict[str, int] = Field(default_factory=dict)
     scent: bool = True
+    sealed: bool = False
 
 
 class WorldMapConfig(FlexibleModel):
@@ -148,6 +149,7 @@ class WorldConfig(FlexibleModel):
     rumor_settings: dict[str, Any] = Field(default_factory=dict)
     event_settings: dict[str, Any] = Field(default_factory=dict)
     reaction_settings: dict[str, Any] = Field(default_factory=dict)
+    belief_settings: dict[str, Any] = Field(default_factory=dict)
     status_duration_modifiers: dict[str, float] = Field(default_factory=dict)
     location_lexicon: dict[str, str] = Field(default_factory=dict)
     perception: dict[str, Any] = Field(default_factory=dict)
@@ -291,6 +293,7 @@ class ActionProfile(FlexibleModel):
     target: str = ""
     target_role: str = ""
     scent: str = ""
+    loudness: float = Field(default=1.0, ge=0.0, le=10.0)
     intervention_keywords: list[str] = Field(default_factory=list)
     scene_effects: list[SceneEffectConfig] = Field(default_factory=list)
 

@@ -16,12 +16,14 @@ class PlanPlanner:
         world_map: Any,
         relations: Any,
         memory: Any = None,
+        beliefs: Any = None,
     ) -> None:
         self._bundle = bundle
         self._board = blackboard
         self._map = world_map
         self._relations = relations
         self._memory = memory
+        self._beliefs = beliefs
         from novel_engine.agency.categories import GoalCategorizer
 
         self._categorizer = GoalCategorizer(bundle)
@@ -128,7 +130,9 @@ class PlanPlanner:
         target = self._relations.strongest(character_id)
         candidates = [name for name in neighbors if name]
         if target is not None and target.strength >= 30:
+            believed = self._beliefs.value(character_id, f"location:{target.target}") if self._beliefs else None
+            goal_location = believed or self._board.location(target.target)
             for name in candidates:
-                if name == self._board.location(target.target):
+                if name == goal_location:
                     return name
         return sorted(candidates, key=lambda item: (len(item), item))[0]
