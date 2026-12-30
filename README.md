@@ -1,5 +1,9 @@
 # 墨机 · 小说生成引擎
 
+[![CI](https://github.com/hongweifei/novel-engine/actions/workflows/ci.yml/badge.svg)](https://github.com/hongweifei/novel-engine/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
+仓库：<https://github.com/hongweifei/novel-engine>
+
 目标驱动型小说生成引擎。
 
 > **目标定义意图，行为树执行意图，记忆与需求提供动机的来处与去处，程序保证一致性，数据决定内容，模型辅助创意与质量判断。**
