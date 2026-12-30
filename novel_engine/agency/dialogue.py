@@ -41,7 +41,9 @@ class DialogueProfiles:
                 continue
             edge = self._relations.get(character_id, participant)
             strength = edge.strength if edge else 0.0
-            name = self._bundle.character(participant).name
+            character = self._bundle.character(participant)
+            name = character.name
+            address = character.address or name
             if strength >= 40:
                 result.append(
                     RelationVoice(
@@ -66,7 +68,7 @@ class DialogueProfiles:
                 result.append(
                     RelationVoice(
                         target=name,
-                        address="沈掌门" if name == "沈落" else name,
+                        address=address,
                         tone="客套，留半句",
                         topics=["眼前的交易", "彼此都认的规矩"],
                         avoid=["交底"],

@@ -87,3 +87,13 @@ def test_custom_goal_category_accepted() -> None:
     bundle.characters["su_wan"].goals[0].category = "dragon"
     report = validate_bundle(bundle)
     assert report.ok
+
+
+def test_unknown_plan_action_rejected() -> None:
+    from novel_engine.config.schemas import GoalPlanStepConfig
+    from novel_engine.config.validate import validate_bundle
+
+    bundle = ConfigRepository().load_stack("wuxia")
+    bundle.characters["su_wan"].goals[0].plan_steps = [GoalPlanStepConfig(goal="寻找线索", action="dragon_action")]
+    report = validate_bundle(bundle)
+    assert any(item.code == "unknown_plan_action" for item in report.issues)

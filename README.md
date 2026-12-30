@@ -158,7 +158,7 @@ config/genres/your-genre/
 
 ### 配置驱动的内容边界
 
-引擎不包含任何具体类型的角色、地点、动作或标志位。所有类型相关内容都在配置里：
+引擎不包含任何具体类型的角色、地点、动作或标志位。所有类型相关内容都在配置里。中文时间词、持有动词、姓名近形字规则属于语言层，所有中文类型共用；题材差异只放在配置包。
 
 | 位置 | 字段 | 作用 |
 |---|---|---|
@@ -172,6 +172,11 @@ config/genres/your-genre/
 | `world.json` | `simulation_frequency` | 距离到模拟频率的映射 |
 | `world.json` | `perception` | 视觉、听觉、嗅觉范围、夜间修正、气味类型与自定义气味 |
 | `world.json` | `goal_categories` | 目标类别、关键词权重与优先级，可配置扩展 |
+| `world.json` | `perception.status_penalties` | 状态对感知范围的修正 |
+| `characters.json` | `address` | 角色被称呼的方式，默认使用姓名 |
+| `characters.json` | `perception` | 单个角色的视觉、听觉、嗅觉范围与气味类型 |
+| `characters.json` | `goals[].category` | 目标类别，缺省时按关键词推断 |
+| `characters.json` | `goals[].plan_steps` | 目标的多步计划，动作必须存在于 `actions.json` |
 | `meta.json` | `phases[].goal_factor` | 阶段对目标权重的影响 |
 | `arcs.json` | `phase_intensity` | 卷阶段到情绪强度的默认值 |
 | `narrative.json` | `pov` | 多主角优先级参数 |

@@ -82,6 +82,15 @@ def validate_bundle(bundle: ConfigBundle) -> GenreReport:
                         f"目标 {goal.id} 的类别 {goal.category} 不在允许列表里",
                     )
                 )
+            for step in goal.plan_steps:
+                if step.action and step.action not in bundle.actions:
+                    report.issues.append(
+                        GenreIssue(
+                            "error",
+                            "unknown_plan_action",
+                            f"目标 {goal.id} 的计划动作 {step.action} 不存在",
+                        )
+                    )
             for key in goal.scene_goals_by_location:
                 if key not in location_types:
                     report.issues.append(

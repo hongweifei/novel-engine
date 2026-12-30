@@ -229,12 +229,6 @@ class WorldSimulation:
             return profile.scent
         if action.category in {"combat", "fire_weapon"}:
             return "blood"
-        if action.action_id == "heal":
-            return "medicine"
-        if action.category == "movement":
-            return "horse"
-        if action.category == "rest":
-            return "smoke"
         return ""
 
     def _broadcast_dialogue(self, dialogue: Any, protagonist: str) -> None:

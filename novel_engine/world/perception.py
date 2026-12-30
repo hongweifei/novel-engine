@@ -42,9 +42,11 @@ class PerceptionSystem:
         hearing = max(0, hearing - penalty)
         scent = max(0, scent)
         statuses = self._board.get(f"characters.{character_id}.current.status_effects", []) or []
-        if "受伤" in statuses or "中毒" in statuses:
-            sight = max(0, sight - 1)
-            hearing = max(0, hearing - 1)
+        penalties = self._config.get("status_penalties", {})
+        for status, penalty in penalties.items():
+            if status in statuses:
+                sight = max(0, sight - int(penalty))
+                hearing = max(0, hearing - int(penalty))
         return {"sight": sight, "hearing": hearing, "scent": scent}
 
     def observe(self, character_id: str) -> list[dict[str, Any]]:

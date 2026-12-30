@@ -4,8 +4,17 @@
     "hearing_range": 2,
     "scent_range": 0,
     "night_penalty": 1,
-    "scent_types": ["blood", "medicine", "horse", "smoke"],
-    "custom_scent_types": []
+    "scent_types": [
+      "blood",
+      "medicine",
+      "horse",
+      "smoke"
+    ],
+    "custom_scent_types": [],
+    "status_penalties": {
+      "受伤": 1,
+      "中毒": 1
+    }
   },
   "event_settings": {
     "adjacent_delay_ticks": 1,
@@ -13,7 +22,14 @@
   },
   "rumor_settings": {
     "base_mutation_rate": 0.15,
-    "reliability_decay": [1.0, 0.9, 0.8, 0.6, 0.4, 0.2],
+    "reliability_decay": [
+      1.0,
+      0.9,
+      0.8,
+      0.6,
+      0.4,
+      0.2
+    ],
     "spread_probabilities": {
       "town": 0.6,
       "inn": 0.8,

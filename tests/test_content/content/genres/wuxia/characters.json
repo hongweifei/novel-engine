@@ -663,7 +663,21 @@
             "在渡口收走剩下的东西",
             "把沈落引到没有人的地方"
           ],
-          "category": "force"
+          "category": "force",
+          "plan_steps": [
+            {
+              "goal": "确认知情者把证据交给了谁",
+              "action": "investigate"
+            },
+            {
+              "goal": "赶到知情者最后出现的地方",
+              "action": "travel"
+            },
+            {
+              "goal": "把知情者带离现场",
+              "action": "confront_with_information"
+            }
+          ]
         }
       ],
       "needs": [

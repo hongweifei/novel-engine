@@ -145,6 +145,11 @@ class WorldConfig(FlexibleModel):
     simulation_frequency: SimulationFrequencyConfig = Field(default_factory=SimulationFrequencyConfig)
 
 
+class GoalPlanStepConfig(FlexibleModel):
+    goal: str = ""
+    action: str = ""
+
+
 class GoalConfig(FlexibleModel):
     id: str
     owner: str = ""
@@ -152,6 +157,7 @@ class GoalConfig(FlexibleModel):
     lifetime: Literal["persistent", "episode"] = "persistent"
     statement: str = ""
     category: str = ""
+    plan_steps: list[GoalPlanStepConfig] = Field(default_factory=list)
     scene_goal: str = ""
     scene_goals: list[str] = Field(default_factory=list)
     scene_goals_by_location: dict[str, list[str]] = Field(default_factory=dict)
@@ -205,6 +211,7 @@ class CharacterConfig(FlexibleModel):
     needs: list[NeedConfig] = Field(default_factory=list)
     language_fingerprint: dict[str, Any] = Field(default_factory=dict)
     perception: dict[str, Any] = Field(default_factory=dict)
+    address: str = ""
     pov_weight: float = Field(default=0.0, ge=0.0, le=5.0)
     voice: VoiceConfig = Field(default_factory=VoiceConfig)
     behavior_tree_id: str | None = None

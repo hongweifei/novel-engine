@@ -6,34 +6,6 @@ from typing import Any
 
 from novel_engine.agency.plan import Plan, PlanStep
 
-GOAL_PLANS: dict[str, list[tuple[str, str]]] = {
-    "goal_silence": [
-        ("确认知情者把证据交给了谁", "investigate"),
-        ("赶到知情者最后出现的地方", "travel"),
-        ("把知情者带离现场", "confront_with_information"),
-    ],
-    "goal_sell_sword": [
-        ("把剑的来路说圆", "bluff"),
-        ("赶到买家接应的地点", "travel"),
-        ("稳住接手的人", "interrogate"),
-    ],
-    "goal_heal": [
-        ("先止住伤者的血", "heal"),
-        ("找出配药缺的那味材料", "investigate"),
-        ("让伤者安定下来", "rest"),
-    ],
-    "goal_revive_sect": [
-        ("核对现场留下的痕迹", "investigate"),
-        ("赶到能对上线索的地点", "travel"),
-        ("向知情人逼问名字", "interrogate"),
-    ],
-    "goal_protect_daughter": [
-        ("确认女儿最后一次被看见的地方", "interrogate"),
-        ("赶到她可能被带走的方向", "travel"),
-        ("用钱换一条确切消息", "bribe"),
-    ],
-}
-
 
 class PlanPlanner:
     def __init__(
@@ -59,9 +31,9 @@ class PlanPlanner:
     def plan(self, character_id: str, goal_id: str, tick: int) -> Plan:
         location = self._board.location(character_id)
         steps: list[PlanStep] = []
-        for index, (goal, action_id) in enumerate(self._steps(goal_id)):
+        for index, (goal, action_id) in enumerate(self._steps(character_id, goal_id)):
             target_location = location
-            if action_id == "travel":
+            if self._bundle.action(action_id).category == "movement":
                 target_location = self._destination(character_id, location, goal_id)
             steps.append(
                 PlanStep(
@@ -78,28 +50,68 @@ class PlanPlanner:
             created_tick=tick,
         )
 
-    def _steps(self, goal_id: str) -> list[tuple[str, str]]:
-        default = GOAL_PLANS.get(goal_id) or [
-            ("看清现场还剩什么", "investigate"),
-            ("赶到下一个可能的地方", "travel"),
-            ("向知情人问出一个名字", "interrogate"),
-        ]
-        steps = [(goal, action_id) for goal, action_id in default if action_id in self._bundle.actions]
+    def _steps(self, character_id: str, goal_id: str) -> list[tuple[str, str]]:
+        goal = self._find_goal(character_id, goal_id)
+        if goal is not None and goal.plan_steps:
+            steps = [
+                (step.goal or goal.scene_goal or goal.statement, step.action)
+                for step in goal.plan_steps
+                if step.action in self._bundle.actions
+            ]
+            if steps:
+                return steps
+        default = self._default_steps(character_id, goal)
         if self._memory is None:
-            return steps
+            return default
         return self._memory.best_steps(
             goal_id,
-            self.category(goal_id),
-            steps,
-            self._candidates(steps),
+            self.category(goal_id, character_id),
+            default,
+            self._candidates(default),
         )
+
+    def _default_steps(self, character_id: str, goal: Any | None) -> list[tuple[str, str]]:
+        if goal is None:
+            return []
+        goals = list(goal.scene_goals) or [goal.scene_goal or goal.statement]
+        actions = self._affinity_actions(goal.id)
+        if not actions:
+            return []
+        return [(goals[index % len(goals)], actions[index % len(actions)]) for index in range(3)]
+
+    def _affinity_actions(self, goal_id: str) -> list[str]:
+        scored = [
+            (float(profile.goal_affinity.get(goal_id, 0.0)), action_id)
+            for action_id, profile in self._bundle.actions.items()
+            if profile.goal_affinity.get(goal_id, 0.0) > 0
+        ]
+        scored.sort(reverse=True)
+        if scored:
+            return [action_id for _, action_id in scored[:4]]
+        generic = [
+            action_id
+            for action_id, profile in self._bundle.actions.items()
+            if not profile.target and not profile.target_role
+        ]
+        return generic[:3]
+
+    def _find_goal(self, character_id: str, goal_id: str) -> Any | None:
+        candidates = []
+        if character_id and character_id in self._bundle.characters:
+            candidates.append(self._bundle.character(character_id))
+        candidates.extend(self._bundle.characters.values())
+        for character in candidates:
+            for goal in character.goals:
+                if goal.id == goal_id:
+                    return goal
+        return None
 
     def _candidates(self, steps: list[tuple[str, str]]) -> list[str]:
         candidates: list[str] = []
         for _, action_id in steps:
             profile = self._bundle.action(action_id)
-            if action_id == "travel":
-                candidates.append("travel")
+            if profile.category == "movement":
+                candidates.append(action_id)
                 continue
             for candidate_id, candidate in self._bundle.actions.items():
                 if candidate.target or candidate.target_role:
