@@ -87,24 +87,16 @@ class FeedbackCalibrator:
         adjustments: list[dict[str, Any]] = []
         if market_bias > 8:
             suggestions.append("市场结构分低估真实追读：提高 objective.retention 或放宽钩子与释放阈值")
-            adjustments.append(
-                {"field": "objective.retention", "delta": 0.02, "compensate": "objective.variety"}
-            )
+            adjustments.append({"field": "objective.retention", "delta": 0.02, "compensate": "objective.variety"})
         elif market_bias < -8:
             suggestions.append("市场结构分高估真实追读：降低 objective.retention 或收紧钩子与释放阈值")
-            adjustments.append(
-                {"field": "objective.retention", "delta": -0.02, "compensate": "objective.variety"}
-            )
+            adjustments.append({"field": "objective.retention", "delta": -0.02, "compensate": "objective.variety"})
         if reader_bias > 8:
             suggestions.append("虚拟读者偏严：放宽读者画像的容忍度或调整评分标准")
-            adjustments.append(
-                {"field": "readers.calibration", "delta": min(5.0, round(reader_bias * 0.1, 2))}
-            )
+            adjustments.append({"field": "readers.calibration", "delta": min(5.0, round(reader_bias * 0.1, 2))})
         elif reader_bias < -8:
             suggestions.append("虚拟读者偏宽：收紧读者画像的容忍度或调整评分标准")
-            adjustments.append(
-                {"field": "readers.calibration", "delta": max(-5.0, round(reader_bias * 0.1, 2))}
-            )
+            adjustments.append({"field": "readers.calibration", "delta": max(-5.0, round(reader_bias * 0.1, 2))})
         if not market_biases and perspective_gap > 30:
             suggestions.append(
                 "三个视角分歧过大且没有真实反馈：优先检查市场指标是否过宽，或编辑 persona 与读者画像是否失衡"

@@ -47,9 +47,7 @@ class RelationEdge:
 class RelationGraph:
     def __init__(self, blackboard: Blackboard, edges: list[RelationEdge] | None = None) -> None:
         self._blackboard = blackboard
-        self._edges: dict[tuple[str, str], RelationEdge] = {
-            (edge.source, edge.target): edge for edge in edges or []
-        }
+        self._edges: dict[tuple[str, str], RelationEdge] = {(edge.source, edge.target): edge for edge in edges or []}
 
     @classmethod
     def from_blackboard(cls, blackboard: Blackboard, characters: dict[str, Any]) -> RelationGraph:

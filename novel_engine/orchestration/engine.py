@@ -385,7 +385,9 @@ class Engine:
             assert self._bundle is not None and self._blackboard is not None
             self._bundle.character(character_id)
             self._blackboard.set(f"characters.{character_id}.current.{attr}", value)
-            self._emit("state.updated", {"changes": [{"op": "set_state", "summary": f"{character_id}.{attr} = {value}"}]})
+            self._emit(
+                "state.updated", {"changes": [{"op": "set_state", "summary": f"{character_id}.{attr} = {value}"}]}
+            )
             self._save()
 
     def set_goal_urgency(self, goal_id: str, urgency: float) -> None:
@@ -409,7 +411,9 @@ class Engine:
             self._require_ready()
             assert self._memory is not None
             memory_id = self._memory.add(character_id, entry)
-            self._emit("state.updated", {"changes": [{"op": "add_memory", "summary": f"{character_id} 获得记忆 {memory_id}"}]})
+            self._emit(
+                "state.updated", {"changes": [{"op": "add_memory", "summary": f"{character_id} 获得记忆 {memory_id}"}]}
+            )
             self._save()
             return memory_id
 
@@ -906,9 +910,7 @@ class Engine:
                 "chapter": chapter.number,
                 "objective": result.composite,
                 "review_score": record["review"]["score"],
-                "perspectives": {
-                    key: value["score"] for key, value in record["review"]["perspectives"].items()
-                },
+                "perspectives": {key: value["score"] for key, value in record["review"]["perspectives"].items()},
                 "issues": [item["type"] for item in record["review"]["issues"]],
                 "repairs": record["repairs"],
                 "budget": record["budget"],

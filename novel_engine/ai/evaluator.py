@@ -87,7 +87,8 @@ class HeuristicEvaluator:
             - template_reuse * tuning.variety_template_reuse
         )
         motivation = _clamp(
-            tuning.motivation_base + float(context.get("dominant_urgency", 50) or 50) / tuning.motivation_urgency_divisor
+            tuning.motivation_base
+            + float(context.get("dominant_urgency", 50) or 50) / tuning.motivation_urgency_divisor
         )
 
         scores = {
@@ -151,7 +152,10 @@ class HeuristicEvaluator:
             adjustments.append({"match": "action_tag=dialogue", "multiply": tuning.dialogue_adjust_factor})
 
         guidance: list[dict[str, Any]] = []
-        if repeated_shingle_ratio > tuning.phrase_repetition_threshold or template_reuse > tuning.template_reuse_threshold:
+        if (
+            repeated_shingle_ratio > tuning.phrase_repetition_threshold
+            or template_reuse > tuning.template_reuse_threshold
+        ):
             guidance.append(
                 {
                     "type": "reduce_repetition",

@@ -37,9 +37,7 @@ class ReviewPipeline:
         return self._stats.to_dict()
 
     def run(self, chapter: Chapter, protagonist: str, genre: str) -> ReviewReport:
-        perspectives: dict[str, PerspectiveReview] = {
-            "market": self._market_review(chapter, protagonist)
-        }
+        perspectives: dict[str, PerspectiveReview] = {"market": self._market_review(chapter, protagonist)}
         editorial = self._editorial_review(chapter)
         if editorial is not None:
             perspectives["editorial"] = editorial

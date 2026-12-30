@@ -64,8 +64,12 @@ class TemplateRegistry:
         novelty = self._tuning.novelty
         eligible: list[TemplateEntry] = []
         for entry in candidates:
-            if context and entry.conditions and not all(
-                evaluate(item, context.condition_context) for item in entry.conditions if context.condition_context
+            if (
+                context
+                and entry.conditions
+                and not all(
+                    evaluate(item, context.condition_context) for item in entry.conditions if context.condition_context
+                )
             ):
                 continue
             cooldown = entry.cooldown_turns

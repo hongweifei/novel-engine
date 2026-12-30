@@ -61,9 +61,7 @@ class NameRegistry:
         for character_id, character in characters.items():
             fingerprint = character.language_fingerprint or {}
             self._aliases[character_id] = {str(item) for item in fingerprint.get("aliases", []) if item}
-            self._forbidden[character_id] = {
-                str(item) for item in fingerprint.get("forbidden_names", []) if item
-            }
+            self._forbidden[character_id] = {str(item) for item in fingerprint.get("forbidden_names", []) if item}
 
     def name(self, character_id: str) -> str:
         return self._names.get(character_id, "")

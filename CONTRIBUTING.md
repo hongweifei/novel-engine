@@ -6,8 +6,9 @@
 
 ```bash
 uv sync
-uv run pre-commit install
+sh scripts/install-hooks.sh
 uv run ruff check novel_engine tests
+uv run ruff format --check novel_engine tests
 uv run pytest
 ```
 
@@ -42,6 +43,7 @@ test: 覆盖姓名近形字替换
 
 ```bash
 uv run ruff check novel_engine tests
+uv run ruff format --check novel_engine tests
 uv run pytest
 ```
 

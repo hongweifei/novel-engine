@@ -47,8 +47,24 @@ def test_structured_conditions() -> None:
     context = _context()
     assert evaluate({"path": "scene.ally_in_danger", "op": "==", "value": True}, context)
     assert evaluate({"path": "characters.lin_mo.current.hp", "op": "<", "value": 30}, context)
-    assert evaluate({"all": [{"path": "scene.ally_in_danger", "op": "==", "value": True}, {"path": "flags.knows_dock", "op": "==", "value": True}]}, context)
-    assert evaluate({"any": [{"path": "scene.has_clue", "op": "==", "value": True}, {"path": "flags.knows_dock", "op": "==", "value": True}]}, context)
+    assert evaluate(
+        {
+            "all": [
+                {"path": "scene.ally_in_danger", "op": "==", "value": True},
+                {"path": "flags.knows_dock", "op": "==", "value": True},
+            ]
+        },
+        context,
+    )
+    assert evaluate(
+        {
+            "any": [
+                {"path": "scene.has_clue", "op": "==", "value": True},
+                {"path": "flags.knows_dock", "op": "==", "value": True},
+            ]
+        },
+        context,
+    )
 
 
 def test_reserved_prefixes() -> None:

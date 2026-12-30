@@ -120,7 +120,9 @@ def build_status(engine: Engine) -> dict[str, Any]:
         "pov": board.get("pov_history", {}) if board else {},
         "traps": {
             "twists": [key for key in (board.get("flags", {}) or {}) if key.endswith("_triggered")] if board else [],
-            "hidden_rules": [key for key in (board.get("flags", {}) or {}) if key.endswith("_discovered")] if board else [],
+            "hidden_rules": [key for key in (board.get("flags", {}) or {}) if key.endswith("_discovered")]
+            if board
+            else [],
             "betrayals": [key for key in (board.get("flags", {}) or {}) if key.endswith("_betrayed")] if board else [],
         },
         "critiques_count": len(engine.critiques),
@@ -149,10 +151,7 @@ def _review_summary(engine: Engine) -> dict[str, Any]:
         )
     review = latest.get("review") or {}
     number = int(latest.get("chapter_number", 0) or 0)
-    llm_trend = [
-        {"chapter": item.get("chapter_number"), "llm_stats": item.get("llm_stats")}
-        for item in critiques[-5:]
-    ]
+    llm_trend = [{"chapter": item.get("chapter_number"), "llm_stats": item.get("llm_stats")} for item in critiques[-5:]]
     return {
         "latest": latest.get("review"),
         "trend": trend,

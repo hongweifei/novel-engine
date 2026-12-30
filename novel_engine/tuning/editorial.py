@@ -112,9 +112,7 @@ def _issues(value: Any) -> list[dict[str, Any]]:
 def _scene_sections(chapter: Chapter) -> str:
     if not chapter.scenes:
         return chapter.text
-    return "\n\n".join(
-        f"[{item.get('scene_id', '')}] {item.get('text', '')}" for item in chapter.scenes
-    )
+    return "\n\n".join(f"[{item.get('scene_id', '')}] {item.get('text', '')}" for item in chapter.scenes)
 
 
 def _parse_json(text: str) -> dict[str, Any] | None:

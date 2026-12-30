@@ -18,21 +18,30 @@ class SceneBoundaryScorer:
     def features(self, scene: Scene, actions: list[ActionResult], blackboard: Blackboard) -> dict[str, float]:
         current_location = blackboard.location(scene.protagonist)
         current_goal = str(blackboard.get("arbitration.dominant.id", "") or "")
-        category_change = 1.0 if (
-            len(actions) >= self._settings.category_change_after
-            and actions[0].category != actions[-1].category
-        ) else 0.0
-        location_change = 1.0 if (
-            len(actions) >= self._settings.location_change_after
-            and current_location
-            and current_location != scene.location
-        ) else 0.0
-        goal_change = 1.0 if (
-            len(actions) >= self._tuning.goal_change_actions
-            and scene.goal_id
-            and current_goal
-            and current_goal != scene.goal_id
-        ) else 0.0
+        category_change = (
+            1.0
+            if (len(actions) >= self._settings.category_change_after and actions[0].category != actions[-1].category)
+            else 0.0
+        )
+        location_change = (
+            1.0
+            if (
+                len(actions) >= self._settings.location_change_after
+                and current_location
+                and current_location != scene.location
+            )
+            else 0.0
+        )
+        goal_change = (
+            1.0
+            if (
+                len(actions) >= self._tuning.goal_change_actions
+                and scene.goal_id
+                and current_goal
+                and current_goal != scene.goal_id
+            )
+            else 0.0
+        )
         tension = 1.0 if scene.tension_curve and scene.tension_curve[-1] >= 0.8 else 0.0
         length = len(actions) / max(1, self._settings.max_actions)
         clues = sum(1 for action in actions if action.category == "investigation")

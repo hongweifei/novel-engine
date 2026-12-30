@@ -129,9 +129,7 @@ class BehaviorTreeEngine:
                 base_duration=profile.base_duration,
             )
             for action_id, profile in self._bundle.actions.items()
-            if not profile.target
-            and not profile.target_role
-            and profile.category not in forbidden
+            if not profile.target and not profile.target_role and profile.category not in forbidden
         ]
         if not children:
             return []
@@ -281,9 +279,7 @@ class BehaviorTreeEngine:
         if len(actions) < 2:
             return None
         actions = actions[: self._tuning.decision.max_options]
-        options = {
-            child.action_id: self._advisor_description(child, context) for child in actions
-        }
+        options = {child.action_id: self._advisor_description(child, context) for child in actions}
         state = self._advisor_state(context)
         evaluation = self._advisor.evaluate(
             state,
@@ -312,10 +308,7 @@ class BehaviorTreeEngine:
         ]
         if sum(1 for item in history if item.get("action_id") == node.action_id) >= tuning.chapter_hard_limit:
             return True
-        return (
-            sum(1 for item in history if item.get("category") == profile.category)
-            >= tuning.category_hard_limit
-        )
+        return sum(1 for item in history if item.get("category") == profile.category) >= tuning.category_hard_limit
 
     def _advisor_description(self, node: BTNode, context: _Context) -> str:
         profile = self._bundle.action(node.action_id or "")
@@ -334,8 +327,7 @@ class BehaviorTreeEngine:
             "goal": context.dominant.statement if context.dominant else "",
             "constraints": [goal.statement for goal in context.constraints],
             "needs": [
-                {"id": need.id, "value": need.value}
-                for need in self._needs.get_urgent_needs(context.character_id)
+                {"id": need.id, "value": need.value} for need in self._needs.get_urgent_needs(context.character_id)
             ],
             "items": current.get("items", []),
             "participants": context.scene.get("participants", []),
@@ -363,9 +355,7 @@ class BehaviorTreeEngine:
         if node.type != "Action" or not node.action_id:
             return node.weight
         weight = self._base_weight(node, context)
-        weight *= self._rng.uniform(
-            1.0 - self._tuning.action.random_spread, 1.0 + self._tuning.action.random_spread
-        )
+        weight *= self._rng.uniform(1.0 - self._tuning.action.random_spread, 1.0 + self._tuning.action.random_spread)
         return max(0.01, weight)
 
     def _base_weight(self, node: BTNode, context: _Context) -> float:
@@ -497,16 +487,17 @@ class BehaviorTreeEngine:
         current = character.get("current", {})
         current_location = str(current.get("location", ""))
         target_id = node.params.get("target") or profile.target
-        if target_id in self._bundle.characters and not self._is_present(
-            str(target_id), current_location
-        ):
+        if target_id in self._bundle.characters and not self._is_present(str(target_id), current_location):
             target_id = None
         scene_target = str(context.scene.get("target", "") or "")
         if not target_id and scene_target and self._is_present(scene_target, current_location):
             target_id = scene_target
         if not target_id and profile.target_role and self._world_map:
             for candidate in self._world_map.get_present_characters(current_location):
-                if candidate in self._bundle.characters and self._bundle.character(candidate).role == profile.target_role:
+                if (
+                    candidate in self._bundle.characters
+                    and self._bundle.character(candidate).role == profile.target_role
+                ):
                     target_id = candidate
                     break
         target_name = ""

@@ -159,7 +159,10 @@ class InstanceSystem:
         return max(1, min(10, difficulty))
 
     def is_in_hub(self, character_id: str) -> bool:
-        return str(self._blackboard.get(f"characters.{character_id}.current.location", "") or "") == self._bundle.meta.hub_location
+        return (
+            str(self._blackboard.get(f"characters.{character_id}.current.location", "") or "")
+            == self._bundle.meta.hub_location
+        )
 
     def current_instance(self, blackboard: Blackboard) -> dict[str, Any] | None:
         value = blackboard.get("instance", None)

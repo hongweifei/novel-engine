@@ -59,9 +59,7 @@ def test_llm_diagnosis_parses_and_filters_types() -> None:
 
 def test_llm_diagnosis_respects_budget() -> None:
     payload = {
-        "problems": [
-            {"type": "repetition", "evidence": "他推开门。", "severity": 72, "suggestion": "rewrite_scene"}
-        ]
+        "problems": [{"type": "repetition", "evidence": "他推开门。", "severity": 72, "suggestion": "rewrite_scene"}]
     }
 
     def handler(request: httpx.Request) -> httpx.Response:

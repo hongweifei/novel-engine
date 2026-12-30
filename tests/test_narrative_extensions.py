@@ -45,8 +45,7 @@ def test_scene_layer(engine: Engine) -> None:
     assert scene.protagonist == "lin_mo"
     assert scene.status == "running"
     actions = [
-        ActionResult(action_id="investigate", character_id="lin_mo", category="investigation")
-        for _ in range(16)
+        ActionResult(action_id="investigate", character_id="lin_mo", category="investigation") for _ in range(16)
     ]
     actions[-1].category = "combat"
     assert engine.narrative.scenes.check_completion(scene, actions, engine.blackboard)

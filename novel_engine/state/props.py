@@ -82,11 +82,7 @@ class PropLedger:
         locations: set[str] | None = None,
     ) -> PropLedger:
         stored = blackboard.get("props", {}) or {}
-        states = {
-            str(name): PropState.from_dict(data)
-            for name, data in stored.items()
-            if isinstance(data, dict)
-        }
+        states = {str(name): PropState.from_dict(data) for name, data in stored.items() if isinstance(data, dict)}
         ledger = cls(blackboard, states, locations)
         if not ledger._states:
             for character in characters.values():
@@ -197,4 +193,3 @@ class PropLedger:
                 )
             )
         return conflicts
-

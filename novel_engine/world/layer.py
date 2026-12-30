@@ -51,7 +51,9 @@ class WorldLayer:
     def get_present_characters(self, location: str) -> list[str]:
         return self.map.get_present_characters(location)
 
-    def schedule_action(self, character_id: str, tick: int, context: ConditionContext | None = None) -> dict[str, Any] | None:
+    def schedule_action(
+        self, character_id: str, tick: int, context: ConditionContext | None = None
+    ) -> dict[str, Any] | None:
         return self.schedules.schedule_action(character_id, tick, context)
 
     def spread_rumors(self, tick: int) -> None:

@@ -379,38 +379,24 @@ Blackboard = {
     "flags": {"has_truth_sword": True},
     "world_events": [],
     "rumors": [],
-
     "characters": {
         "lin_mo": {
             "persistent": {
                 "base_attributes": {"observation": 18, "composure": 25},
                 "titles": ["真相追寻者"],
-                "relationships": {"老周": {"value": 62, "label": "信任"}}
+                "relationships": {"老周": {"value": 62, "label": "信任"}},
             },
-            "current": {
-                "hp": 78,
-                "location": "老周修车铺",
-                "items": ["手枪", "手机"],
-                "status_effects": []
-            },
-            "known": {
-                "memory": [],
-                "rules": []
-            },
+            "current": {"hp": 78, "location": "老周修车铺", "items": ["手枪", "手机"], "status_effects": []},
+            "known": {"memory": [], "rules": []},
             "goals": {
                 "goal_never_again": {"state": "dominant", "urgency": 85},
-                "goal_keep_wall": {"state": "constraining", "urgency": 60}
+                "goal_keep_wall": {"state": "constraining", "urgency": 60},
             },
-            "needs": {
-                "truth": 22,
-                "safety": 41,
-                "fatigue": 62
-            }
+            "needs": {"truth": 22, "safety": 41, "fatigue": 62},
         }
     },
-
     "action_history": [],
-    "evaluation_history": []
+    "evaluation_history": [],
 }
 ```
 
@@ -1340,12 +1326,7 @@ class DecisionLayer:
         """执行目标仲裁，返回主导目标与约束目标。"""
 
     def run_behavior_tree(
-        self,
-        tree_id: str,
-        character_id: str,
-        dominant_goal: Goal,
-        constraints: list[Goal],
-        blackboard: Blackboard
+        self, tree_id: str, character_id: str, dominant_goal: Goal, constraints: list[Goal], blackboard: Blackboard
     ) -> list[ActionResult]:
         """
         按主导目标定位子树，在约束条件下产出动作序列。
@@ -1354,12 +1335,7 @@ class DecisionLayer:
             base_duration, actual_duration, category
         """
 
-    def decide_action(
-        self,
-        state: dict,
-        options: dict[str, str],
-        instructions: str
-    ) -> Decision | None:
+    def decide_action(self, state: dict, options: dict[str, str], instructions: str) -> Decision | None:
         """
         决策后端：在候选动作里选择一个。
         mode 为 off 或 shadow 时返回 None；cascade 时返回通过校验的选择。
@@ -1985,12 +1961,7 @@ flowchart LR
 
 ```python
 class SceneLayer:
-    def plan_scene(
-        self,
-        chapter: int,
-        dominant_goal: Goal,
-        blackboard: Blackboard
-    ) -> Scene:
+    def plan_scene(self, chapter: int, dominant_goal: Goal, blackboard: Blackboard) -> Scene:
         """根据主导目标规划场景，返回目标、阻碍、参与者与时间范围。"""
 
     def check_completion(self, scene: Scene, actions: list[ActionResult]) -> bool:
@@ -3520,7 +3491,7 @@ class ExpressionLayer:
         blackboard: Blackboard,
         target_words: int,
         style_profile: str,
-        constraints: list[Goal]
+        constraints: list[Goal],
     ) -> ComposedChapter:
         """
         编排完整章节：分组、渲染、编织、过滤、校验。

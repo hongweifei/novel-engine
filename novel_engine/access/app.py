@@ -446,9 +446,7 @@ def create_app(runtime: Runtime | None = None) -> FastAPI:
             raise HTTPException(status_code=409, detail="生成过程中不能修改模型配置")
         config = request.config()
         updates = {
-            config.get_model(model_id).api_key_env: key
-            for model_id, key in request.secrets.items()
-            if key.strip()
+            config.get_model(model_id).api_key_env: key for model_id, key in request.secrets.items() if key.strip()
         }
         for name, key in updates.items():
             write_key(name, key)

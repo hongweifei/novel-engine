@@ -19,11 +19,7 @@ class GoalCategorizer:
         text = self._text(goal_id, goal)
         scored = []
         for category in categories:
-            score = sum(
-                weight
-                for phrase, weight in category.keywords.items()
-                if phrase and phrase in text
-            )
+            score = sum(weight for phrase, weight in category.keywords.items() if phrase and phrase in text)
             scored.append((score, category.priority, category.id))
         score, _, category_id = max(scored)
         return category_id if score > 0 else "investigate"

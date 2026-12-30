@@ -83,14 +83,20 @@ def test_start_generate_and_export(tmp_path: Path) -> None:
 def test_state_and_goal_edit(tmp_path: Path) -> None:
     client = _client(tmp_path)
     client.post("/api/engine/start", json={"stack_id": "noir", "new_book": True})
-    assert client.patch(
-        "/api/blackboard/character",
-        json={"character_id": "lin_mo", "attr": "hp", "value": 33},
-    ).status_code == 200
-    assert client.patch(
-        "/api/blackboard/goal",
-        json={"goal_id": "goal_find_truth", "urgency": 95},
-    ).status_code == 200
+    assert (
+        client.patch(
+            "/api/blackboard/character",
+            json={"character_id": "lin_mo", "attr": "hp", "value": 33},
+        ).status_code
+        == 200
+    )
+    assert (
+        client.patch(
+            "/api/blackboard/goal",
+            json={"goal_id": "goal_find_truth", "urgency": 95},
+        ).status_code
+        == 200
+    )
     board = client.get("/api/blackboard").json()
     assert board["characters"]["lin_mo"]["current"]["hp"] == 33
     assert board["characters"]["lin_mo"]["goals"]["goal_find_truth"]["urgency"] == 95

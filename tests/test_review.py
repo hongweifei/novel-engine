@@ -263,15 +263,18 @@ def test_apply_calibration_adjustments() -> None:
     )
     assert result.objective.retention == 0.27
     assert result.objective.variety == 0.13
-    assert abs(
-        result.objective.tension
-        + result.objective.coherence
-        + result.objective.variety
-        + result.objective.motivation
-        + result.objective.retention
-        + result.objective.market_fit
-        - 1.0
-    ) < 1e-6
+    assert (
+        abs(
+            result.objective.tension
+            + result.objective.coherence
+            + result.objective.variety
+            + result.objective.motivation
+            + result.objective.retention
+            + result.objective.market_fit
+            - 1.0
+        )
+        < 1e-6
+    )
 
 
 def test_reader_panel_applies_calibration() -> None:

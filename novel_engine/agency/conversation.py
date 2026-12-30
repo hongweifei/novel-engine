@@ -61,11 +61,7 @@ class ConversationRenderer:
         if speaker not in self._bundle.characters or listener not in self._bundle.characters:
             return None
         strength = self._profiles.strength(speaker, listener)
-        text = (
-            self._llm_line(speaker, listener, action_id, location, strength)
-            if self._enabled
-            else ""
-        )
+        text = self._llm_line(speaker, listener, action_id, location, strength) if self._enabled else ""
         if text:
             self._llm_calls += 1
         else:

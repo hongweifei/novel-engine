@@ -74,8 +74,7 @@ class GoalSystem:
                     "state": state,
                     "urgency": round(urgency, 2),
                     "last_dominant_chapter": int(
-                        board.get(f"characters.{character_id}.goals.{config.id}.last_dominant_chapter", -999)
-                        or -999
+                        board.get(f"characters.{character_id}.goals.{config.id}.last_dominant_chapter", -999) or -999
                     ),
                     "completed_at": board.get(f"characters.{character_id}.goals.{config.id}.completed_at"),
                 },
@@ -131,7 +130,9 @@ class GoalSystem:
                 avoid_topics.extend(extras.get("avoid_topics", []))
                 avoid_register.extend(extras.get("avoid_register", []))
         for goal in [dominant, *constraints]:
-            board.set(f"characters.{character_id}.goals.{goal.id}.state", "dominant" if goal is dominant else "constraining")
+            board.set(
+                f"characters.{character_id}.goals.{goal.id}.state", "dominant" if goal is dominant else "constraining"
+            )
         board.set(f"characters.{character_id}.goals.{dominant.id}.last_dominant_chapter", chapter)
         return ArbitrationResult(dominant, constraints, forbidden, tone_limits, avoid_topics, avoid_register)
 
@@ -171,13 +172,15 @@ class GoalSystem:
                         priority=config.priority,
                         lifetime=config.lifetime,
                         statement=config.statement,
-                scene_goal=config.scene_goal,
+                        scene_goal=config.scene_goal,
                         activation=config.activation,
                         completion=config.completion,
                         origin=config.origin,
                         taboo=list(config.taboo),
                         state=state,
-                        urgency=float(self._blackboard.get(f"characters.{character_id}.goals.{config.id}.urgency", 0) or 0),
+                        urgency=float(
+                            self._blackboard.get(f"characters.{character_id}.goals.{config.id}.urgency", 0) or 0
+                        ),
                     )
                 )
         return result

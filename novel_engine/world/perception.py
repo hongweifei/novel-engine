@@ -51,9 +51,7 @@ class PerceptionSystem:
         events = self._board.get(f"characters.{character_id}.known.events", []) or []
         cursor = int(self._board.get(f"perception_cursor.{character_id}", 0) or 0)
         visible = [
-            event
-            for event in events
-            if int(event.get("tick", 0) or 0) >= cursor and self._visible(character_id, event)
+            event for event in events if int(event.get("tick", 0) or 0) >= cursor and self._visible(character_id, event)
         ]
         self._board.set(f"perception_cursor.{character_id}", self._board.sim_tick())
         return visible

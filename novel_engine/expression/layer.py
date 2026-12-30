@@ -81,9 +81,7 @@ class ExpressionLayer:
         self._emotion_modifier = max(0.5, min(1.4, float(modifier)))
 
     def set_guidance(self, guidance: list[dict[str, Any]] | None) -> None:
-        self._guidance = {
-            str(item.get("type", "")): item for item in guidance or [] if isinstance(item, dict)
-        }
+        self._guidance = {str(item.get("type", "")): item for item in guidance or [] if isinstance(item, dict)}
         reduce = self._guidance.get("reduce_repetition", {})
         self._templates.set_recent_window(
             int(reduce.get("recent_window", self._tuning.evaluation.repetition_recent_window) or 24)
@@ -137,9 +135,7 @@ class ExpressionLayer:
             templates = config.continuation_frame_templates or config.frame_templates or [config.frame_template]
         else:
             templates = (
-                config.revisit_frame_templates
-                if revisited
-                else (config.frame_templates or [config.frame_template])
+                config.revisit_frame_templates if revisited else (config.frame_templates or [config.frame_template])
             )
         templates = templates or [config.frame_template]
         template = templates[_stable_index(scene.scene_id, len(templates))]

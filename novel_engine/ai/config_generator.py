@@ -9,7 +9,27 @@ from typing import Any
 from novel_engine.errors import ConfigError
 
 _SPLIT = re.compile(r"[，。！？、\s,.\!?;；:：\"“”‘’（）()【】\[\]和与及以及结合融合混合]+")
-_STOPWORDS = {"世界", "故事", "一个", "结合", "风格", "小说", "题材", "背景", "关于", "以及", "的", "了", "在", "是", "我", "想", "要", "写", "生成"}
+_STOPWORDS = {
+    "世界",
+    "故事",
+    "一个",
+    "结合",
+    "风格",
+    "小说",
+    "题材",
+    "背景",
+    "关于",
+    "以及",
+    "的",
+    "了",
+    "在",
+    "是",
+    "我",
+    "想",
+    "要",
+    "写",
+    "生成",
+}
 
 
 class ConfigGenerator:
@@ -39,15 +59,36 @@ class ConfigGenerator:
                     {"id": "resolution", "name": "结局", "description": "冲突结束，代价留下。"},
                 ],
                 "phase_transitions": [
-                    {"from": "setup", "to": "development", "condition": {"all": [{"path": "current_chapter", "op": ">=", "value": 3}]}, "priority": 10},
-                    {"from": "development", "to": "climax", "condition": {"all": [{"path": "current_chapter", "op": ">=", "value": 6}]}, "priority": 10},
-                    {"from": "climax", "to": "resolution", "condition": {"all": [{"path": "flags.story_resolved", "op": "==", "value": True}]}, "priority": 10},
+                    {
+                        "from": "setup",
+                        "to": "development",
+                        "condition": {"all": [{"path": "current_chapter", "op": ">=", "value": 3}]},
+                        "priority": 10,
+                    },
+                    {
+                        "from": "development",
+                        "to": "climax",
+                        "condition": {"all": [{"path": "current_chapter", "op": ">=", "value": 6}]},
+                        "priority": 10,
+                    },
+                    {
+                        "from": "climax",
+                        "to": "resolution",
+                        "condition": {"all": [{"path": "flags.story_resolved", "op": "==", "value": True}]},
+                        "priority": 10,
+                    },
                 ],
                 "chapter_modes": {"mode": "single", "min_pov_paragraphs": 3, "pov_switch_marker": "***"},
                 "cover_glyph": keywords[0][0],
                 "palette": ["#10141a", "#b23a2f", "#c9a25e"],
                 "initial_flags": {"story_resolved": False},
-                "initial_scene": {"has_clue": True, "ally_in_danger": True, "stranger_present": True, "tension": 0.8, "target": "rival"},
+                "initial_scene": {
+                    "has_clue": True,
+                    "ally_in_danger": True,
+                    "stranger_present": True,
+                    "tension": 0.8,
+                    "target": "rival",
+                },
             },
             "world.json": {
                 "name": f"{keywords[0]}境",
@@ -60,9 +101,30 @@ class ConfigGenerator:
                         locations[2]: {"type": "dock", "connections": {locations[0]: 3, locations[1]: 2}},
                     }
                 },
-                "time": {"start_tick": 2, "periods": ["子时", "丑时", "寅时", "卯时", "辰时", "巳时", "午时", "未时", "申时", "酉时", "戌时", "亥时"], "ticks_per_period": 2},
+                "time": {
+                    "start_tick": 2,
+                    "periods": [
+                        "子时",
+                        "丑时",
+                        "寅时",
+                        "卯时",
+                        "辰时",
+                        "巳时",
+                        "午时",
+                        "未时",
+                        "申时",
+                        "酉时",
+                        "戌时",
+                        "亥时",
+                    ],
+                    "ticks_per_period": 2,
+                },
                 "npc_schedules": {},
-                "rumor_settings": {"base_mutation_rate": 0.15, "reliability_decay": [1.0, 0.9, 0.8, 0.6, 0.4, 0.2], "spread_probabilities": {"workshop": 0.3, "town": 0.6, "dock": 0.2}},
+                "rumor_settings": {
+                    "base_mutation_rate": 0.15,
+                    "reliability_decay": [1.0, 0.9, 0.8, 0.6, 0.4, 0.2],
+                    "spread_probabilities": {"workshop": 0.3, "town": 0.6, "dock": 0.2},
+                },
                 "event_settings": {"adjacent_delay_ticks": 1, "same_location_delay_ticks": 0},
             },
             "characters.json": {
@@ -73,7 +135,12 @@ class ConfigGenerator:
                         "role": "protagonist",
                         "tier": 3,
                         "persistent": {"relationships": {"rival": {"value": -40, "label": "敌对"}}},
-                        "current": {"hp": 80, "location": locations[0], "items": ["旧刀", "手机"], "status_effects": []},
+                        "current": {
+                            "hp": 80,
+                            "location": locations[0],
+                            "items": ["旧刀", "手机"],
+                            "status_effects": [],
+                        },
                         "known": {
                             "memory": [
                                 {
@@ -85,7 +152,11 @@ class ConfigGenerator:
                                     "content": "旧识在雨夜里离开，留下一个没有说完的名字。",
                                     "importance": 90,
                                     "trigger": {"keywords": [locations[0]], "scene_similarity": 0.5},
-                                    "effects": {"on_trigger": ["raise_goal_urgency"], "goal_id": "goal_find_truth", "urgency_delta": 10},
+                                    "effects": {
+                                        "on_trigger": ["raise_goal_urgency"],
+                                        "goal_id": "goal_find_truth",
+                                        "urgency_delta": 10,
+                                    },
                                     "decay": {"enabled": False},
                                 }
                             ],
@@ -97,7 +168,13 @@ class ConfigGenerator:
                                 "priority": 9,
                                 "lifetime": "persistent",
                                 "statement": "任何谜题必须追到底。",
-                                "activation": {"condition": {"path": "scene.has_clue", "op": "==", "value": True}, "base_urgency": 80, "scene_factors": [], "need_links": [], "memory_delta": 10},
+                                "activation": {
+                                    "condition": {"path": "scene.has_clue", "op": "==", "value": True},
+                                    "base_urgency": 80,
+                                    "scene_factors": [],
+                                    "need_links": [],
+                                    "memory_delta": 10,
+                                },
                                 "taboo": [],
                                 "completion": {"condition": None, "on_complete": "keep"},
                             },
@@ -106,7 +183,13 @@ class ConfigGenerator:
                                 "priority": 6,
                                 "lifetime": "persistent",
                                 "statement": "不交朋友，不信任人。",
-                                "activation": {"condition": {"path": "scene.stranger_present", "op": "==", "value": True}, "base_urgency": 60, "scene_factors": [], "need_links": [], "memory_delta": 0},
+                                "activation": {
+                                    "condition": {"path": "scene.stranger_present", "op": "==", "value": True},
+                                    "base_urgency": 60,
+                                    "scene_factors": [],
+                                    "need_links": [],
+                                    "memory_delta": 0,
+                                },
                                 "taboo": ["seek_help"],
                                 "completion": {"condition": None, "on_complete": "keep"},
                             },
@@ -123,7 +206,10 @@ class ConfigGenerator:
                                 "on_critical": {"force_branch": "investigate"},
                             }
                         ],
-                        "language_fingerprint": {"preferred_verbs": ["判断", "推测"], "dialogue_rhythm": {"pace": "slow", "interrupt_tendency": 0.2, "turn_length": "medium"}},
+                        "language_fingerprint": {
+                            "preferred_verbs": ["判断", "推测"],
+                            "dialogue_rhythm": {"pace": "slow", "interrupt_tendency": 0.2, "turn_length": "medium"},
+                        },
                         "behavior_tree_id": "hero_bt",
                     },
                     {
@@ -242,9 +328,24 @@ class ConfigGenerator:
                     {"id": "resolution", "name": "结局", "description": "冲突结束，代价留下。"},
                 ],
                 "phase_transitions": [
-                    {"from": "setup", "to": "development", "condition": {"all": [{"path": "current_chapter", "op": ">=", "value": 3}]}, "priority": 10},
-                    {"from": "development", "to": "climax", "condition": {"all": [{"path": "current_chapter", "op": ">=", "value": 6}]}, "priority": 10},
-                    {"from": "climax", "to": "resolution", "condition": {"all": [{"path": "flags.story_resolved", "op": "==", "value": True}]}, "priority": 10},
+                    {
+                        "from": "setup",
+                        "to": "development",
+                        "condition": {"all": [{"path": "current_chapter", "op": ">=", "value": 3}]},
+                        "priority": 10,
+                    },
+                    {
+                        "from": "development",
+                        "to": "climax",
+                        "condition": {"all": [{"path": "current_chapter", "op": ">=", "value": 6}]},
+                        "priority": 10,
+                    },
+                    {
+                        "from": "climax",
+                        "to": "resolution",
+                        "condition": {"all": [{"path": "flags.story_resolved", "op": "==", "value": True}]},
+                        "priority": 10,
+                    },
                 ],
                 "chapter_modes": {"mode": "single", "min_pov_paragraphs": 3, "pov_switch_marker": "***"},
             },
@@ -297,7 +398,11 @@ class ConfigGenerator:
                     "variables": {
                         "char": {"source": "action.params.char", "required": True},
                         "place": {"source": "blackboard.current_character.current.location", "required": True},
-                        "detail": {"source": "lexicon:scene_atmospheres.default | literal:'风从空处穿过。'", "required": False, "fallback": "风从空处穿过。"},
+                        "detail": {
+                            "source": "lexicon:scene_atmospheres.default | literal:'风从空处穿过。'",
+                            "required": False,
+                            "fallback": "风从空处穿过。",
+                        },
                     },
                     "conditions": [],
                     "weight": 1.0,
@@ -313,7 +418,11 @@ class ConfigGenerator:
                     "variables": {
                         "char": {"source": "action.params.char", "required": True},
                         "target": {"source": "action.params.target", "required": True},
-                        "spoke": {"source": "lexicon:confront_speech.default | literal:'开口'", "required": False, "fallback": "开口"},
+                        "spoke": {
+                            "source": "lexicon:confront_speech.default | literal:'开口'",
+                            "required": False,
+                            "fallback": "开口",
+                        },
                     },
                     "conditions": [],
                     "weight": 1.0,
@@ -328,7 +437,11 @@ class ConfigGenerator:
                     "template": "{char}从{from}走到{to}。",
                     "variables": {
                         "char": {"source": "action.params.char", "required": True},
-                        "from": {"source": "action.params.from | literal:'旧港'", "required": False, "fallback": "旧港"},
+                        "from": {
+                            "source": "action.params.from | literal:'旧港'",
+                            "required": False,
+                            "fallback": "旧港",
+                        },
                         "to": {"source": "action.params.to | literal:'长街'", "required": False, "fallback": "长街"},
                     },
                     "conditions": [],
@@ -345,7 +458,11 @@ class ConfigGenerator:
                     "variables": {
                         "char": {"source": "action.params.char", "required": True},
                         "place": {"source": "blackboard.current_character.current.location", "required": True},
-                        "detail": {"source": "lexicon:scene_atmospheres.default | literal:'风从空处穿过。'", "required": False, "fallback": "风从空处穿过。"},
+                        "detail": {
+                            "source": "lexicon:scene_atmospheres.default | literal:'风从空处穿过。'",
+                            "required": False,
+                            "fallback": "风从空处穿过。",
+                        },
                     },
                     "conditions": [],
                     "weight": 1.0,
@@ -353,7 +470,9 @@ class ConfigGenerator:
                 }
             },
             "lexicon/descriptors.json": {"default": ["冷硬", "低沉", "缓慢", "苍白"]},
-            "lexicon/scene_atmospheres.json": {"default": ["风从空处穿过。", "远处的灯一盏盏暗下去。", "天色像一层没有干透的墨。"]},
+            "lexicon/scene_atmospheres.json": {
+                "default": ["风从空处穿过。", "远处的灯一盏盏暗下去。", "天色像一层没有干透的墨。"]
+            },
             "lexicon/transitions.json": {"default": ["半晌，", "片刻后，", "与此同时，"]},
             "lexicon/confront_speech.json": {"default": ["开口", "说", "低声说"]},
         }

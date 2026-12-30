@@ -94,7 +94,22 @@ class WorldMapConfig(FlexibleModel):
 
 class TimeConfig(FlexibleModel):
     start_tick: int = 0
-    periods: list[str] = Field(default_factory=lambda: ["子时", "丑时", "寅时", "卯时", "辰时", "巳时", "午时", "未时", "申时", "酉时", "戌时", "亥时"])
+    periods: list[str] = Field(
+        default_factory=lambda: [
+            "子时",
+            "丑时",
+            "寅时",
+            "卯时",
+            "辰时",
+            "巳时",
+            "午时",
+            "未时",
+            "申时",
+            "酉时",
+            "戌时",
+            "亥时",
+        ]
+    )
     ticks_per_period: int = 2
 
 

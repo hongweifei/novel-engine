@@ -60,11 +60,7 @@ class ActionExecutor:
         twist = self._narrative.check_twists(action)
         if twist:
             self._apply_trap(twist, action, actor, chapter_no)
-        text = (
-            self._expression.render_action(action, self._board, arbitration.constraints)
-            if render
-            else ""
-        )
+        text = self._expression.render_action(action, self._board, arbitration.constraints) if render else ""
         action.metadata["chapter"] = chapter_no
         history_key = "action_history" if is_protagonist else "npc_action_history"
         self._board.set(history_key, (self._board.get(history_key, []) or [])[-80:] + [action.to_dict()])
@@ -235,7 +231,11 @@ class ActionExecutor:
                     action.metadata.setdefault("advancements", []).extend(advancements)
                     self._context.emit(
                         "power.advanced",
-                        {"character": target, "levels": advancements, "chapter": int(self._board.get("current_chapter", 1) or 1)},
+                        {
+                            "character": target,
+                            "levels": advancements,
+                            "chapter": int(self._board.get("current_chapter", 1) or 1),
+                        },
                     )
             elif effect_type == "change_resource":
                 resources = dict(self._board.get(f"characters.{target}.persistent.resources", {}) or {})

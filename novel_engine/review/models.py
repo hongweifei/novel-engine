@@ -97,9 +97,7 @@ class ReviewReport:
         return {
             "chapter": self.chapter,
             "score": self.score,
-            "perspectives": {
-                key: value.to_dict() for key, value in self.perspectives.items()
-            },
+            "perspectives": {key: value.to_dict() for key, value in self.perspectives.items()},
             "issues": [issue.to_dict() for issue in self.issues],
             "repairs": self.repairs,
             "summary": self.summary,

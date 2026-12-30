@@ -13,14 +13,18 @@ from novel_engine.world.map import WorldMap
 
 
 class RumorSystem:
-    def __init__(self, bundle: ConfigBundle, blackboard: Blackboard, world_map: WorldMap, rng: Rng | None = None) -> None:
+    def __init__(
+        self, bundle: ConfigBundle, blackboard: Blackboard, world_map: WorldMap, rng: Rng | None = None
+    ) -> None:
         self._bundle = bundle
         self._blackboard = blackboard
         self._map = world_map
         self._rng = rng or Rng()
         self._settings = bundle.world.rumor_settings or {}
 
-    def add_rumor(self, content: str, origin: dict[str, Any], reliability: float = 1.0, carriers: list[str] | None = None) -> str:
+    def add_rumor(
+        self, content: str, origin: dict[str, Any], reliability: float = 1.0, carriers: list[str] | None = None
+    ) -> str:
         rumor_id = "r_" + hashlib.sha1(f"{content}:{origin.get('tick', 0)}".encode()).hexdigest()[:8]
         rumor = Rumor(
             rumor_id=rumor_id,

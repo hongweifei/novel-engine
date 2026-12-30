@@ -43,16 +43,12 @@ class PlanMemory:
     def outcomes(self, goal_id: str) -> list[PlanOutcome]:
         stored = self._board.get("plan_memory", []) or []
         return [
-            PlanOutcome.from_dict(item)
-            for item in stored
-            if isinstance(item, dict) and item.get("goal_id") == goal_id
+            PlanOutcome.from_dict(item) for item in stored if isinstance(item, dict) and item.get("goal_id") == goal_id
         ]
 
     def success_rate(self, goal_id: str, position: int, action_id: str) -> float | None:
         outcomes = [
-            item
-            for item in self.outcomes(goal_id)
-            if len(item.steps) > position and item.steps[position] == action_id
+            item for item in self.outcomes(goal_id) if len(item.steps) > position and item.steps[position] == action_id
         ]
         if not outcomes:
             return None

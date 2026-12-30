@@ -19,14 +19,20 @@ class NeedSystem:
     def tick(self, character_id: str, ticks: int) -> None:
         character = self._bundle.character(character_id)
         for config in character.needs:
-            current = float(self._blackboard.get(f"characters.{character_id}.needs.{config.id}.value", config.value) or 0)
+            current = float(
+                self._blackboard.get(f"characters.{character_id}.needs.{config.id}.value", config.value) or 0
+            )
             decay = float((config.decay or {}).get("per_tick", 0) or 0)
             value = max(0.0, min(100.0, current - decay * ticks))
             self._blackboard.set(f"characters.{character_id}.needs.{config.id}.value", round(value, 2))
             urgent = float((config.threshold or {}).get("urgent", 30))
             critical = float((config.threshold or {}).get("critical", 15))
-            urgent_applied = bool(self._blackboard.get(f"characters.{character_id}.needs.{config.id}.urgent_applied", False))
-            critical_applied = bool(self._blackboard.get(f"characters.{character_id}.needs.{config.id}.critical_applied", False))
+            urgent_applied = bool(
+                self._blackboard.get(f"characters.{character_id}.needs.{config.id}.urgent_applied", False)
+            )
+            critical_applied = bool(
+                self._blackboard.get(f"characters.{character_id}.needs.{config.id}.critical_applied", False)
+            )
             if value <= critical:
                 if not critical_applied:
                     branch = (config.on_critical or {}).get("force_branch")
@@ -52,7 +58,9 @@ class NeedSystem:
         for config in character.needs:
             if action_category not in config.satisfy:
                 continue
-            current = float(self._blackboard.get(f"characters.{character_id}.needs.{config.id}.value", config.value) or 0)
+            current = float(
+                self._blackboard.get(f"characters.{character_id}.needs.{config.id}.value", config.value) or 0
+            )
             amount = float((config.on_urgent or {}).get("satisfy_amount", 15) or 15)
             self._blackboard.set(
                 f"characters.{character_id}.needs.{config.id}.value",

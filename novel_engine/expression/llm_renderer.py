@@ -201,7 +201,11 @@ class LLMRenderer:
         )
         style = context.style
         facts = context.facts
-        imagery = f"意象领域：{style.imagery.domain}，密度：{style.imagery.density}\n" if style.imagery.domain != "default" else ""
+        imagery = (
+            f"意象领域：{style.imagery.domain}，密度：{style.imagery.density}\n"
+            if style.imagery.domain != "default"
+            else ""
+        )
         connector = f"连接词风格：{style.weaver.connector_style}\n" if style.weaver.connector_style != "minimal" else ""
         samples = "\n".join(f"  - {item}" for item in style.samples[:2]) or "  无"
         recent = "、".join(item for item in context.recent_phrases[:6] if item) or "无"
@@ -213,7 +217,9 @@ class LLMRenderer:
             else ""
         )
         revision = "这次请换一种句式与观察角度，避免重复近期短语与比喻。\n" if retry else ""
-        frame = f"场景开场（可以改写措辞，保留时间、地点与开场钩子里的信息）：{context.frame}\n" if context.frame else ""
+        frame = (
+            f"场景开场（可以改写措辞，保留时间、地点与开场钩子里的信息）：{context.frame}\n" if context.frame else ""
+        )
         close = f"场景收束（正文要落在这一拍）：{'；'.join(context.close)}\n" if context.close else ""
         brief_block = context.brief.prompt_block() if context.brief is not None else ""
         facts_block = (

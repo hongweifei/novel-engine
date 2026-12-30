@@ -98,9 +98,7 @@ class MarketEvaluator:
 
     def _market_fit(self, metrics: dict[str, float], released: bool, growth: GrowthResult | None) -> float:
         scene_fit = min(1.0, metrics["scenes"] / max(1, self._recipe.pace.scenes))
-        dialogue_fit = max(
-            0.0, 1.0 - abs(metrics["dialogue_ratio"] - self._recipe.pace.dialogue_ratio) / 0.5
-        )
+        dialogue_fit = max(0.0, 1.0 - abs(metrics["dialogue_ratio"] - self._recipe.pace.dialogue_ratio) / 0.5)
         if self._recipe.market.growth and growth is not None:
             if growth.gained and growth.paid and abs(growth.level_gap) <= 1:
                 growth_score = 10.0

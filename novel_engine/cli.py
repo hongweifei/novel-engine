@@ -230,7 +230,9 @@ def command_evaluate(args: argparse.Namespace) -> None:
     if not chapters:
         print("没有章节")
         return
-    chapter = chapters[-1] if args.chapter is None else next((item for item in chapters if item.number == args.chapter), None)
+    chapter = (
+        chapters[-1] if args.chapter is None else next((item for item in chapters if item.number == args.chapter), None)
+    )
     if chapter is None:
         print("章节不存在")
         return

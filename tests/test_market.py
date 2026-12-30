@@ -40,10 +40,11 @@ def test_recipes_load() -> None:
 
 def test_contract_requires_hooks() -> None:
     contract = ChapterContract(
-        TuningConfig().market, GenreRecipe(
+        TuningConfig().market,
+        GenreRecipe(
             pace=RecipePace(words=600, min_words_ratio=0.3),
             contract=RecipeContract(min_scenes=1),
-        )
+        ),
     )
     result = contract.check(_chapter("他走进房间，坐下。", ["investigation"]))
     assert result.opening is False
@@ -56,10 +57,11 @@ def test_contract_requires_hooks() -> None:
 
 def test_contract_accepts_structured_chapter() -> None:
     contract = ChapterContract(
-        TuningConfig().market, GenreRecipe(
+        TuningConfig().market,
+        GenreRecipe(
             pace=RecipePace(words=600, min_words_ratio=0.3),
             contract=RecipeContract(min_scenes=1),
-        )
+        ),
     )
     text = "门是从里面反锁的，钥匙为什么在死者手里？" + "他查了一遍。" * 40 + "门外传来脚步声，和他的一模一样……"
     result = contract.check(_chapter(text, ["investigation", "dialogue", "combat"]))
@@ -113,7 +115,11 @@ def test_growth_requires_cost(engine: Engine) -> None:
 
 def test_market_evaluator_scores(engine: Engine) -> None:
     evaluator = MarketEvaluator(engine.bundle, engine.bundle.recipe, engine.tuning, engine.blackboard)
-    text = "门是从里面反锁的，钥匙为什么在死者手里？" + "林墨在第三码头查了一遍。" * 60 + "门外传来脚步声，和他的一模一样……"
+    text = (
+        "门是从里面反锁的，钥匙为什么在死者手里？"
+        + "林墨在第三码头查了一遍。" * 60
+        + "门外传来脚步声，和他的一模一样……"
+    )
     chapter = _chapter(text, ["investigation", "dialogue", "combat", "investigation"])
     result = evaluator.evaluate(chapter, "lin_mo")
     assert 0 <= result.scores["retention"]["value"] <= 100
@@ -182,7 +188,10 @@ def test_market_evaluator_blends_feedback(engine: Engine) -> None:
         engine._growth,
         FixedFeedback(),
     )
-    chapter = _chapter("门是从里面反锁的，钥匙为什么在死者手里？" + "林墨查了一遍。" * 60 + "门外传来脚步声……", ["investigation", "dialogue"])
+    chapter = _chapter(
+        "门是从里面反锁的，钥匙为什么在死者手里？" + "林墨查了一遍。" * 60 + "门外传来脚步声……",
+        ["investigation", "dialogue"],
+    )
     result = evaluator.evaluate(chapter, "lin_mo")
     assert result.scores["retention"]["value"] == 10
     assert result.scores["market_fit"]["value"] == 20

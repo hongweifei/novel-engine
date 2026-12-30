@@ -100,11 +100,7 @@ class SceneRenderer:
         while result.error and attempts < self._tuning.llm.error_retry:
             result = self._llm.render(context, force=force, retry=True, polish=polish, diagnosis=diagnosis)
             attempts += 1
-        if (
-            self._tuning.llm.retry
-            and result.text
-            and repetition_ratio(result.text) > self._tuning.llm.retry_threshold
-        ):
+        if self._tuning.llm.retry and result.text and repetition_ratio(result.text) > self._tuning.llm.retry_threshold:
             result = self._llm.render(
                 context,
                 force=force,
@@ -178,11 +174,7 @@ class SceneRenderer:
         character = self._bundle.character(scene.protagonist)
         current = self._blackboard.current(scene.protagonist)
         forbidden = self._forbidden_locations(scene)
-        recent = [
-            item
-            for item in recent_phrases or []
-            if not any(location in item for location in forbidden)
-        ]
+        recent = [item for item in recent_phrases or [] if not any(location in item for location in forbidden)]
         return SceneRenderContext(
             scene=scene,
             actions=actions,
@@ -226,18 +218,12 @@ class SceneRenderer:
         parts: list[str] = []
         rhythm = fingerprint.get("dialogue_rhythm") or {}
         if rhythm:
-            pace = {"slow": "语速慢", "medium": "语速中等", "fast": "语速快"}.get(
-                str(rhythm.get("pace", "")), ""
-            )
+            pace = {"slow": "语速慢", "medium": "语速中等", "fast": "语速快"}.get(str(rhythm.get("pace", "")), "")
             length = {"short": "句子短", "medium": "句子长短不一", "long": "句子长"}.get(
                 str(rhythm.get("turn_length", "")), ""
             )
             interrupt = float(rhythm.get("interrupt_tendency", 0) or 0)
-            habit = (
-                "常打断别人"
-                if interrupt >= 0.35
-                else ("很少打断别人" if interrupt <= 0.15 else "偶尔打断别人")
-            )
+            habit = "常打断别人" if interrupt >= 0.35 else ("很少打断别人" if interrupt <= 0.15 else "偶尔打断别人")
             parts.append("、".join(item for item in (pace, length, habit) if item))
         preference = fingerprint.get("sentence_preference") or {}
         favorite = "、".join(str(item) for item in preference.get("favorite_patterns") or [])
@@ -274,9 +260,7 @@ class SceneRenderer:
         locations = {
             str(item.get("location", ""))
             for item in history
-            if isinstance(item, dict)
-            and int(item.get("chapter", 0) or 0) == scene.chapter
-            and item.get("location")
+            if isinstance(item, dict) and int(item.get("chapter", 0) or 0) == scene.chapter and item.get("location")
         }
         locations.discard(scene.location)
         return sorted(locations)
@@ -310,5 +294,3 @@ class SceneRenderer:
         start = sum(ord(char) for char in scene.scene_id) % len(ordered)
         rotated = ordered[start:] + ordered[:start]
         return rotated[:_PROP_LIMIT]
-
-

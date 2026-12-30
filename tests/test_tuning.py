@@ -63,9 +63,7 @@ def test_objective_weights_must_sum_to_one() -> None:
 
 def test_objective_composite(engine: Engine) -> None:
     chapter = engine.generate_chapter()
-    market = MarketEvaluator(
-        engine.bundle, engine.bundle.recipe, engine.tuning, engine.blackboard, engine._growth
-    )
+    market = MarketEvaluator(engine.bundle, engine.bundle.recipe, engine.tuning, engine.blackboard, engine._growth)
     objective = QualityObjective(
         engine.tuning,
         HeuristicEvaluator(engine.bundle, engine.tuning),
@@ -114,8 +112,7 @@ def test_boundary_scorer_completes_on_category_change() -> None:
     )
     board = Blackboard({"characters": {"lin_mo": {"current": {"location": "老周修车铺"}}}})
     actions = [
-        ActionResult(action_id="investigate", character_id="lin_mo", category="investigation")
-        for _ in range(16)
+        ActionResult(action_id="investigate", character_id="lin_mo", category="investigation") for _ in range(16)
     ]
     actions[-1].category = "combat"
     assert scorer.complete(scene, actions, board) is True
@@ -269,9 +266,7 @@ def test_decision_advisor_shadow_and_cascade(tmp_path: Path) -> None:
     assert result.decision is not None and result.decision.source == "llm"
 
     weak = DecisionAdvisor(
-        DecisionTuning(
-            mode="cascade", primary="jev", fallback="bandit", threshold=0.75, cache=False
-        ),
+        DecisionTuning(mode="cascade", primary="jev", fallback="bandit", threshold=0.75, cache=False),
         logger,
         jev_model=FakeModel("jev", probability=0.4),
         llm_model=FakeModel("llm"),
@@ -291,9 +286,7 @@ def test_decision_advisor_falls_back_to_jev(tmp_path: Path) -> None:
         source = "jev"
 
         def choose(self, state, options, instructions) -> Decision:
-            return Decision(
-                choice="interrogate", probability=0.9, confidence=0.9, source="jev"
-            )
+            return Decision(choice="interrogate", probability=0.9, confidence=0.9, source="jev")
 
     advisor = DecisionAdvisor(
         DecisionTuning(mode="cascade", primary="llm", fallback="jev", cache=False),
@@ -331,11 +324,7 @@ def test_llm_decision_model_choice() -> None:
         captured["body"] = json.loads(request.content)
         return httpx.Response(
             200,
-            json={
-                "choices": [
-                    {"message": {"content": '{"choice":"investigate","confidence":0.8}'}}
-                ]
-            },
+            json={"choices": [{"message": {"content": '{"choice":"investigate","confidence":0.8}'}}]},
         )
 
     client = httpx.Client(transport=httpx.MockTransport(handler))
@@ -363,9 +352,7 @@ def test_llm_decision_budget(tmp_path: Path) -> None:
 
     model = CountingModel()
     advisor = DecisionAdvisor(
-        DecisionTuning(
-            mode="cascade", primary="llm", fallback="bandit", llm_budget=1, cache=False
-        ),
+        DecisionTuning(mode="cascade", primary="llm", fallback="bandit", llm_budget=1, cache=False),
         TuningLogger(tmp_path / "decisions.jsonl"),
         llm_model=model,
     )

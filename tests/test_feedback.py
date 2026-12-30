@@ -119,7 +119,14 @@ def test_llm_retry_on_repetition(engine: Engine) -> None:
         def __init__(self) -> None:
             self.calls: list[bool] = []
 
-        def render(self, context, force: bool = False, retry: bool = False, polish: bool = False, diagnosis: list[dict] | None = None) -> LLMRenderResult:
+        def render(
+            self,
+            context,
+            force: bool = False,
+            retry: bool = False,
+            polish: bool = False,
+            diagnosis: list[dict] | None = None,
+        ) -> LLMRenderResult:
             self.calls.append(retry)
             if retry:
                 return LLMRenderResult(text="林墨推开门，雨水从他的衣角滴落。他停在门口，听了一会儿。")

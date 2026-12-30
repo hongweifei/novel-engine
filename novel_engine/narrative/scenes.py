@@ -43,12 +43,20 @@ class SceneLayer:
         location = str(current.get("location", "") or "")
         scene = self._blackboard.scene()
         participants = self._world.get_present_characters(location) if self._world else []
-        goal = beat.goal if beat is not None else (
-            self._release_text(self._text.release_goals, self._goal_text(protagonist, dominant_goal))
-            if release
-            else self._goal_text(protagonist, dominant_goal)
+        goal = (
+            beat.goal
+            if beat is not None
+            else (
+                self._release_text(self._text.release_goals, self._goal_text(protagonist, dominant_goal))
+                if release
+                else self._goal_text(protagonist, dominant_goal)
+            )
         )
-        obstacle = self._release_text(self._text.release_obstacles, self._obstacle(scene, participants)) if release else self._obstacle(scene, participants)
+        obstacle = (
+            self._release_text(self._text.release_obstacles, self._obstacle(scene, participants))
+            if release
+            else self._obstacle(scene, participants)
+        )
         tension = float(scene.get("tension", 0.5) or 0.5)
         return Scene(
             scene_id=f"scene_{chapter}_{self._counter}",

@@ -47,9 +47,7 @@ def test_search_template_uses_location_props(engine: Engine) -> None:
     board = engine.blackboard
     assert board is not None
     board.set("characters.lin_mo.current.location", "第三码头")
-    entry = next(
-        item for item in engine.bundle.template_pool("search") if item.template_id == "search_01"
-    )
+    entry = next(item for item in engine.bundle.template_pool("search") if item.template_id == "search_01")
     context = TemplateContext(
         action=ActionResult(
             action_id="search_place",
@@ -103,9 +101,7 @@ def test_scene_consistency_warns_other_location_props(engine: Engine) -> None:
         category="investigation",
         scene={"location": "第三码头"},
     )
-    result = engine.expression._consistency.validate_scene(
-        "林墨把工作台的抽屉拉开，摸到一张纸。", scene, [action]
-    )
+    result = engine.expression._consistency.validate_scene("林墨把工作台的抽屉拉开，摸到一张纸。", scene, [action])
     assert any("prop_mismatch" in item for item in result.warnings)
 
 

@@ -108,14 +108,10 @@ class ProjectStore:
     def _load(self) -> dict[str, Any]:
         index = self._load_index()
         chapters = [
-            self._load_chapter(int(item.get("number", 0) or 0))
-            for item in index["chapters"]
-            if isinstance(item, dict)
+            self._load_chapter(int(item.get("number", 0) or 0)) for item in index["chapters"] if isinstance(item, dict)
         ]
         critiques = [
-            self._read(self._review_name(int(number)))
-            for number in index["critiques"]
-            if isinstance(number, int)
+            self._read(self._review_name(int(number))) for number in index["critiques"] if isinstance(number, int)
         ]
         return {
             "meta": index["meta"],
@@ -153,9 +149,7 @@ class ProjectStore:
             for chapter in chapters
         ]
         critique_index = [
-            int(item.get("chapter_number", 0) or 0)
-            for item in critiques
-            if int(item.get("chapter_number", 0) or 0) > 0
+            int(item.get("chapter_number", 0) or 0) for item in critiques if int(item.get("chapter_number", 0) or 0) > 0
         ]
         self._write(
             PROJECT_FILE,

@@ -53,9 +53,7 @@ class DecisionCache:
 
     def set(self, key: str, payload: dict[str, Any]) -> None:
         self._directory.mkdir(parents=True, exist_ok=True)
-        (self._directory / f"{key}.json").write_text(
-            json.dumps(payload, ensure_ascii=False), encoding="utf-8"
-        )
+        (self._directory / f"{key}.json").write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
 
 
 class JevDecisionModel:
@@ -105,9 +103,7 @@ class JevDecisionModel:
         payload = response.json()
         answer = payload["answers"]["action"]
         choice = str(answer.get("choice", ""))
-        probabilities = {
-            str(key): float(value) for key, value in (answer.get("probabilities") or {}).items()
-        }
+        probabilities = {str(key): float(value) for key, value in (answer.get("probabilities") or {}).items()}
         decision = Decision(
             choice=choice,
             probability=float(probabilities.get(choice, 0) or 0),
@@ -233,9 +229,7 @@ class DecisionAdvisor:
                 raise ValueError("大模型决策需要大模型配置")
             model = llm_config.get_model()
             client = (
-                self._client_factory.get(model.base_url, model.timeout)
-                if self._client_factory is not None
-                else None
+                self._client_factory.get(model.base_url, model.timeout) if self._client_factory is not None else None
             )
             self._llm = LLMDecisionModel(tuning, llm_config, client=client)
 

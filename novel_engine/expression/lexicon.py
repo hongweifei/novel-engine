@@ -48,7 +48,6 @@ class LexiconRegistry:
         self._usage[chosen] = self._usage.get(chosen, 0) + 1
         return chosen
 
-
     def get_lexicon(self, key: str, tags: list[str] | None = None) -> list[str]:
         match = _INDEX.match(key)
         if not match:

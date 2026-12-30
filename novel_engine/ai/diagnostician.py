@@ -67,8 +67,7 @@ class SceneDiagnosis:
         if budget <= 0:
             return False
         return any(
-            problem.severity >= min_severity and problem.suggestion == REPAIR_SUGGESTION
-            for problem in self.problems
+            problem.severity >= min_severity and problem.suggestion == REPAIR_SUGGESTION for problem in self.problems
         )
 
     def to_dict(self) -> dict[str, Any]:

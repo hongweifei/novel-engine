@@ -278,9 +278,7 @@ class ChapterRunner:
                 if scene_count >= max_scenes and draft.word_count() >= self._minimum_words():
                     break
                 draft.add_scene(
-                    self._expression.scene_transition(
-                        location, self._world.time.time_period(), scene.location
-                    )
+                    self._expression.scene_transition(location, self._world.time.time_period(), scene.location)
                 )
                 transition_index = len(draft.blocks) - 1
                 frame_revisit = False
@@ -301,9 +299,7 @@ class ChapterRunner:
                 scene_start = len(draft.blocks)
                 continue
 
-            if self._board.is_dead(protagonist) or int(
-                self._board.current(protagonist).get("hp", 100) or 0
-            ) <= 0:
+            if self._board.is_dead(protagonist) or int(self._board.current(protagonist).get("hp", 100) or 0) <= 0:
                 self._close_scene(draft, scene, scene_actions, scene_start, arbitration.constraints)
                 scene_actions = []
                 break
@@ -328,9 +324,7 @@ class ChapterRunner:
                 new_location = self._board.location(protagonist)
                 if new_location and new_location != old_location:
                     draft.add_scene(
-                        self._expression.scene_transition(
-                            new_location, self._world.time.time_period(), old_location
-                        )
+                        self._expression.scene_transition(new_location, self._world.time.time_period(), old_location)
                     )
                     transition_index = len(draft.blocks) - 1
                     frame_revisit = False
@@ -446,9 +440,7 @@ class ChapterRunner:
             location = self._board.location(protagonist)
             if len(scene_actions) > 1 and location and location != scene.location:
                 break
-            if self._board.is_dead(protagonist) or int(
-                self._board.current(protagonist).get("hp", 100) or 0
-            ) <= 0:
+            if self._board.is_dead(protagonist) or int(self._board.current(protagonist).get("hp", 100) or 0) <= 0:
                 break
             if self._narrative.scenes.check_completion(scene, scene_actions, self._board):
                 break
@@ -496,11 +488,7 @@ class ChapterRunner:
         first_action = len(draft.actions) - len(actions)
         texts = {block.action_index: block.text for block in draft.action_blocks(start)}
         action_paragraphs = [texts.get(first_action + index, "") for index in range(len(actions))]
-        frame = (
-            draft.blocks[start].text
-            if start < len(draft.blocks) and draft.blocks[start].kind == "scene"
-            else ""
-        )
+        frame = draft.blocks[start].text if start < len(draft.blocks) and draft.blocks[start].kind == "scene" else ""
         notes = [block.text for block in draft.blocks[start:] if block.kind == "note"]
         close_texts = [block.text for block in close_blocks]
         recent_phrases = [
@@ -509,9 +497,7 @@ class ChapterRunner:
             if block.kind in {"action", "rendered"} and block.text
         ]
 
-        template_text = "\n\n".join(
-            item for item in [frame, *action_paragraphs, *close_texts] if item
-        )
+        template_text = "\n\n".join(item for item in [frame, *action_paragraphs, *close_texts] if item)
         outline = self._active_outline
         beat = (
             next(
@@ -591,9 +577,7 @@ class ChapterRunner:
             draft.replace_scene(start, llm_text, notes)
             self._context.render_stats.record("llm")
         else:
-            template_text = "\n\n".join(
-                item for item in [frame, *action_paragraphs, *close_texts] if item
-            )
+            template_text = "\n\n".join(item for item in [frame, *action_paragraphs, *close_texts] if item)
             self._record_diagnosis(self._diagnose(scene, actions, template_text, close_texts))
             self._context.render_stats.record("template", error)
             if error:
@@ -608,9 +592,7 @@ class ChapterRunner:
                 )
             draft.blocks.extend(close_blocks)
         final_text = llm_text if llm_text else template_text
-        self._context.props.move_with(
-            scene.protagonist, scene.location, scene.scene_id, scene.chapter
-        )
+        self._context.props.move_with(scene.protagonist, scene.location, scene.scene_id, scene.chapter)
         self._context.props.apply_text(final_text, scene, self._context.names, scene.protagonist)
         self._advance_beat(scene, actions)
         props_after = self._context.props.snapshot()
@@ -866,9 +848,7 @@ class ChapterRunner:
             return f"结算完成，获得 {reward.get('points', 0)} 分。"
         if current is None:
             difficulty = self._narrative.next_instance_difficulty()
-            history = [
-                str(item.get("instance_id", "")) for item in self._board.get("instance_history", []) or []
-            ]
+            history = [str(item.get("instance_id", "")) for item in self._board.get("instance_history", []) or []]
             instance = self._narrative.generate_instance(difficulty, history)
             if instance:
                 self._narrative.enter_instance(instance)

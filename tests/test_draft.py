@@ -27,4 +27,3 @@ def test_group_blocks_breaks_run_on_scene_block() -> None:
         DraftBlock("action", "他查看地面。", "investigation"),
     ]
     assert group_blocks(blocks) == ["他推开门。", "夜，修车铺。", "他查看地面。"]
-

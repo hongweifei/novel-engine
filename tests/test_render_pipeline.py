@@ -21,7 +21,14 @@ class _FakeLLM:
     def __init__(self, text: str | Callable[[SceneRenderContext], str]) -> None:
         self._text = text
 
-    def render(self, context: SceneRenderContext, force: bool = False, retry: bool = False, polish: bool = False, diagnosis: list[dict] | None = None) -> LLMRenderResult:
+    def render(
+        self,
+        context: SceneRenderContext,
+        force: bool = False,
+        retry: bool = False,
+        polish: bool = False,
+        diagnosis: list[dict] | None = None,
+    ) -> LLMRenderResult:
         text = self._text(context) if callable(self._text) else self._text
         return LLMRenderResult(text=text)
 

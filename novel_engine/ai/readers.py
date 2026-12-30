@@ -135,8 +135,7 @@ def apply_reader_tolerance(profiles: list[ReaderProfile], factor: float) -> list
     factor = max(0.5, min(2.0, factor))
     for profile in profiles:
         profile.tolerance = {
-            key: round(max(0.0, min(1.0, value * factor)), 3)
-            for key, value in profile.tolerance.items()
+            key: round(max(0.0, min(1.0, value * factor)), 3) for key, value in profile.tolerance.items()
         }
     return profiles
 
@@ -240,9 +239,7 @@ class ReaderPanel:
         self._tuning = tuning
         self._model_name = config.get_model(tuning.model or None).model
         self._profiles = (profiles or default_profiles())[: tuning.budget]
-        self._readers = [
-            VirtualReader(config, tuning, profile, client=client) for profile in self._profiles
-        ]
+        self._readers = [VirtualReader(config, tuning, profile, client=client) for profile in self._profiles]
 
     @property
     def model_name(self) -> str:
@@ -287,6 +284,4 @@ def _parse_json(text: str) -> dict[str, Any] | None:
 def _scene_sections(chapter: Chapter) -> str:
     if not chapter.scenes:
         return chapter.text
-    return "\n\n".join(
-        f"[{item.get('scene_id', '')}] {item.get('text', '')}" for item in chapter.scenes
-    )
+    return "\n\n".join(f"[{item.get('scene_id', '')}] {item.get('text', '')}" for item in chapter.scenes)

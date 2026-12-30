@@ -15,7 +15,9 @@ class ScheduleSystem:
         self._blackboard = blackboard
         self._schedules = bundle.world.npc_schedules or {}
 
-    def schedule_action(self, character_id: str, tick: int, context: ConditionContext | None = None) -> dict[str, Any] | None:
+    def schedule_action(
+        self, character_id: str, tick: int, context: ConditionContext | None = None
+    ) -> dict[str, Any] | None:
         schedule = self._schedules.get(character_id)
         if not schedule:
             return None

@@ -82,12 +82,15 @@ class ConstraintRepairer:
         repaired = text
         repairs: list[str] = []
         for conflict in conflicts:
-            replacement = synonyms.get(conflict.token) or {
-                "早": "晨",
-                "昼": "日",
-                "晚": "暮",
-                "夜": "夜",
-            }[scene_time.phase]
+            replacement = (
+                synonyms.get(conflict.token)
+                or {
+                    "早": "晨",
+                    "昼": "日",
+                    "晚": "暮",
+                    "夜": "夜",
+                }[scene_time.phase]
+            )
             repaired = repaired.replace(conflict.token, replacement)
             repairs.append(f"time:{conflict.token}->{replacement}")
         return repaired, repairs

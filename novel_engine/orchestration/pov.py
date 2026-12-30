@@ -64,9 +64,11 @@ class PovManager:
         phase_factor = float(config.phase_factors.get(phase, 1.0))
         hp = float(self._blackboard.get(f"characters.{character_id}.current.hp", 100) or 0)
         status_effects = self._blackboard.get(f"characters.{character_id}.current.status_effects", []) or []
-        urgent = 2.0 if hp < config.urgent_threshold or any(
-            status in status_effects for status in config.urgent_statuses
-        ) else 1.0
+        urgent = (
+            2.0
+            if hp < config.urgent_threshold or any(status in status_effects for status in config.urgent_statuses)
+            else 1.0
+        )
         last = int(self._blackboard.get(f"pov_history.{character_id}", 0) or 0)
         span = max(1.0, float(config.freshness_span))
         freshness = 1.0 + min(1.0, max(0, chapter - last) / span)

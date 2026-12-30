@@ -87,14 +87,7 @@ class ObjectiveTuning(TuningModel):
 
     @model_validator(mode="after")
     def _weights(self) -> ObjectiveTuning:
-        total = (
-            self.tension
-            + self.coherence
-            + self.variety
-            + self.motivation
-            + self.retention
-            + self.market_fit
-        )
+        total = self.tension + self.coherence + self.variety + self.motivation + self.retention + self.market_fit
         if abs(total - 1.0) > 1e-6:
             raise ValueError("目标权重之和必须为 1")
         return self

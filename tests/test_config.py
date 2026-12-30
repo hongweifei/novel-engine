@@ -83,9 +83,7 @@ def test_custom_goal_category_accepted() -> None:
     from novel_engine.config.validate import validate_bundle
 
     bundle = ConfigRepository().load_stack("wuxia")
-    bundle.world.goal_categories.append(
-        GoalCategoryConfig(id="dragon", keywords={"龙": 3}, priority=99)
-    )
+    bundle.world.goal_categories.append(GoalCategoryConfig(id="dragon", keywords={"龙": 3}, priority=99))
     bundle.characters["su_wan"].goals[0].category = "dragon"
     report = validate_bundle(bundle)
     assert report.ok

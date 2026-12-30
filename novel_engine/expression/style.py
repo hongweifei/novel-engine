@@ -60,7 +60,23 @@ class StyleFilter:
                 continue
             if char in "，；" and quote_depth == 0 and sentence_length >= limit:
                 following = text[index + 1 : index + 2]
-                if following in {"像", "在", "把", "被", "却", "又", "而", "并", "且", "地", "得", "着", "了", "过", "的"}:
+                if following in {
+                    "像",
+                    "在",
+                    "把",
+                    "被",
+                    "却",
+                    "又",
+                    "而",
+                    "并",
+                    "且",
+                    "地",
+                    "得",
+                    "着",
+                    "了",
+                    "过",
+                    "的",
+                }:
                     buffer.append(char)
                     sentence_length += 1
                     continue

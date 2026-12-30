@@ -28,7 +28,10 @@ class Weaver:
             return paragraphs
         result = [paragraphs[0]]
         for index in range(1, len(paragraphs)):
-            relation = self.detect_relation(actions[index - 1] if index - 1 < len(actions) else None, actions[index] if index < len(actions) else None)
+            relation = self.detect_relation(
+                actions[index - 1] if index - 1 < len(actions) else None,
+                actions[index] if index < len(actions) else None,
+            )
             connector = self._pick_connector(relation, style)
             paragraph = paragraphs[index]
             if connector and not paragraph.startswith(connector):
@@ -41,7 +44,9 @@ class Weaver:
             return "CAUSE"
         if previous.category == current.category:
             return "PROGRESS"
-        if {"combat", "fire_weapon"} & set(previous.style_tags) and {"dialogue", "interrogate"} & set(current.style_tags):
+        if {"combat", "fire_weapon"} & set(previous.style_tags) and {"dialogue", "interrogate"} & set(
+            current.style_tags
+        ):
             return "CONTRAST"
         if current.category == "movement":
             return "PARALLEL"

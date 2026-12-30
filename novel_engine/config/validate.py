@@ -59,9 +59,7 @@ def validate_bundle(bundle: ConfigBundle) -> GenreReport:
     base_scents = set(BASE_SCENT_TYPES)
     configured_scents = set(bundle.world.perception.get("scent_types", base_scents))
     for scent in configured_scents - base_scents:
-        report.issues.append(
-            GenreIssue("error", "unknown_scent", f"世界配置包含未知气味 {scent}")
-        )
+        report.issues.append(GenreIssue("error", "unknown_scent", f"世界配置包含未知气味 {scent}"))
     allowed_scents = base_scents | set(bundle.world.perception.get("custom_scent_types", []))
     for character in bundle.characters.values():
         for scent in (character.perception or {}).get("scent_types", []) or []:
@@ -74,9 +72,7 @@ def validate_bundle(bundle: ConfigBundle) -> GenreReport:
                     )
                 )
         if character.behavior_tree_id and character.behavior_tree_id not in bundle.trees:
-            report.issues.append(
-                GenreIssue("error", "missing_tree", f"角色 {character.id} 的行为树不存在")
-            )
+            report.issues.append(GenreIssue("error", "missing_tree", f"角色 {character.id} 的行为树不存在"))
         for goal in character.goals:
             if goal.category and goal.category not in category_ids:
                 report.issues.append(
@@ -89,7 +85,9 @@ def validate_bundle(bundle: ConfigBundle) -> GenreReport:
             for key in goal.scene_goals_by_location:
                 if key not in location_types:
                     report.issues.append(
-                        GenreIssue("warning", "unknown_location_type", f"目标 {goal.id} 的地点类型 {key} 不在世界地图里")
+                        GenreIssue(
+                            "warning", "unknown_location_type", f"目标 {goal.id} 的地点类型 {key} 不在世界地图里"
+                        )
                     )
     for entry in bundle.templates.values():
         for text in (entry.template, *entry.variants):
@@ -104,9 +102,7 @@ def validate_bundle(bundle: ConfigBundle) -> GenreReport:
                 GenreIssue("warning", "missing_atmosphere", f"地点类型 {location_type} 的场景氛围 {category} 不存在")
             )
         if f"place_props:{location_type}" not in bundle.lexicon and "place_props:default" not in bundle.lexicon:
-            report.issues.append(
-                GenreIssue("warning", "missing_props", f"地点类型 {location_type} 没有可用物件池")
-            )
+            report.issues.append(GenreIssue("warning", "missing_props", f"地点类型 {location_type} 没有可用物件池"))
     return report
 
 

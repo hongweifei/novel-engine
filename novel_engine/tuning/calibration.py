@@ -39,11 +39,7 @@ TUNING_SPACE: tuple[tuple[str, float, float, str], ...] = (
 def apply_trial(base: TuningConfig, trial: optuna.Trial) -> TuningConfig:
     candidate = base.model_copy(deep=True)
     for path, low, high, kind in TUNING_SPACE:
-        value = (
-            trial.suggest_int(path, int(low), int(high))
-            if kind == "int"
-            else trial.suggest_float(path, low, high)
-        )
+        value = trial.suggest_int(path, int(low), int(high)) if kind == "int" else trial.suggest_float(path, low, high)
         _set(candidate, path, value)
     return candidate
 
