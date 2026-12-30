@@ -9,14 +9,43 @@ from novel_engine.core.blackboard import Blackboard
 from novel_engine.core.models import WorldEvent
 from novel_engine.world.map import WorldMap
 
+PENDING_PATH = "events.pending"
+
 
 class EventBus:
     def __init__(self, bundle: ConfigBundle, blackboard: Blackboard, world_map: WorldMap) -> None:
         self._bundle = bundle
         self._blackboard = blackboard
         self._map = world_map
-        self._pending: list[tuple[float, str, WorldEvent]] = []
         self._capture: list[WorldEvent] | None = None
+
+    @property
+    def pending(self) -> list[tuple[float, str, WorldEvent]]:
+        stored = self._blackboard.get(PENDING_PATH, []) or []
+        pending: list[tuple[float, str, WorldEvent]] = []
+        for item in stored:
+            if not isinstance(item, dict):
+                continue
+            event = item.get("event")
+            if not isinstance(event, dict):
+                continue
+            pending.append(
+                (
+                    float(item.get("tick", 0.0) or 0.0),
+                    str(item.get("character", "")),
+                    WorldEvent.from_dict(event),
+                )
+            )
+        return pending
+
+    def _save_pending(self, pending: list[tuple[float, str, WorldEvent]]) -> None:
+        self._blackboard.set(
+            PENDING_PATH,
+            [
+                {"tick": tick, "character": character_id, "event": event.to_dict()}
+                for tick, character_id, event in pending
+            ],
+        )
 
     @property
     def capturing(self) -> bool:
@@ -45,18 +74,21 @@ class EventBus:
         for character_id in self._blackboard.character_ids():
             location = str(self._blackboard.current(character_id).get("location", ""))
             by_location.setdefault(location, []).append(character_id)
+        pending = self.pending
         for location, members in by_location.items():
             distance = self._map.distance(event.location, location)
             if distance > 1:
                 continue
             delay = same_delay if distance == 0 else adjacent_delay
             for character_id in members:
-                self._pending.append((event.tick + delay, character_id, event))
+                pending.append((event.tick + delay, character_id, event))
+        self._save_pending(pending)
 
     def tick(self, ticks: float) -> list[WorldEvent]:
         current_tick = float(self._blackboard.get("sim_tick", 0.0) or 0.0)
-        due = [item for item in self._pending if item[0] <= current_tick]
-        self._pending = [item for item in self._pending if item[0] > current_tick]
+        pending = self.pending
+        due = [item for item in pending if item[0] <= current_tick]
+        self._save_pending([item for item in pending if item[0] > current_tick])
         delivered: list[WorldEvent] = []
         max_known = int((self._bundle.world.event_settings or {}).get("max_known_events", 100) or 100)
         for _, character_id, event in due:

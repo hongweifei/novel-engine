@@ -931,6 +931,20 @@ flowchart TB
 
 每个事件带 `importance`。世界事件超过 `max_world_events`、角色已知事件超过 `max_known_events` 时，优先保留高重要性事件，并按时间顺序保留剩余部分。
 
+**投递队列**：待投递事件保存在黑板 `events.pending`，每一项记录到期时刻、目标角色与事件。队列可由黑板快照完整恢复，隔离推演前后无需额外重建。
+
+```json
+{
+  "events": {
+    "pending": [
+      { "tick": 12.0, "character": "lao_zhou", "event": { "event_id": "e1" } }
+    ]
+  }
+}
+```
+
+捕获期间不写队列；合并完成后重放广播，队列由黑板与捕获结果共同重建。
+
 事件可以声明 `causes`，记录导致它的事件编号。`EventBus.chain` 沿 `causes` 反查，从当前事件回溯到根因，形成因果链。因果链用于复盘、评审与叙事解释，不改变传播规则。
 
 ```json
@@ -1412,6 +1426,7 @@ flowchart LR
 | 感知 | `PerceptionSystem.reload` |
 | 时间 | `WorldTime.reload` |
 | 关系 | `RelationGraph.reload` |
+| 事件队列 | 黑板 `events.pending`，随快照恢复 |
 | 世界 | `WorldLayer.rebuild` |
 
 隔离结果不依赖缓存的历史状态：替换快照后先重建，再从黑板读取。缓存只保存配置索引，不保存角色状态。
