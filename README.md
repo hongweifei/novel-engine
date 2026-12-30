@@ -1,6 +1,6 @@
 # 墨机 · 小说生成引擎
 
-[![CI](https://github.com/hongweifei/novel-engine/actions/workflows/ci.yml/badge.svg)](https://github.com/hongweifei/novel-engine/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[![CI](https://github.com/hongweifei/novel-engine/actions/workflows/ci.yml/badge.svg)](https://github.com/hongweifei/novel-engine/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/hongweifei/novel-engine?label=release)](https://github.com/hongweifei/novel-engine/releases) [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 仓库：<https://github.com/hongweifei/novel-engine>
 
