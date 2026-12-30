@@ -332,6 +332,7 @@ flowchart LR
 |:--|:--|
 | 角色成长 | `add_progress`、`unlock_skill` |
 | 状态变化 | `apply_status_effect`、`move_character` |
+| 资源与经济 | `change_resource`、`buy`、`sell` |
 | 目标与需求 | `raise_goal_urgency`、`lower_goal_urgency`、`satisfy_need` |
 | 记忆与关系 | `add_memory`、`change_relationship` |
 | 世界层 | `spawn_event`、`kill_character` |
