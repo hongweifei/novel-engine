@@ -12,12 +12,23 @@ class ListenerScope:
     def __init__(self) -> None:
         self._handles: list[Handle] = []
 
-    def watch(self, blackboard: Any, path: str, callback: Callable[[Any], None]) -> Callable[[Any], None]:
-        self._handles.append(blackboard.watch(path, callback))
+    def watch(
+        self,
+        blackboard: Any,
+        path: str,
+        callback: Callable[[Any], None],
+        priority: int = 0,
+    ) -> Callable[[Any], None]:
+        self._handles.append(blackboard.watch(path, callback, priority))
         return callback
 
-    def watch_all(self, blackboard: Any, callback: Callable[[Any], None]) -> Callable[[Any], None]:
-        self._handles.append(blackboard.watch_all(callback))
+    def watch_all(
+        self,
+        blackboard: Any,
+        callback: Callable[[Any], None],
+        priority: int = 0,
+    ) -> Callable[[Any], None]:
+        self._handles.append(blackboard.watch_all(callback, priority))
         return callback
 
     def close(self) -> None:

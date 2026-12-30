@@ -21,8 +21,8 @@ class WorldMap:
         self._views: dict[str, WorldMapLocation | None] = {}
         self._view_source: dict[str, Any] | None = None
         self._listeners = ListenerScope()
-        self._listeners.watch(blackboard, "instance.locations", self._invalidate_views)
-        self._listeners.watch(blackboard, "config.revision", self._invalidate_views)
+        self._listeners.watch(blackboard, "instance.locations", self._invalidate_views, priority=100)
+        self._listeners.watch(blackboard, "config.revision", self._invalidate_views, priority=100)
 
     def close(self) -> None:
         self._listeners.close()

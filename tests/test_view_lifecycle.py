@@ -164,3 +164,30 @@ def test_rebuild_does_not_accumulate_listeners(engine: Engine) -> None:
     for _ in range(3):
         engine._build_systems()
     assert engine.blackboard.listener_count() == before
+
+
+def test_watch_priority_runs_high_first() -> None:
+    board = Blackboard()
+    seen: list[str] = []
+    board.watch("flag", lambda value: seen.append("low"), priority=0)
+    board.watch("flag", lambda value: seen.append("high"), priority=10)
+    board.set("flag", 1)
+    assert seen == ["high", "low"]
+
+
+def test_same_priority_keeps_registration_order() -> None:
+    board = Blackboard()
+    seen: list[str] = []
+    board.watch("flag", lambda value: seen.append("first"), priority=5)
+    board.watch("flag", lambda value: seen.append("second"), priority=5)
+    board.set("flag", 1)
+    assert seen == ["first", "second"]
+
+
+def test_watch_all_priority() -> None:
+    board = Blackboard()
+    seen: list[str] = []
+    board.watch_all(lambda value: seen.append("low"), priority=0)
+    board.watch_all(lambda value: seen.append("high"), priority=10)
+    board.set("flag", 1)
+    assert seen == ["high", "low"]

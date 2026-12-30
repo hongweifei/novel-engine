@@ -5,6 +5,7 @@ from __future__ import annotations
 import copy
 import threading
 from collections.abc import Callable, Iterator
+from dataclasses import dataclass
 from typing import Any
 
 from novel_engine.errors import BlackboardError
@@ -12,13 +13,30 @@ from novel_engine.errors import BlackboardError
 Watcher = Callable[[Any], None]
 
 
+@dataclass
+class _Listener:
+    priority: int
+    order: int
+    callback: Watcher
+
+
 class Blackboard:
     def __init__(self, data: dict[str, Any] | None = None) -> None:
         self._data: dict[str, Any] = copy.deepcopy(data) if data else {}
         self._lock = threading.RLock()
-        self._watchers: dict[str, list[Watcher]] = {}
-        self._global_watchers: list[Watcher] = []
+        self._watchers: dict[str, list[_Listener]] = {}
+        self._global_watchers: list[_Listener] = []
+        self._next_order = 0
         self._version = 0
+
+    @staticmethod
+    def _ordered(watchers: list[_Listener]) -> list[Watcher]:
+        return [item.callback for item in sorted(watchers, key=lambda item: (-item.priority, item.order))]
+
+    def _next_listener(self, callback: Watcher, priority: int) -> _Listener:
+        listener = _Listener(priority, self._next_order, callback)
+        self._next_order += 1
+        return listener
 
     @property
     def version(self) -> int:
@@ -56,8 +74,8 @@ class Blackboard:
                 current = child
             current[parts[-1]] = value
             self._version += 1
-            callbacks.extend(self._watchers.get(path, []))
-            callbacks.extend(self._global_watchers)
+            callbacks.extend(self._ordered(self._watchers.get(path, [])))
+            callbacks.extend(self._ordered(self._global_watchers))
         for callback in callbacks:
             callback(copy.deepcopy(value))
 
@@ -77,26 +95,24 @@ class Blackboard:
                 current.pop(parts[-1], None)
                 self._version += 1
 
-    def watch(self, path: str, callback: Watcher) -> Callable[[], None]:
+    def watch(self, path: str, callback: Watcher, priority: int = 0) -> Callable[[], None]:
         with self._lock:
-            self._watchers.setdefault(path, []).append(callback)
+            self._watchers.setdefault(path, []).append(self._next_listener(callback, priority))
         return lambda: self.unwatch(path, callback)
 
-    def watch_all(self, callback: Watcher) -> Callable[[], None]:
+    def watch_all(self, callback: Watcher, priority: int = 0) -> Callable[[], None]:
         with self._lock:
-            self._global_watchers.append(callback)
+            self._global_watchers.append(self._next_listener(callback, priority))
         return lambda: self.unwatch_all(callback)
 
     def unwatch(self, path: str, callback: Watcher) -> None:
         with self._lock:
             watchers = self._watchers.get(path, [])
-            if callback in watchers:
-                watchers.remove(callback)
+            self._watchers[path] = [item for item in watchers if item.callback is not callback]
 
     def unwatch_all(self, callback: Watcher) -> None:
         with self._lock:
-            if callback in self._global_watchers:
-                self._global_watchers.remove(callback)
+            self._global_watchers = [item for item in self._global_watchers if item.callback is not callback]
 
     def listener_count(self, path: str | None = None) -> int:
         with self._lock:
@@ -112,11 +128,11 @@ class Blackboard:
         with self._lock:
             self._data = copy.deepcopy(data)
             self._version += 1
-            callbacks = list(self._global_watchers)
+            callbacks = self._ordered(self._global_watchers)
             watched = [
                 (callback, copy.deepcopy(self.get(path)))
                 for path, watchers in self._watchers.items()
-                for callback in watchers
+                for callback in self._ordered(watchers)
             ]
         for callback, value in watched:
             callback(value)
