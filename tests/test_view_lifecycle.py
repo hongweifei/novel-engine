@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import time
+
 from novel_engine.config.schemas import WorldMapLocation
 from novel_engine.core.blackboard import Blackboard
 from novel_engine.core.models import ActionResult, WorldEvent
@@ -191,3 +193,57 @@ def test_watch_all_priority() -> None:
     board.watch_all(lambda value: seen.append("high"), priority=10)
     board.set("flag", 1)
     assert seen == ["high", "low"]
+
+
+def test_listener_stats_start_at_zero() -> None:
+    board = Blackboard()
+    assert board.listener_stats() == {"timeouts": 0, "skipped": 0, "errors": 0}
+
+
+def test_listener_timeout_recorded() -> None:
+    board = Blackboard()
+    board.set_listener_budget(timeout=0.000001, disable_after=0)
+    board.watch("flag", lambda value: None)
+    board.set("flag", 1)
+    assert board.listener_stats()["timeouts"] == 1
+
+
+def test_listener_disabled_after_timeouts() -> None:
+    board = Blackboard()
+    board.set_listener_budget(timeout=0.000001, disable_after=1)
+    seen: list[object] = []
+    board.watch("flag", seen.append)
+    board.set("flag", 1)
+    board.set("flag", 2)
+    assert seen == [1]
+    assert board.listener_stats()["skipped"] == 1
+
+
+def test_listener_budget_skips_remaining() -> None:
+    board = Blackboard()
+    board.set_listener_budget(budget=0.001)
+    seen: list[str] = []
+
+    def slow(value: object) -> None:
+        time.sleep(0.005)
+        seen.append("first")
+
+    board.watch("flag", slow, priority=10)
+    board.watch("flag", lambda value: seen.append("second"), priority=0)
+    board.set("flag", 1)
+    assert seen == ["first"]
+    assert board.listener_stats()["skipped"] == 1
+
+
+def test_listener_error_recorded() -> None:
+    board = Blackboard()
+    seen: list[object] = []
+
+    def broken(value: object) -> None:
+        raise RuntimeError("broken")
+
+    board.watch("flag", broken, priority=10)
+    board.watch("flag", seen.append, priority=0)
+    board.set("flag", 1)
+    assert board.listener_stats()["errors"] == 1
+    assert seen == [1]

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import copy
 import threading
+import time
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from typing import Any
@@ -18,6 +19,8 @@ class _Listener:
     priority: int
     order: int
     callback: Watcher
+    timeouts: int = 0
+    disabled: bool = False
 
 
 class Blackboard:
@@ -28,10 +31,57 @@ class Blackboard:
         self._global_watchers: list[_Listener] = []
         self._next_order = 0
         self._version = 0
+        self._listener_timeout: float | None = None
+        self._listener_budget: float | None = None
+        self._listener_disable_after = 0
+        self._listener_timeouts = 0
+        self._listener_skipped = 0
+        self._listener_errors = 0
+
+    def set_listener_budget(
+        self,
+        timeout: float | None = None,
+        budget: float | None = None,
+        disable_after: int = 0,
+    ) -> None:
+        """设置单个监听的时间预算、单次写入总预算与连续超时后的停用阈值。"""
+        self._listener_timeout = timeout if timeout and timeout > 0 else None
+        self._listener_budget = budget if budget and budget > 0 else None
+        self._listener_disable_after = max(0, int(disable_after))
+
+    def listener_stats(self) -> dict[str, int]:
+        return {
+            "timeouts": self._listener_timeouts,
+            "skipped": self._listener_skipped,
+            "errors": self._listener_errors,
+        }
 
     @staticmethod
-    def _ordered(watchers: list[_Listener]) -> list[Watcher]:
-        return [item.callback for item in sorted(watchers, key=lambda item: (-item.priority, item.order))]
+    def _ordered(watchers: list[_Listener]) -> list[_Listener]:
+        return sorted(watchers, key=lambda item: (-item.priority, item.order))
+
+    def _run_all(self, groups: list[tuple[list[_Listener], Any]]) -> None:
+        started = time.perf_counter()
+        for watchers, value in groups:
+            for listener in watchers:
+                if listener.disabled:
+                    self._listener_skipped += 1
+                    continue
+                if self._listener_budget is not None and time.perf_counter() - started > self._listener_budget:
+                    self._listener_skipped += 1
+                    continue
+                call_started = time.perf_counter()
+                try:
+                    listener.callback(copy.deepcopy(value))
+                except Exception:
+                    self._listener_errors += 1
+                    continue
+                elapsed = time.perf_counter() - call_started
+                if self._listener_timeout is not None and elapsed > self._listener_timeout:
+                    listener.timeouts += 1
+                    self._listener_timeouts += 1
+                    if self._listener_disable_after and listener.timeouts >= self._listener_disable_after:
+                        listener.disabled = True
 
     def _next_listener(self, callback: Watcher, priority: int) -> _Listener:
         listener = _Listener(priority, self._next_order, callback)
@@ -62,7 +112,6 @@ class Blackboard:
     def set(self, path: str, value: Any) -> None:
         if not path:
             raise BlackboardError("黑板路径不能为空")
-        callbacks: list[Watcher] = []
         with self._lock:
             parts = path.split(".")
             current: dict[str, Any] = self._data
@@ -74,10 +123,11 @@ class Blackboard:
                 current = child
             current[parts[-1]] = value
             self._version += 1
-            callbacks.extend(self._ordered(self._watchers.get(path, [])))
-            callbacks.extend(self._ordered(self._global_watchers))
-        for callback in callbacks:
-            callback(copy.deepcopy(value))
+            groups = [
+                (self._ordered(self._watchers.get(path, [])), value),
+                (self._ordered(self._global_watchers), value),
+            ]
+        self._run_all(groups)
 
     def update(self, path: str, values: dict[str, Any]) -> None:
         for key, value in values.items():
@@ -128,16 +178,11 @@ class Blackboard:
         with self._lock:
             self._data = copy.deepcopy(data)
             self._version += 1
-            callbacks = self._ordered(self._global_watchers)
-            watched = [
-                (callback, copy.deepcopy(self.get(path)))
-                for path, watchers in self._watchers.items()
-                for callback in self._ordered(watchers)
+            groups = [
+                (self._ordered(watchers), copy.deepcopy(self.get(path))) for path, watchers in self._watchers.items()
             ]
-        for callback, value in watched:
-            callback(value)
-        for callback in callbacks:
-            callback(copy.deepcopy(self._data))
+            groups.append((self._ordered(self._global_watchers), copy.deepcopy(self._data)))
+        self._run_all(groups)
 
     def keys(self) -> Iterator[str]:
         with self._lock:

@@ -476,7 +476,7 @@ wheels = [
 
 [[package]]
 name = "novel-engine"
-version = "0.1.32"
+version = "0.1.33"
 source = { editable = "." }
 dependencies = [
     { name = "fastapi" },

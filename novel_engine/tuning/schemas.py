@@ -247,6 +247,12 @@ class PowerTuning(TuningModel):
     skill_threshold: float = Field(default=100, gt=0, le=1000)
 
 
+class ListenerTuning(TuningModel):
+    timeout: float = Field(default=0.05, ge=0.0, le=10.0)
+    budget: float = Field(default=0.5, ge=0.0, le=60.0)
+    disable_after: int = Field(default=3, ge=0, le=100)
+
+
 class SimulationTuning(TuningModel):
     enabled: bool = True
     near_ticks: int = Field(default=2, ge=1, le=24)
@@ -281,3 +287,4 @@ class TuningConfig(TuningModel):
     weaver: WeaverTuning = Field(default_factory=WeaverTuning)
     power: PowerTuning = Field(default_factory=PowerTuning)
     simulation: SimulationTuning = Field(default_factory=SimulationTuning)
+    listener: ListenerTuning = Field(default_factory=ListenerTuning)

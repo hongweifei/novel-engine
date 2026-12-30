@@ -219,5 +219,10 @@
     "actions_per_chapter": 12,
     "window": 1,
     "isolate": true
+  },
+  "listener": {
+    "timeout": 0.05,
+    "budget": 0.5,
+    "disable_after": 3
   }
 }

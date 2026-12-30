@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "novel-engine"
-version = "0.1.32"
+version = "0.1.33"
 description = "目标驱动型小说生成引擎：目标定义意图，行为树执行意图，程序保证一致性，数据决定内容，AI 负责辅助，人负责方向。"
 readme = "README.md"
 requires-python = ">=3.11"
