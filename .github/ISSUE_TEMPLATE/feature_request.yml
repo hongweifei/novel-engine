@@ -1,0 +1,32 @@
+name: 功能建议
+description: 提出引擎能力或配置结构的改进
+title: "[建议] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: 要解决的问题
+      description: 描述使用场景与当前缺口，不要只写解决方案。
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 建议方案
+      description: 说明期望的接口、配置或行为。
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: 考虑过的替代方案
+    validations:
+      required: false
+  - type: textarea
+    id: impact
+    attributes:
+      label: 影响范围
+      description: 受影响的模块、配置包与兼容性。
+    validations:
+      required: true

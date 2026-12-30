@@ -1,0 +1,55 @@
+name: 缺陷报告
+description: 报告可复现的缺陷
+title: "[缺陷] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        请先用一句话描述问题，再给出最小复现步骤。不要提交 `projects/`、`outputs/` 或密钥。
+  - type: textarea
+    id: summary
+    attributes:
+      label: 问题描述
+      description: 发生了什么，预期是什么。
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      description: 从干净环境开始的命令与输入。
+      placeholder: |
+        1. uv sync
+        2. uv run novel-engine generate --stack your-genre --stacks path/to/stacks
+        3. 观察输出
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 预期行为
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: 环境
+      description: Python 版本、uv 版本、操作系统、配置包路径。
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: 日志与报错
+      description: 粘贴完整报错，删除密钥与个人路径。
+      render: shell
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: 提交前检查
+      options:
+        - label: 我已在最新版本上复现
+          required: true
+        - label: 我没有提交密钥、书稿或运行数据
+          required: true
