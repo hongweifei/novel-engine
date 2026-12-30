@@ -524,6 +524,7 @@ class ChapterRunner:
                     scene.participants,
                 )
             ],
+            self._cognition_lines(scene.protagonist),
             self._overheard(scene),
             str(self._board.get("emotion", "") or ""),
             self._context.clock.marker(self._context.clock.now(), scene.location),
@@ -642,6 +643,33 @@ class ChapterRunner:
             and int(item.get("tick", 0) or 0) >= self._world_start_tick
             and item.get("text")
         ][-2:]
+
+    def _cognition_lines(self, protagonist: str) -> list[str]:
+        config = self._bundle.world.brief
+        if not config.enabled:
+            return []
+        if self._context.simulation is not None:
+            self._context.simulation.absorb_rumors(protagonist)
+        lines: list[str] = []
+        if config.include_factions:
+            lines.extend(self._world.factions.prompt_lines(protagonist))
+        if config.include_resources:
+            for resource_id, value in sorted(self._world.resources.stored(protagonist).items()):
+                resource = self._world.resources.config(resource_id)
+                if resource is not None:
+                    lines.append(f"资源 {resource.label or resource_id}：{value:.0f}")
+        beliefs = self._context.beliefs
+        if config.include_beliefs and beliefs is not None:
+            for belief in beliefs.all(protagonist)[: config.max_items]:
+                if belief.subject.startswith("rumor:"):
+                    lines.append(f"传闻：{belief.value}（可信 {belief.confidence:.2f}）")
+                else:
+                    lines.append(f"{belief.subject} = {belief.value}（置信 {belief.confidence:.2f}）")
+        intents = self._context.intents
+        if config.include_intents and intents is not None:
+            for intent in intents.snapshot(protagonist)[: config.max_items]:
+                lines.append(f"怀疑 {self._board.name(intent.actor)}：{intent.label}（{intent.confidence:.2f}）")
+        return lines[: config.max_items * 4]
 
     def _world_events(self, protagonist: str) -> list[str]:
         events = self._context.perception.observe(protagonist)

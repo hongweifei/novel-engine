@@ -23,14 +23,18 @@ class EventBus:
         self._blackboard.set("world_events", events[-200:])
         settings = self._bundle.world.event_settings or {}
         adjacent_delay = int(settings.get("adjacent_delay_ticks", 1) or 1)
+        same_delay = int(settings.get("same_location_delay_ticks", 0) or 0)
+        by_location: dict[str, list[str]] = {}
         for character_id in self._blackboard.character_ids():
-            current = self._blackboard.current(character_id)
-            location = str(current.get("location", ""))
+            location = str(self._blackboard.current(character_id).get("location", ""))
+            by_location.setdefault(location, []).append(character_id)
+        for location, members in by_location.items():
             distance = self._map.distance(event.location, location)
-            if distance == 0:
-                self._pending.append((event.tick, character_id, event))
-            elif distance <= 1:
-                self._pending.append((event.tick + adjacent_delay, character_id, event))
+            if distance > 1:
+                continue
+            delay = same_delay if distance == 0 else adjacent_delay
+            for character_id in members:
+                self._pending.append((event.tick + delay, character_id, event))
 
     def tick(self, ticks: int) -> list[WorldEvent]:
         current_tick = int(self._blackboard.get("sim_tick", 0) or 0)

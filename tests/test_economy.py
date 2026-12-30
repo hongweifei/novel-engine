@@ -61,3 +61,21 @@ def test_economy_drift_is_deterministic(engine: Engine) -> None:
     engine.blackboard.delete("economy")
     second = run()
     assert first == second
+
+
+def test_economy_pressure_moves_price(engine: Engine) -> None:
+    system = _system(engine)
+    system.buy("lin_mo", "ammo", 5)
+    before = system.price("ammo")
+    system.tick(1)
+    assert system.price("ammo") > before
+
+
+def test_economy_stock_limits_purchase(engine: Engine) -> None:
+    system = _system(engine)
+    system._config.stock_locations = ["第三码头"]
+    system.set_stock("第三码头", "ammo", 3)
+    system.buy("lin_mo", "ammo", 5, location="第三码头")
+    assert system.stock("第三码头", "ammo") == 0
+    resources = engine.blackboard.get("characters.lin_mo.persistent.resources")
+    assert resources["ammo"] == 3.0

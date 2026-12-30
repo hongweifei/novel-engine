@@ -86,6 +86,7 @@ class WorldMapLocation(FlexibleModel):
     type: str = "town"
     connections: dict[str, int] = Field(default_factory=dict)
     views: list[str] = Field(default_factory=list)
+    view_directions: dict[str, str] = Field(default_factory=dict)
     scent: bool = True
     sealed: bool = False
     media: dict[str, float] = Field(default_factory=dict)
@@ -131,6 +132,13 @@ class GoalCategoryConfig(FlexibleModel):
     keywords: dict[str, int] = Field(default_factory=dict)
 
 
+class FactionDynamicsConfig(FlexibleModel):
+    reputation_to_stance: float = Field(default=0.0, ge=0.0, le=2.0)
+    reputation_threshold: float = Field(default=50.0, ge=0.0, le=100.0)
+    join_enabled: bool = True
+    leave_enabled: bool = True
+
+
 class FactionConfig(FlexibleModel):
     id: str
     name: str = ""
@@ -139,6 +147,7 @@ class FactionConfig(FlexibleModel):
     territory: list[str] = Field(default_factory=list)
     stance: dict[str, float] = Field(default_factory=dict)
     goals: list[str] = Field(default_factory=list)
+    dynamics: FactionDynamicsConfig = Field(default_factory=FactionDynamicsConfig)
 
 
 class ResourceConfig(FlexibleModel):
@@ -184,10 +193,22 @@ class EconomyConfig(FlexibleModel):
     enabled: bool = False
     currency: str = ""
     prices: dict[str, float] = Field(default_factory=dict)
+    equilibrium: dict[str, float] = Field(default_factory=dict)
+    elasticity: float = Field(default=0.05, ge=0.0, le=1.0)
     drift: float = Field(default=0.0, ge=0.0, le=1.0)
     spread: float = Field(default=0.1, ge=0.0, le=1.0)
     min_price: float = Field(default=0.1, gt=0.0)
     max_price: float = Field(default=1000.0, gt=0.0)
+    stock_locations: list[str] = Field(default_factory=list)
+
+
+class BriefConfig(FlexibleModel):
+    enabled: bool = True
+    include_factions: bool = True
+    include_resources: bool = True
+    include_beliefs: bool = True
+    include_intents: bool = True
+    max_items: int = Field(default=6, ge=1, le=50)
 
 
 class ConflictConfig(FlexibleModel):
@@ -216,7 +237,11 @@ class WorldConfig(FlexibleModel):
     intent_learning: IntentLearningConfig = Field(default_factory=IntentLearningConfig)
     economy: EconomyConfig = Field(default_factory=EconomyConfig)
     conflict: ConflictConfig = Field(default_factory=ConflictConfig)
+    brief: BriefConfig = Field(default_factory=BriefConfig)
     sight_hops: int = Field(default=1, ge=1, le=8)
+    alertness: float = Field(default=1.0, ge=0.0, le=2.0)
+    facing_enabled: bool = False
+    max_skip_ticks: int = Field(default=240, ge=1, le=10000)
     default_location_lexicon: str = "default"
     simulation_frequency: SimulationFrequencyConfig = Field(default_factory=SimulationFrequencyConfig)
 
@@ -322,6 +347,7 @@ class EffectConfig(FlexibleModel):
     need_id: str | None = None
     delta: float | None = None
     key: str | None = None
+    location: str = ""
     value: Any = None
 
 

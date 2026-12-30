@@ -1,4 +1,4 @@
-"""经济系统：通用资源价格、买卖与确定性价格漂移。类型包决定货币与商品。"""
+"""经济系统：通用资源价格、买卖、库存与供需压力。类型包决定货币与商品。"""
 
 from __future__ import annotations
 
@@ -8,6 +8,8 @@ from novel_engine.core.rng import Rng
 
 PRICE_PATH = "economy.prices"
 HISTORY_PATH = "economy.history"
+PRESSURE_PATH = "economy.pressure"
+STOCK_PATH = "economy.stock.{location}.{resource}"
 
 
 class EconomySystem:
@@ -30,27 +32,44 @@ class EconomySystem:
             return float(stored)
         return float((self._config.prices or {}).get(resource_id, 1.0))
 
+    def pressure(self, resource_id: str) -> float:
+        return float(self._board.get(f"{PRESSURE_PATH}.{resource_id}", 0.0) or 0.0)
+
     def quote(self, resource_id: str, quantity: float, side: str = "buy") -> float:
         unit = self.price(resource_id)
         spread = float(self._config.spread or 0.0)
         unit = unit * (1 + spread) if side == "buy" else unit * (1 - spread)
         return max(0.0, unit * max(0.0, quantity))
 
-    def buy(self, character_id: str, resource_id: str, quantity: float) -> float:
+    def stock(self, location: str, resource_id: str) -> float:
+        return float(self._board.get(STOCK_PATH.format(location=location, resource=resource_id), 0.0) or 0.0)
+
+    def set_stock(self, location: str, resource_id: str, value: float) -> float:
+        value = max(0.0, float(value))
+        self._board.set(STOCK_PATH.format(location=location, resource=resource_id), value)
+        return value
+
+    def supports_stock(self, location: str) -> bool:
+        return location in (self._config.stock_locations or [])
+
+    def buy(self, character_id: str, resource_id: str, quantity: float, location: str = "") -> float:
         if not self.enabled or quantity <= 0:
             return 0.0
-        cost = self.quote(resource_id, quantity, "buy")
-        currency = self.currency()
-        balance = self._board.get(f"characters.{character_id}.persistent.resources.{currency}", 0.0) or 0.0
-        affordable = min(quantity, quantity * (float(balance) / cost)) if cost > 0 else quantity
-        if affordable <= 0:
+        quantity = self._available(resource_id, quantity, location)
+        if quantity <= 0:
             return 0.0
-        cost = self.quote(resource_id, affordable, "buy")
-        self._move(character_id, currency, -cost)
-        self._move(character_id, resource_id, affordable)
+        quantity = self._affordable(character_id, resource_id, quantity)
+        if quantity <= 0:
+            return 0.0
+        cost = self.quote(resource_id, quantity, "buy")
+        self._move(character_id, self.currency(), -cost)
+        self._move(character_id, resource_id, quantity)
+        if location and self.supports_stock(location):
+            self.set_stock(location, resource_id, self.stock(location, resource_id) - quantity)
+        self._pressure(resource_id, quantity)
         return cost
 
-    def sell(self, character_id: str, resource_id: str, quantity: float) -> float:
+    def sell(self, character_id: str, resource_id: str, quantity: float, location: str = "") -> float:
         if not self.enabled or quantity <= 0:
             return 0.0
         held = float(self._board.get(f"characters.{character_id}.persistent.resources.{resource_id}", 0.0) or 0.0)
@@ -60,6 +79,9 @@ class EconomySystem:
         revenue = self.quote(resource_id, quantity, "sell")
         self._move(character_id, resource_id, -quantity)
         self._move(character_id, self.currency(), revenue)
+        if location and self.supports_stock(location):
+            self.set_stock(location, resource_id, self.stock(location, resource_id) + quantity)
+        self._pressure(resource_id, -quantity)
         return revenue
 
     def tick(self, ticks: int) -> None:
@@ -68,20 +90,42 @@ class EconomySystem:
         resources = list(self._config.prices or {})
         if not resources:
             return
-        drift = float(self._config.drift or 0.0)
-        if drift <= 0:
-            return
         tick = self._board.sim_tick()
         rng = Rng(self._seed ^ (tick * 2246822519))
+        elasticity = float(self._config.elasticity or 0.0)
+        drift = float(self._config.drift or 0.0)
         for resource_id in resources:
-            current = self.price(resource_id)
-            direction = 1.0 if rng.chance(0.5) else -1.0
-            updated = current * (1 + direction * drift)
-            updated = max(float(self._config.min_price), min(float(self._config.max_price), updated))
-            self._board.set(f"{PRICE_PATH}.{resource_id}", updated)
+            price = self.price(resource_id)
+            price *= 1 + self.pressure(resource_id) * elasticity
+            target = float((self._config.equilibrium or {}).get(resource_id, 0.0) or 0.0)
+            if target > 0:
+                price += (target - price) * 0.05
+            if drift > 0:
+                direction = 1.0 if rng.chance(0.5) else -1.0
+                price *= 1 + direction * drift
+            price = max(float(self._config.min_price), min(float(self._config.max_price), price))
+            self._board.set(f"{PRICE_PATH}.{resource_id}", price)
+            self._board.set(f"{PRESSURE_PATH}.{resource_id}", self.pressure(resource_id) * 0.8)
             history = list(self._board.get(f"{HISTORY_PATH}.{resource_id}", []) or [])
-            history.append({"tick": tick, "price": updated})
+            history.append({"tick": tick, "price": price})
             self._board.set(f"{HISTORY_PATH}.{resource_id}", history[-40:])
+
+    def _available(self, resource_id: str, quantity: float, location: str) -> float:
+        if location and self.supports_stock(location):
+            return min(quantity, self.stock(location, resource_id))
+        return quantity
+
+    def _affordable(self, character_id: str, resource_id: str, quantity: float) -> float:
+        unit = self.price(resource_id) * (1 + float(self._config.spread or 0.0))
+        if unit <= 0:
+            return quantity
+        balance = float(
+            self._board.get(f"characters.{character_id}.persistent.resources.{self.currency()}", 0.0) or 0.0
+        )
+        return min(quantity, balance / unit)
+
+    def _pressure(self, resource_id: str, quantity: float) -> None:
+        self._board.set(f"{PRESSURE_PATH}.{resource_id}", self.pressure(resource_id) + quantity)
 
     def _move(self, character_id: str, resource_id: str, delta: float) -> None:
         resources = dict(self._board.get(f"characters.{character_id}.persistent.resources", {}) or {})

@@ -58,6 +58,12 @@ class WorldLayer:
     def get_present_characters(self, location: str) -> list[str]:
         return self.map.get_present_characters(location)
 
+    def block_path(self, start: str, target: str) -> None:
+        self.map.block(start, target)
+
+    def open_path(self, start: str, target: str) -> None:
+        self.map.open(start, target)
+
     def schedule_action(
         self, character_id: str, tick: int, context: ConditionContext | None = None
     ) -> dict[str, Any] | None:

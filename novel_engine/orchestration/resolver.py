@@ -30,9 +30,19 @@ class TurnResolver:
     def resolve(self, turns: list[PlannedTurn]) -> list[PlannedTurn]:
         ordered = sorted(turns, key=lambda turn: (-turn.priority, turn.character_id))
         claimed_targets: dict[str, str] = {}
+        claimed_objects: dict[tuple[str, str], str] = {}
         destinations: dict[str, int] = {}
         for turn in ordered:
             action = turn.action
+            claim = action.params.get("claim") or action.metadata.get("claim")
+            if isinstance(claim, dict) and str(claim.get("id", "")):
+                key = (str(claim.get("kind", "item")), str(claim["id"]))
+                owner = claimed_objects.get(key)
+                if owner is not None and owner != turn.character_id:
+                    turn.interrupted = True
+                    turn.reason = f"{key[1]} 已被 {owner} 占用"
+                    continue
+                claimed_objects[key] = turn.character_id
             if is_hostile(action.category) and action.target_id and self._settings.hostile_target == "highest_priority":
                 owner = claimed_targets.get(action.target_id)
                 if owner is not None and owner != turn.character_id:

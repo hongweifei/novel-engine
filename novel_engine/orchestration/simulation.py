@@ -32,7 +32,8 @@ class WorldSimulation:
         self._tuning = context.tuning.simulation
         self._rng = Rng()
         self._plan_memory = PlanMemory(self._board)
-        self._beliefs = BeliefSet(self._board)
+        self._beliefs = context.beliefs or BeliefSet(self._board)
+        context.beliefs = self._beliefs
         self._planner = PlanPlanner(
             self._bundle,
             self._board,
@@ -50,7 +51,8 @@ class WorldSimulation:
         )
         self._perception = context.perception
         self._needs = context.needs
-        self._intents = IntentModel(self._bundle, self._board)
+        self._intents = context.intents or IntentModel(self._bundle, self._board)
+        context.intents = self._intents
         self._scheduler = TickScheduler(self._board, seed=self._bundle.meta.seed)
         self._resolver = TurnResolver(self._bundle.world.conflict)
         self._reactions = ReactionSystem(
@@ -151,7 +153,22 @@ class WorldSimulation:
             return self._tuning.mid_ticks
         return self._tuning.far_ticks
 
+    def absorb_rumors(self, character_id: str) -> None:
+        reliability = float(self._bundle.world.belief_settings.get("rumor_confidence", 0.5) or 0.5)
+        for rumor in self._world.rumors.get_rumors(self._board.location(character_id)):
+            content = str(rumor.get("content", ""))
+            if not content:
+                continue
+            self._beliefs.hold(
+                character_id,
+                f"rumor:{rumor.get('rumor_id', content[:24])}",
+                content,
+                float(rumor.get("reliability", 1.0) or 1.0) * reliability,
+                source="rumor",
+            )
+
     def _plan_npc(self, character_id: str) -> PlannedTurn | None:
+        self.absorb_rumors(character_id)
         previous = self._board.scene()
         scene = build_scene_state(self._bundle, self._board, self._world, character_id)
         scene["text"] = ""

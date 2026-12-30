@@ -24,14 +24,37 @@ class WorldMap:
         item = self._location(location)
         return dict(item.connections) if item else {}
 
-    def views(self, location: str) -> dict[str, int]:
-        """可直接看见的地点。未声明时等于相邻地点。"""
+    def views(self, location: str, facing: str = "", facing_enabled: bool = False) -> dict[str, int]:
+        """可直接看见的地点。未声明时等于相邻地点，动态遮挡会移除边。"""
         item = self._location(location)
         if item is not None and item.views:
-            return {name: self.neighbors(location).get(name, 1) for name in item.views}
-        return self.neighbors(location)
+            raw = {name: self.neighbors(location).get(name, 1) for name in item.views}
+        else:
+            raw = self.neighbors(location)
+        if facing_enabled and facing and item is not None and item.view_directions:
+            raw = {name: cost for name, cost in raw.items() if item.view_directions.get(name, facing) == facing}
+        return {name: cost for name, cost in raw.items() if not self.blocked(location, name)}
 
-    def sight_signal(self, start: str, target: str, max_hops: int) -> float:
+    def blocked(self, start: str, target: str) -> bool:
+        return frozenset({start, target}) in self._occlusions()
+
+    def block(self, start: str, target: str) -> None:
+        occlusions = [item for item in self._occlusion_list() if not self._same_edge(item, start, target)]
+        occlusions.append({"from": start, "to": target})
+        self._blackboard.set("occlusions", occlusions)
+
+    def open(self, start: str, target: str) -> None:
+        occlusions = [item for item in self._occlusion_list() if not self._same_edge(item, start, target)]
+        self._blackboard.set("occlusions", occlusions)
+
+    def sight_signal(
+        self,
+        start: str,
+        target: str,
+        max_hops: int,
+        facing: str = "",
+        facing_enabled: bool = False,
+    ) -> float:
         """沿可见关系传播的视觉信号强度，超过跳数上限即不可达。"""
         if not start or not target:
             return 0.0
@@ -44,12 +67,23 @@ class WorldMap:
             if depth >= max(1, max_hops):
                 continue
             product = best[current]
-            for neighbor in self.views(current):
+            for neighbor in self.views(current, facing if current == start else "", facing_enabled):
                 candidate = product * self.media(neighbor).get("sight", 1.0)
                 if candidate > best.get(neighbor, 0.0):
                     best[neighbor] = candidate
                     frontier.append((neighbor, depth + 1))
         return best.get(target, 0.0)
+
+    def _occlusion_list(self) -> list[dict[str, str]]:
+        raw = self._blackboard.get("occlusions", []) or []
+        return [item for item in raw if isinstance(item, dict)]
+
+    def _occlusions(self) -> set[frozenset[str]]:
+        return {frozenset({str(item.get("from", "")), str(item.get("to", ""))}) for item in self._occlusion_list()}
+
+    @staticmethod
+    def _same_edge(item: dict[str, str], start: str, target: str) -> bool:
+        return {str(item.get("from", "")), str(item.get("to", ""))} == {start, target}
 
     def adjacent(self, start: str, target: str) -> bool:
         return target in self.neighbors(start) or start in self.neighbors(target)

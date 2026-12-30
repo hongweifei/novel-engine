@@ -20,6 +20,10 @@ class TimeSkipSystem:
         self._blackboard = blackboard
         self._needs = needs
         self._world = world
+        self._simulation = None
+
+    def set_simulation(self, simulation: Any) -> None:
+        self._simulation = simulation
 
     def plan(self, from_chapter: int, to_chapter: int) -> dict[str, Any] | None:
         for skip in self._bundle.narrative.time_skips:
@@ -40,11 +44,20 @@ class TimeSkipSystem:
         ticks = self.span_ticks(span)
         if ticks <= 0:
             return
-        for character_id in blackboard.character_ids():
-            if character_id not in self._bundle.characters:
-                continue
-            self._needs.tick(character_id, ticks)
-        self._world.tick(ticks)
+        if self._simulation is not None:
+            remaining = ticks
+            chunk = int(getattr(self._bundle.world, "max_skip_ticks", 240) or 240)
+            while remaining > 0:
+                step = min(remaining, chunk)
+                self._simulation.tick(step)
+                remaining -= step
+        else:
+            self._world.tick(ticks)
+        if self._needs is not None:
+            for character_id in blackboard.character_ids():
+                if character_id not in self._bundle.characters:
+                    continue
+                self._needs.tick(character_id, ticks)
         blackboard.set("time_skip", {"ticks": ticks, **span})
 
     def render(self, skip: dict[str, Any], blackboard: Blackboard) -> str:

@@ -34,7 +34,16 @@
   },
   "belief_settings": {
     "direct_confidence": 1.0,
-    "indirect_confidence": 0.6
+    "indirect_confidence": 0.6,
+    "rumor_confidence": 0.5
+  },
+  "brief": {
+    "enabled": true,
+    "include_factions": true,
+    "include_resources": true,
+    "include_beliefs": true,
+    "include_intents": true,
+    "max_items": 6
   },
   "rumor_settings": {
     "base_mutation_rate": 0.15,

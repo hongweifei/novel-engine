@@ -95,6 +95,8 @@ class EngineContext:
     tuning: TuningConfig = field(default_factory=TuningConfig)
     evaluate: Callable[[Chapter], None] = lambda chapter: None
     simulation: Any = None
+    beliefs: Any = None
+    intents: Any = None
 
     def persist(self) -> None:
         self.meta["updated_at"] = utc_now()

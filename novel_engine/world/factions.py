@@ -6,6 +6,10 @@ from typing import Any
 
 from novel_engine.config.schemas import FactionConfig
 
+STANCE_PATH = "faction_stance.{source}.{target}"
+REPUTATION_PATH = "faction_reputation.{faction}.{character}"
+FEEDBACK_PATH = "faction_feedback.{faction}.{character}"
+
 
 def clamp(value: float, low: float = -100.0, high: float = 100.0) -> float:
     return max(low, min(high, value))
@@ -16,7 +20,7 @@ class FactionSystem:
 
     def __init__(self, bundle: Any, blackboard: Any) -> None:
         self._bundle = bundle
-        self._board = blackboard
+        self._blackboard = blackboard
         self._config: dict[str, FactionConfig] = {item.id: item for item in bundle.world.factions}
 
     def ids(self) -> list[str]:
@@ -30,7 +34,7 @@ class FactionSystem:
         return (config.name or config.id) if config else faction_id
 
     def faction_of(self, character_id: str) -> str:
-        runtime = str(self._board.get(f"characters.{character_id}.current.faction", "") or "")
+        runtime = str(self._blackboard.get(f"characters.{character_id}.current.faction", "") or "")
         if runtime:
             return runtime
         character = self._bundle.characters.get(character_id)
@@ -39,9 +43,20 @@ class FactionSystem:
     def members(self, faction_id: str) -> list[str]:
         return [character_id for character_id in self._bundle.characters if self.faction_of(character_id) == faction_id]
 
+    def _stance_record(self, source_faction: str, target_faction: str) -> dict[str, Any]:
+        stored = self._blackboard.get(STANCE_PATH.format(source=source_faction, target=target_faction), None)
+        if isinstance(stored, dict):
+            return stored
+        if stored is not None:
+            return {"value": float(stored), "history": []}
+        return {"value": 0.0, "history": [], "runtime": False}
+
     def stance(self, source_faction: str, target_faction: str) -> float:
         if not source_faction or not target_faction or source_faction == target_faction:
             return 0.0
+        stored = self._blackboard.get(STANCE_PATH.format(source=source_faction, target=target_faction), None)
+        if isinstance(stored, dict) and stored.get("runtime"):
+            return clamp(float(stored.get("value", 0.0) or 0.0))
         config = self._config.get(source_faction)
         if config is not None and target_faction in config.stance:
             return clamp(float(config.stance[target_faction]))
@@ -50,11 +65,44 @@ class FactionSystem:
             return clamp(-float(reverse.stance[source_faction]))
         return 0.0
 
+    def adjust_stance(self, source_faction: str, target_faction: str, delta: float, reason: str = "") -> float:
+        if not source_faction or not target_faction or source_faction == target_faction:
+            return 0.0
+        value = clamp(self.stance(source_faction, target_faction) + delta)
+        self._write_stance(source_faction, target_faction, value, reason)
+        self._write_stance(target_faction, source_faction, -value, reason)
+        return value
+
+    def _write_stance(self, source_faction: str, target_faction: str, value: float, reason: str) -> None:
+        record = self._stance_record(source_faction, target_faction)
+        record["value"] = value
+        record["runtime"] = True
+        if reason:
+            history = list(record.get("history", []) or [])
+            history.append({"tick": self._blackboard.sim_tick(), "reason": reason, "value": value})
+            record["history"] = history[-20:]
+        self._blackboard.set(STANCE_PATH.format(source=source_faction, target=target_faction), record)
+
     def stance_between(self, source: str, target: str) -> float:
         return self.stance(self.faction_of(source), self.faction_of(target))
 
+    def join(self, faction_id: str, character_id: str) -> bool:
+        config = self._config.get(faction_id)
+        if config is None or not config.dynamics.join_enabled:
+            return False
+        self._blackboard.set(f"characters.{character_id}.current.faction", faction_id)
+        return True
+
+    def leave(self, character_id: str) -> bool:
+        faction_id = self.faction_of(character_id)
+        config = self._config.get(faction_id)
+        if config is None or not config.dynamics.leave_enabled:
+            return False
+        self._blackboard.delete(f"characters.{character_id}.current.faction")
+        return True
+
     def record(self, faction_id: str, character_id: str) -> dict[str, Any]:
-        stored = self._board.get(f"{self.REPUTATION_KEY}.{faction_id}.{character_id}", None)
+        stored = self._blackboard.get(REPUTATION_PATH.format(faction=faction_id, character=character_id), None)
         if isinstance(stored, dict):
             return stored
         return {"value": float(stored or 0.0), "history": []}
@@ -62,16 +110,48 @@ class FactionSystem:
     def reputation(self, faction_id: str, character_id: str) -> float:
         return float(self.record(faction_id, character_id).get("value", 0.0) or 0.0)
 
-    def adjust_reputation(self, faction_id: str, character_id: str, delta: float, reason: str = "") -> float:
+    def adjust_reputation(
+        self,
+        faction_id: str,
+        character_id: str,
+        delta: float,
+        reason: str = "",
+        feedback: bool = True,
+    ) -> float:
         record = self.record(faction_id, character_id)
         value = clamp(float(record.get("value", 0.0) or 0.0) + delta)
         record["value"] = value
         if reason:
             history = list(record.get("history", []) or [])
-            history.append({"tick": self._board.sim_tick(), "reason": reason, "value": value})
+            history.append({"tick": self._blackboard.sim_tick(), "reason": reason, "value": value})
             record["history"] = history[-20:]
-        self._board.set(f"{self.REPUTATION_KEY}.{faction_id}.{character_id}", record)
+        self._blackboard.set(REPUTATION_PATH.format(faction=faction_id, character=character_id), record)
+        if feedback:
+            self.apply_feedback(faction_id, character_id)
         return value
+
+    def apply_feedback(self, faction_id: str, character_id: str) -> float:
+        config = self._config.get(faction_id)
+        if config is None or config.dynamics.reputation_to_stance <= 0:
+            return 0.0
+        other = self.faction_of(character_id)
+        if not other or other == faction_id:
+            return 0.0
+        reputation = self.reputation(faction_id, character_id)
+        threshold = config.dynamics.reputation_threshold
+        if abs(reputation) < threshold:
+            return 0.0
+        direction = 1 if reputation > 0 else -1
+        key = FEEDBACK_PATH.format(faction=faction_id, character=character_id)
+        if int(self._blackboard.get(key, 0) or 0) == direction:
+            return 0.0
+        self._blackboard.set(key, direction)
+        return self.adjust_stance(
+            faction_id,
+            other,
+            direction * config.dynamics.reputation_to_stance,
+            f"reputation:{character_id}",
+        )
 
     def territory(self, faction_id: str) -> list[str]:
         config = self._config.get(faction_id)
@@ -93,5 +173,5 @@ class FactionSystem:
         config = self._config.get(faction_id)
         lines = [f"{self.name(faction_id)}（{config.kind}）" if config else faction_id]
         if config is not None:
-            lines.extend(f"{self.name(other)}：{value:.0f}" for other, value in sorted(config.stance.items()))
+            lines.extend(f"{self.name(other)}：{self.stance(faction_id, other):.0f}" for other in sorted(config.stance))
         return lines

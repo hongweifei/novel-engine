@@ -247,16 +247,30 @@ class ActionExecutor:
             elif effect_type == "buy":
                 quantity = float(effect.amount or 0.0)
                 if quantity > 0 and str(effect.key or ""):
-                    cost = self._world.economy.buy(str(action.character_id), str(effect.key), quantity)
+                    cost = self._world.economy.buy(str(action.character_id), str(effect.key), quantity, effect.location)
                     action.metadata.setdefault("trade", []).append(
-                        {"side": "buy", "resource": str(effect.key), "quantity": quantity, "cost": cost}
+                        {
+                            "side": "buy",
+                            "resource": str(effect.key),
+                            "quantity": quantity,
+                            "cost": cost,
+                            "location": effect.location,
+                        }
                     )
             elif effect_type == "sell":
                 quantity = float(effect.amount or 0.0)
                 if quantity > 0 and str(effect.key or ""):
-                    revenue = self._world.economy.sell(str(action.character_id), str(effect.key), quantity)
+                    revenue = self._world.economy.sell(
+                        str(action.character_id), str(effect.key), quantity, effect.location
+                    )
                     action.metadata.setdefault("trade", []).append(
-                        {"side": "sell", "resource": str(effect.key), "quantity": quantity, "revenue": revenue}
+                        {
+                            "side": "sell",
+                            "resource": str(effect.key),
+                            "quantity": quantity,
+                            "revenue": revenue,
+                            "location": effect.location,
+                        }
                     )
             elif effect_type == "change_status":
                 status = dict(self._board.get(f"characters.{target}.persistent.status", {}) or {})

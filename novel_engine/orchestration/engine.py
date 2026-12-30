@@ -788,6 +788,7 @@ class Engine:
         executor = ActionExecutor(self._context)
         self._simulation = WorldSimulation(self._context, executor)
         self._context.simulation = self._simulation
+        self._context.narrative.skips.set_simulation(self._simulation)
         self._runner = ChapterRunner(self._context, self._assembler, executor)
         self._runner.ab_mode = self._ab_mode
         evaluator = self._evaluator or HeuristicEvaluator(self._bundle, tuning)

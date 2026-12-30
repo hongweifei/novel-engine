@@ -178,13 +178,19 @@ config/genres/your-genre/
 | `world.json` | `economy` | 货币、资源价格、买卖价差与确定性价格漂移 |
 | `world.json` | `intent_rules` | 意图推断规则：类别、标签、目标与敌意 |
 | `world.json` | `intent_learning` | 意图学习：证据窗口、衰减、门限与类别标签 |
-| `world.json` | `conflict` | 回合结算：同目标策略与移动容量 |
+| `world.json` | `conflict` | 回合结算：同目标策略、物品与资源争夺、移动容量 |
+| `world.json` | `brief` | 场景简报包含的阵营、资源、信念与意图摘要 |
+| `world.json` | `belief_settings.rumor_confidence` | 传闻写入信念时的置信度系数 |
+| `world.json` | `factions[].dynamics` | 阵营声望反馈、加入与退出 |
+| `world.json` | `economy.elasticity` / `equilibrium` / `stock_locations` | 供需响应、目标价与库存地点 |
 | `world.json` | `sight_hops` | 视线可穿过的最大跳数 |
+| `world.json` | `alertness` / `facing_enabled` / `max_skip_ticks` | 全局警戒、朝向过滤与跳跃结算分块 |
 | `world.json` | `reaction_settings` | 反应的关系修正、紧迫度提升与阵营声望变化 |
 | `world.json` | `belief_settings` | 信念的直接与间接置信度 |
 | `world.json` | `perception.status_penalties` | 状态对感知范围的修正 |
 | `world.json` | `perception.medium_thresholds` | 三种感官介质的可达阈值 |
 | `world.json` | `world_map.locations[].views` | 地点能直接看见哪些地点，未声明时等于相邻地点 |
+| `world.json` | `world_map.locations[].view_directions` | 可见地点的方向，配合角色朝向过滤 |
 | `world.json` | `world_map.locations[].sealed` | 闭塞地点，阻断视觉与嗅觉，不阻断听觉 |
 | `world.json` | `world_map.locations[].media` | 地点对视觉、听觉、气味的逐通道透过率 |
 | `characters.json` | `address` | 角色被称呼的方式，默认使用姓名 |
@@ -427,8 +433,12 @@ config/genres/your-genre/
 - **资源**：通用存量，按刻衰减，跌破临界值时提升目标紧迫度、降低需求或广播事件；类型包决定世界里存在哪些资源。
 - **经济**：资源按价格买卖，买入加 `spread`、卖出减 `spread`；价格按种子确定性漂移；动作通过 `buy` 与 `sell` 完成效果交易。
 - **调度器**：按角色层级与视角权重排序，同优先级按种子打乱；同一输入产生同一行动顺序，结果可复现。
-- **回合结算**：先收集本回合全部计划动作，再统一消解同一目标与移动容量冲突，最后依次应用效果；被中断的行动写明原因并记为失败。
-- **视线几何**：地点可声明能直接看见哪些地点，`sight_hops` 限制视线跳数，`sealed` 与 `media` 控制遮挡与透过率。
+- **回合结算**：先收集本回合全部计划动作，再统一消解同一目标、物品与资源争夺、移动容量冲突，最后依次应用效果；被中断的行动写明原因并记为失败。
+- **视线几何**：地点可声明能直接看见哪些地点，`sight_hops` 限制视线跳数，`sealed` 与 `media` 控制遮挡与透过率；`view_directions` 配合角色朝向形成视线锥，`block_path` 与 `open_path` 提供动态遮挡。
+- **持续感知**：`current.alertness` 缩放视觉、听觉与嗅觉范围，睡着或分心时范围归零；动态遮挡随时可以开关。
+- **认知简报**：场景简报包含阵营、资源、信念与意图摘要，传闻按可信度写入信念，角色会带着误判行动。
+- **跳跃结算**：时间跳跃按 `max_skip_ticks` 分块运行世界模拟，非玩家角色在跳跃期间继续行动。
+- **阵营演化**：个人声望越过阈值后推动阵营关系，支持加入与退出；经济价格随买卖压力变化，并向目标价回归。
 - **事件反应**：非玩家角色读取自己的已知事件，被攻击或目睹死亡时调整关系、提升目标紧迫度并改变阵营声望。
 - **关系化台词**：场景简报按关系强度给出称呼、语气、话题与回避项，模型据此写不同人物的对白。
 - **非玩家角色对白**：两个非玩家角色在场且发生交谈时，单独渲染一到三句对白，写入 `npc_dialogues`；主角在场时作为旁听对话进入场景简报。对白使用独立的 `budget.dialogue` 上限，不再占用场景渲染预算；调参日志单独记录上限、已用、调用数、延迟、失败与模板回退次数。

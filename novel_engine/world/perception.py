@@ -48,6 +48,12 @@ class PerceptionSystem:
             if status in statuses:
                 sight = max(0, sight - int(penalty))
                 hearing = max(0, hearing - int(penalty))
+        alertness = float(
+            self._board.get(f"characters.{character_id}.current.alertness", self._bundle.world.alertness) or 0.0
+        )
+        sight = int(sight * alertness)
+        hearing = int(hearing * alertness)
+        scent = int(scent * alertness)
         return {"sight": sight, "hearing": hearing, "scent": scent}
 
     def observe(self, character_id: str) -> list[dict[str, Any]]:
@@ -69,9 +75,18 @@ class PerceptionSystem:
             return True
         ranges = self.ranges(character_id)
         thresholds = self._thresholds()
+        facing = str(self._board.get(f"characters.{character_id}.current.facing", "") or "")
+        facing_enabled = bool(getattr(self._bundle.world, "facing_enabled", False))
         if (
             distance <= ranges["sight"]
-            and self._map.sight_signal(event_location, observer_location, self._sight_hops()) >= thresholds["sight"]
+            and self._map.sight_signal(
+                observer_location,
+                event_location,
+                self._sight_hops(),
+                facing=facing,
+                facing_enabled=facing_enabled,
+            )
+            >= thresholds["sight"]
         ):
             return True
         loudness = float(event.get("loudness", 1.0) or 1.0)

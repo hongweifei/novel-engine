@@ -21,6 +21,7 @@ class SceneBrief:
     remaining_beats: list[str] = field(default_factory=list)
     world_events: list[str] = field(default_factory=list)
     npc_voices: list[str] = field(default_factory=list)
+    cognition: list[str] = field(default_factory=list)
     overheard: list[str] = field(default_factory=list)
     emotion: str = ""
 
@@ -51,6 +52,9 @@ class SceneBrief:
         if self.npc_voices:
             lines.append("在场人物关系：")
             lines.extend(f"- {item}" for item in self.npc_voices)
+        if self.cognition:
+            lines.append("角色认知：")
+            lines.extend(f"- {item}" for item in self.cognition)
         if self.overheard:
             lines.append("旁听对话：")
             lines.extend(f"- {item}" for item in self.overheard)
@@ -68,6 +72,7 @@ def build_brief(
     remaining_beats: list[str],
     world_events: list[str],
     npc_voices: list[str],
+    cognition: list[str],
     overheard: list[str],
     emotion: str,
     time_marker: str,
@@ -84,6 +89,7 @@ def build_brief(
         remaining_beats=remaining_beats,
         world_events=world_events,
         npc_voices=npc_voices,
+        cognition=cognition,
         overheard=overheard,
         emotion=emotion,
     )
