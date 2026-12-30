@@ -30,6 +30,10 @@ class IntentLearner:
         self._board = blackboard
         self._config = bundle.world.intent_learning
 
+    def reload(self) -> None:
+        """按当前配置重建学习参数。"""
+        self._config = self._bundle.world.intent_learning
+
     @property
     def enabled(self) -> bool:
         return bool(self._config.enabled)

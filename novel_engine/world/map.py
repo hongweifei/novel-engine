@@ -18,6 +18,10 @@ class WorldMap:
         self._blackboard = blackboard
         self._locations = bundle.world.world_map.locations
 
+    def reload(self) -> None:
+        """按当前配置重建静态地点索引。"""
+        self._locations = self._bundle.world.world_map.locations
+
     def get_type(self, location: str) -> str:
         return location_type(self._bundle, self._blackboard, location)
 

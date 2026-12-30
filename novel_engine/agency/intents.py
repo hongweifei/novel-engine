@@ -34,6 +34,12 @@ class IntentModel:
         self._learner = IntentLearner(bundle, blackboard)
         self._deception = bundle.world.deception
 
+    def reload(self) -> None:
+        """按当前配置重建规则、情绪与学习参数。"""
+        self._rules = list(self._bundle.world.intent_rules)
+        self._deception = self._bundle.world.deception
+        self._learner.reload()
+
     @property
     def learner(self) -> IntentLearner:
         return self._learner

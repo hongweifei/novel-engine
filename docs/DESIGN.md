@@ -1426,6 +1426,10 @@ flowchart LR
 | 感知 | `PerceptionSystem.reload` |
 | 时间 | `WorldTime.reload` |
 | 关系 | `RelationGraph.reload` |
+| 地图 | `WorldMap.reload` |
+| 事件总线 | `EventBus.reload` |
+| 意图 | `IntentModel.reload` |
+| 意图学习 | `IntentLearner.reload` |
 | 事件队列 | 黑板 `events.pending`，随快照恢复 |
 | 世界 | `WorldLayer.rebuild` |
 

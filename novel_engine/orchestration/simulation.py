@@ -172,6 +172,7 @@ class WorldSimulation:
         self._world.rebuild()
         self._perception.reload()
         self._relations.reload()
+        self._intents.reload()
 
     def _apply_isolated(self, turn: PlannedTurn, protagonist: str) -> tuple[list[WorldEvent], list[tuple[str, Any]]]:
         self._world.events.begin_capture()

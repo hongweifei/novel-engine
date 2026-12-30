@@ -67,6 +67,8 @@ class WorldLayer:
 
     def rebuild(self) -> None:
         """按当前配置重建全部派生缓存，供隔离推演前后调用。"""
+        self.map.reload()
+        self.events.reload()
         self.time.reload()
         self.rumors.reload()
         self.schedules.reload()

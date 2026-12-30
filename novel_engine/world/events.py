@@ -19,6 +19,9 @@ class EventBus:
         self._map = world_map
         self._capture: list[WorldEvent] | None = None
 
+    def reload(self) -> None:
+        """队列保存在黑板，重建时无需额外操作。"""
+
     @property
     def pending(self) -> list[tuple[float, str, WorldEvent]]:
         stored = self._blackboard.get(PENDING_PATH, []) or []

@@ -1,9 +1,20 @@
 from __future__ import annotations
 
-from novel_engine.core.models import ActionResult
+from novel_engine.core.models import ActionResult, WorldEvent
 from novel_engine.orchestration.engine import Engine
 from novel_engine.orchestration.resolver import PlannedTurn
 from novel_engine.world.relations import RelationEdge
+
+
+def _event_for_reload() -> WorldEvent:
+    return WorldEvent(
+        event_id="reload",
+        type="npc_action",
+        source="a",
+        location="第三码头",
+        tick=0,
+        content="x",
+    )
 
 
 def _turn(character_id: str, action_id: str, priority: int) -> PlannedTurn:
@@ -23,6 +34,34 @@ def test_rebuild_refreshes_static_caches(engine: Engine) -> None:
     engine._simulation._rebuild()
     assert engine._world.factions.name("dock_union") == "新码头帮"
     assert engine._world.economy.currency() == "gold"
+
+
+def test_rebuild_refreshes_map_index(engine: Engine) -> None:
+    from novel_engine.config.schemas import WorldMapLocation
+
+    locations = dict(engine.bundle.world.world_map.locations)
+    locations["广场"] = WorldMapLocation(type="town", connections={"第三码头": 1})
+    engine.bundle.world.world_map.locations = locations
+    engine._simulation._rebuild()
+    assert engine._world.map.distance("广场", "第三码头") == 1
+
+
+def test_rebuild_refreshes_intent_rules(engine: Engine) -> None:
+    from novel_engine.config.schemas import IntentRuleConfig
+
+    engine.bundle.world.intent_rules = [
+        IntentRuleConfig(id="watch", intent="被监视", categories=["surveillance"], confidence=0.5)
+    ]
+    engine._simulation._rebuild()
+    assert any(rule.id == "watch" for rule in engine._simulation._intents._rules)
+
+
+def test_events_reload_keeps_pending(engine: Engine) -> None:
+    engine.blackboard.set("characters.lao_zhou.current.location", "第三码头")
+    engine._world.broadcast(_event_for_reload())
+    before = engine.blackboard.get("events.pending", [])
+    engine._world.events.reload()
+    assert engine.blackboard.get("events.pending", []) == before
 
 
 def test_isolation_ignores_stale_relation_cache(engine: Engine) -> None:
