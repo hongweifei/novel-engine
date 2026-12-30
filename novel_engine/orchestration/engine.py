@@ -682,7 +682,11 @@ class Engine:
             self._props,
         )
         self._perception = PerceptionSystem(self._bundle, self._blackboard, self._world.map)
-        self._relations = RelationGraph.from_blackboard(self._blackboard, self._bundle.characters)
+        self._relations = RelationGraph.from_blackboard(
+            self._blackboard,
+            self._bundle.characters,
+            bond_follow=self._bundle.world.relation_decay.bond_follow,
+        )
         self._relations_voice = DialogueProfiles(
             self._bundle,
             self._blackboard,

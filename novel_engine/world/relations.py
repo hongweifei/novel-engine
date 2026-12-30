@@ -24,6 +24,8 @@ class RelationEdge:
     target: str
     relation_type: str = "trust"
     strength: float = 0.0
+    bond: float = 0.0
+    bond_set: bool = False
     debt: float = 0.0
     last_tick: int = 0
     history: list[dict[str, Any]] = field(default_factory=list)
@@ -34,11 +36,14 @@ class RelationEdge:
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> RelationEdge:
+        strength = float(data.get("strength", 0.0) or 0.0)
         return cls(
             source=str(data.get("source", "")),
             target=str(data.get("target", "")),
             relation_type=str(data.get("relation_type", "trust")),
-            strength=float(data.get("strength", 0.0) or 0.0),
+            strength=strength,
+            bond=float(data.get("bond", strength) or 0.0),
+            bond_set=bool(data.get("bond_set", True)),
             debt=float(data.get("debt", 0.0) or 0.0),
             last_tick=int(data.get("last_tick", 0) or 0),
             history=list(data.get("history", [])),
@@ -47,15 +52,26 @@ class RelationEdge:
 
 
 class RelationGraph:
-    def __init__(self, blackboard: Blackboard, edges: list[RelationEdge] | None = None) -> None:
+    def __init__(
+        self,
+        blackboard: Blackboard,
+        edges: list[RelationEdge] | None = None,
+        bond_follow: float = 0.25,
+    ) -> None:
         self._blackboard = blackboard
+        self._bond_follow = bond_follow
         self._edges: dict[tuple[str, str], RelationEdge] = {(edge.source, edge.target): edge for edge in edges or []}
 
     @classmethod
-    def from_blackboard(cls, blackboard: Blackboard, characters: dict[str, Any]) -> RelationGraph:
+    def from_blackboard(
+        cls,
+        blackboard: Blackboard,
+        characters: dict[str, Any],
+        bond_follow: float = 0.25,
+    ) -> RelationGraph:
         stored = blackboard.get("relations", []) or []
         edges = [RelationEdge.from_dict(item) for item in stored if isinstance(item, dict)]
-        graph = cls(blackboard, edges)
+        graph = cls(blackboard, edges, bond_follow)
         if not graph._edges:
             for character in characters.values():
                 for target, value in (character.persistent.get("relationships", {}) or {}).items():
@@ -85,6 +101,7 @@ class RelationGraph:
         relation_type: str = "trust",
         tick: int = 0,
         reason: str = "",
+        bond: float | None = None,
     ) -> RelationEdge:
         edge = self._edges.get((source, target))
         if edge is None:
@@ -93,8 +110,19 @@ class RelationGraph:
         edge.strength = max(-100.0, min(100.0, strength))
         edge.relation_type = relation_type
         edge.last_tick = tick
+        if bond is not None:
+            edge.bond = max(-100.0, min(100.0, bond))
+            edge.bond_set = True
+        elif not edge.bond_set:
+            edge.bond = edge.strength
+            edge.bond_set = True
+        else:
+            edge.bond = max(
+                -100.0,
+                min(100.0, edge.bond + (edge.strength - edge.bond) * self._bond_follow),
+            )
         if reason:
-            edge.history.append({"tick": tick, "reason": reason, "strength": edge.strength})
+            edge.history.append({"tick": tick, "reason": reason, "strength": edge.strength, "bond": edge.bond})
             edge.history = edge.history[-20:]
         self.persist()
         return edge
@@ -160,16 +188,28 @@ class RelationGraph:
         if settings is None or not settings.enabled:
             return 0
         changed = 0
+        span = max(1, ticks)
         for edge in self._edges.values():
-            if edge.strength == 0 or tick - edge.last_tick < settings.idle_ticks:
+            if tick - edge.last_tick < settings.idle_ticks:
                 continue
-            direction = 1.0 if edge.strength > 0 else -1.0
-            amount = min(abs(edge.strength), settings.per_tick * max(1, ticks))
-            updated = edge.strength - direction * amount
-            if abs(updated) <= settings.floor:
-                updated = 0.0
-            if updated != edge.strength:
-                edge.strength = updated
+            before = (edge.strength, edge.bond)
+            relax = min(1.0, settings.per_tick * span)
+            if relax > 0:
+                edge.strength = max(
+                    -100.0,
+                    min(100.0, edge.strength + (edge.bond - edge.strength) * relax),
+                )
+            if edge.bond and settings.bond_per_tick > 0:
+                direction = 1.0 if edge.bond > 0 else -1.0
+                edge.bond = max(
+                    -100.0,
+                    min(100.0, edge.bond - direction * min(abs(edge.bond), settings.bond_per_tick * span)),
+                )
+            if abs(edge.strength) <= settings.floor:
+                edge.strength = 0.0
+            if abs(edge.bond) <= settings.floor:
+                edge.bond = 0.0
+            if (edge.strength, edge.bond) != before:
                 changed += 1
         if changed:
             self.persist()

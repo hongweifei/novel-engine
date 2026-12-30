@@ -145,6 +145,8 @@ class FactionDynamicsConfig(FlexibleModel):
 class RelationDecayConfig(FlexibleModel):
     enabled: bool = False
     per_tick: float = Field(default=0.05, ge=0.0, le=5.0)
+    bond_per_tick: float = Field(default=0.002, ge=0.0, le=5.0)
+    bond_follow: float = Field(default=0.25, ge=0.0, le=1.0)
     idle_ticks: int = Field(default=48, ge=1, le=100000)
     floor: float = Field(default=0.0, ge=0.0, le=100.0)
 
