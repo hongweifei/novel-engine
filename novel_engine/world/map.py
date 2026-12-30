@@ -24,6 +24,33 @@ class WorldMap:
         item = self._location(location)
         return dict(item.connections) if item else {}
 
+    def views(self, location: str) -> dict[str, int]:
+        """可直接看见的地点。未声明时等于相邻地点。"""
+        item = self._location(location)
+        if item is not None and item.views:
+            return {name: self.neighbors(location).get(name, 1) for name in item.views}
+        return self.neighbors(location)
+
+    def sight_signal(self, start: str, target: str, max_hops: int) -> float:
+        """沿可见关系传播的视觉信号强度，超过跳数上限即不可达。"""
+        if not start or not target:
+            return 0.0
+        if start == target:
+            return 1.0
+        best: dict[str, float] = {start: self.media(start).get("sight", 1.0)}
+        frontier: deque[tuple[str, int]] = deque([(start, 0)])
+        while frontier:
+            current, depth = frontier.popleft()
+            if depth >= max(1, max_hops):
+                continue
+            product = best[current]
+            for neighbor in self.views(current):
+                candidate = product * self.media(neighbor).get("sight", 1.0)
+                if candidate > best.get(neighbor, 0.0):
+                    best[neighbor] = candidate
+                    frontier.append((neighbor, depth + 1))
+        return best.get(target, 0.0)
+
     def adjacent(self, start: str, target: str) -> bool:
         return target in self.neighbors(start) or start in self.neighbors(target)
 
@@ -65,7 +92,9 @@ class WorldMap:
         return best.get(target, 0.0)
 
     def visible_between(self, start: str, target: str) -> bool:
-        return self.signal(start, target, "sight") > 0.0
+        if start == target:
+            return True
+        return self.sight_signal(start, target, 1) > 0.0
 
     def scent_open(self, start: str, target: str) -> bool:
         return self.signal(start, target, "scent") > 0.0
@@ -135,8 +164,10 @@ class WorldMap:
                 return WorldMapLocation(
                     type=str(raw.get("type", "town")),
                     connections={str(key): int(value) for key, value in (raw.get("connections", {}) or {}).items()},
+                    views=[str(name) for name in raw.get("views", []) or []],
                     scent=bool(raw.get("scent", True)),
                     sealed=bool(raw.get("sealed", False)),
+                    media=dict(raw.get("media", {}) or {}),
                 )
             return None
         return self._locations.get(location)

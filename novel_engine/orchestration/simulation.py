@@ -14,6 +14,7 @@ from novel_engine.core.action_categories import is_physical, is_social, relation
 from novel_engine.core.models import WorldEvent
 from novel_engine.core.rng import Rng
 from novel_engine.decision.beliefs import BeliefSet
+from novel_engine.orchestration.resolver import PlannedTurn, TurnResolver
 from novel_engine.orchestration.scheduler import AgentTicket, TickScheduler
 from novel_engine.world.scene_state import build_scene_state
 
@@ -51,6 +52,7 @@ class WorldSimulation:
         self._needs = context.needs
         self._intents = IntentModel(self._bundle, self._board)
         self._scheduler = TickScheduler(self._board, seed=self._bundle.meta.seed)
+        self._resolver = TurnResolver(self._bundle.world.conflict)
         self._reactions = ReactionSystem(
             self._bundle,
             self._board,
@@ -121,12 +123,18 @@ class WorldSimulation:
                 )
             )
         chapter = int(self._board.get("current_chapter", 1) or 1)
+        planned: list[PlannedTurn] = []
         for character_id in self._scheduler.due(tickets, ticks, tick):
             budget_key = f"npc_actions.{chapter}.{character_id}"
             if int(self._board.get(budget_key, 0) or 0) >= self._tuning.actions_per_chapter:
                 continue
+            turn = self._plan_npc(character_id)
+            if turn is None:
+                continue
             self._board.set(budget_key, int(self._board.get(budget_key, 0) or 0) + 1)
-            self._act(character_id, protagonist)
+            planned.append(turn)
+        for turn in self._resolver.resolve(planned):
+            self._apply_npc(turn, protagonist)
 
     def _priority(self, character_id: str) -> int:
         character = self._bundle.character(character_id)
@@ -143,7 +151,7 @@ class WorldSimulation:
             return self._tuning.mid_ticks
         return self._tuning.far_ticks
 
-    def _act(self, character_id: str, protagonist: str) -> None:
+    def _plan_npc(self, character_id: str) -> PlannedTurn | None:
         previous = self._board.scene()
         scene = build_scene_state(self._bundle, self._board, self._world, character_id)
         scene["text"] = ""
@@ -161,52 +169,91 @@ class WorldSimulation:
             action = self._plan_executor.next_action(character_id, plan, arbitration.dominant) if plan else None
             if action is None:
                 goal_id = arbitration.dominant.id if arbitration.dominant else ""
-                plan = self._planner.plan(
-                    character_id,
-                    goal_id,
-                    self._board.sim_tick(),
-                )
+                plan = self._planner.plan(character_id, goal_id, self._board.sim_tick())
                 action = self._plan_executor.next_action(character_id, plan, arbitration.dominant)
             if action is None:
+                return None
+            return PlannedTurn(
+                character_id=character_id,
+                priority=self._priority(character_id),
+                action=action,
+                plan=plan,
+                arbitration=arbitration,
+                scene=scene,
+            )
+        finally:
+            self._board.set("scene", previous)
+
+    def _apply_npc(self, turn: PlannedTurn, protagonist: str) -> None:
+        previous = self._board.scene()
+        self._board.set("scene", turn.scene)
+        try:
+            if turn.interrupted:
+                turn.plan.fail(turn.reason)
+                turn.notes.append(turn.reason)
+                self._store_plan(turn.character_id, turn.plan)
+                self._context.emit(
+                    "npc.interrupted",
+                    {
+                        "character": turn.character_id,
+                        "action": turn.action.action_id,
+                        "reason": turn.reason,
+                        "chapter": int(self._board.get("current_chapter", 1) or 1),
+                    },
+                )
                 return
             self._executor.execute(
                 int(self._board.get("current_chapter", 1) or 1),
-                character_id,
-                arbitration,
+                turn.character_id,
+                turn.arbitration,
                 render=False,
                 advance=False,
                 simulate=True,
-                action=action,
+                action=turn.action,
             )
-            self._update_relations(character_id, action)
-            if action.target_id and action.target_id != character_id and is_social(action.category):
+            self._update_relations(turn.character_id, turn.action)
+            if turn.action.target_id and turn.action.target_id != turn.character_id and is_social(turn.action.category):
                 dialogue = self._conversations.render(
-                    character_id,
-                    action.target_id,
-                    action.action_id,
-                    self._board.location(character_id),
+                    turn.character_id,
+                    turn.action.target_id,
+                    turn.action.action_id,
+                    self._board.location(turn.character_id),
                 )
                 if dialogue is not None:
                     self._broadcast_dialogue(dialogue, protagonist)
-            plan.advance(action.action_id)
-            if plan.status == "completed":
+            turn.plan.advance(turn.action.action_id)
+            if turn.plan.status == "completed":
+                category = self._planner.category(turn.plan.goal_id, turn.character_id)
                 self._plan_memory.record(
                     PlanOutcome(
-                        goal_id=plan.goal_id,
-                        steps=[step.action_id for step in plan.steps],
-                        category=self._planner.category(plan.goal_id, character_id),
-                        success=plan.success,
-                        reason=next((step.reason for step in plan.steps if step.reason), ""),
+                        goal_id=turn.plan.goal_id,
+                        steps=[step.action_id for step in turn.plan.steps],
+                        category=category,
+                        success=turn.plan.success,
+                        reason=next((step.reason for step in turn.plan.steps if step.reason), ""),
                         tick=self._board.sim_tick(),
                         chapter=int(self._board.get("current_chapter", 1) or 1),
                     )
                 )
-                self._board.delete(f"plans.{character_id}")
+                self._intents.learner.record(
+                    turn.character_id,
+                    [self._bundle.action(step.action_id).category for step in turn.plan.steps],
+                    category,
+                    turn.plan.success,
+                    self._board.sim_tick(),
+                )
+                self._board.delete(f"plans.{turn.character_id}")
             else:
-                self._board.set(f"plans.{character_id}", plan.to_dict())
-            self._broadcast(character_id, action, protagonist)
+                self._store_plan(turn.character_id, turn.plan)
+            self._broadcast(turn.character_id, turn.action, protagonist)
         finally:
             self._board.set("scene", previous)
+
+    def _store_plan(self, character_id: str, plan: Plan) -> None:
+        if plan.status == "completed":
+            self._board.delete(f"plans.{character_id}")
+        else:
+            self._board.set(f"plans.{character_id}", plan.to_dict())
 
     def _gossip(self) -> None:
         protagonist = self._bundle.meta.protagonist

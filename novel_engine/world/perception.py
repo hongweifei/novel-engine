@@ -71,7 +71,7 @@ class PerceptionSystem:
         thresholds = self._thresholds()
         if (
             distance <= ranges["sight"]
-            and self._map.signal(event_location, observer_location, "sight") >= thresholds["sight"]
+            and self._map.sight_signal(event_location, observer_location, self._sight_hops()) >= thresholds["sight"]
         ):
             return True
         loudness = float(event.get("loudness", 1.0) or 1.0)
@@ -93,6 +93,9 @@ class PerceptionSystem:
     def _thresholds(self) -> dict[str, float]:
         configured = dict(self._config.get("medium_thresholds", {}) or {})
         return {**DEFAULTS["medium_thresholds"], **configured}
+
+    def _sight_hops(self) -> int:
+        return int(getattr(self._bundle.world, "sight_hops", 1) or 1)
 
     def scent_types(self, character_id: str) -> set[str]:
         trait = self._bundle.character(character_id).perception or {}

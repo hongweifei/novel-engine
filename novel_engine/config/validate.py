@@ -100,6 +100,26 @@ def validate_bundle(bundle: ConfigBundle) -> GenreReport:
     intent_ids = {rule.id for rule in bundle.world.intent_rules}
     if len(intent_ids) != len(bundle.world.intent_rules):
         report.issues.append(GenreIssue("error", "duplicate_intent_rule", "意图规则编号重复"))
+    for category_id in bundle.world.intent_learning.labels:
+        if category_id not in category_ids:
+            report.issues.append(
+                GenreIssue(
+                    "warning",
+                    "unknown_intent_label_category",
+                    f"意图学习标签的目标类别 {category_id} 未声明",
+                )
+            )
+    economy = bundle.world.economy
+    if economy.enabled:
+        if not economy.currency:
+            report.issues.append(GenreIssue("error", "missing_currency", "经济系统缺少货币资源"))
+        elif economy.currency not in resource_ids:
+            report.issues.append(GenreIssue("error", "unknown_currency", f"经济货币 {economy.currency} 不是已声明资源"))
+        for resource_id in economy.prices:
+            if resource_id not in resource_ids:
+                report.issues.append(
+                    GenreIssue("error", "unknown_priced_resource", f"经济价格里的资源 {resource_id} 未声明")
+                )
     for character in bundle.characters.values():
         for scent in (character.perception or {}).get("scent_types", []) or []:
             if scent not in allowed_scents:

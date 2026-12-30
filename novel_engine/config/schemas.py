@@ -85,6 +85,7 @@ class PowerSystemConfig(FlexibleModel):
 class WorldMapLocation(FlexibleModel):
     type: str = "town"
     connections: dict[str, int] = Field(default_factory=dict)
+    views: list[str] = Field(default_factory=list)
     scent: bool = True
     sealed: bool = False
     media: dict[str, float] = Field(default_factory=dict)
@@ -164,6 +165,36 @@ class IntentRuleConfig(FlexibleModel):
     relation_delta: float = 0.0
 
 
+class IntentLabelConfig(FlexibleModel):
+    label: str
+    hostile: bool = False
+    urgency: float = 0.0
+    relation_delta: float = 0.0
+
+
+class IntentLearningConfig(FlexibleModel):
+    enabled: bool = False
+    window: int = Field(default=40, ge=1, le=1000)
+    decay: float = Field(default=0.9, gt=0.0, le=1.0)
+    min_evidence: int = Field(default=2, ge=1, le=100)
+    labels: dict[str, IntentLabelConfig] = Field(default_factory=dict)
+
+
+class EconomyConfig(FlexibleModel):
+    enabled: bool = False
+    currency: str = ""
+    prices: dict[str, float] = Field(default_factory=dict)
+    drift: float = Field(default=0.0, ge=0.0, le=1.0)
+    spread: float = Field(default=0.1, ge=0.0, le=1.0)
+    min_price: float = Field(default=0.1, gt=0.0)
+    max_price: float = Field(default=1000.0, gt=0.0)
+
+
+class ConflictConfig(FlexibleModel):
+    hostile_target: Literal["highest_priority", "all"] = "highest_priority"
+    movement_capacity: int = Field(default=0, ge=0, le=1000)
+
+
 class WorldConfig(FlexibleModel):
     name: str
     tagline: str = ""
@@ -182,6 +213,10 @@ class WorldConfig(FlexibleModel):
     factions: list[FactionConfig] = Field(default_factory=list)
     resources: list[ResourceConfig] = Field(default_factory=list)
     intent_rules: list[IntentRuleConfig] = Field(default_factory=list)
+    intent_learning: IntentLearningConfig = Field(default_factory=IntentLearningConfig)
+    economy: EconomyConfig = Field(default_factory=EconomyConfig)
+    conflict: ConflictConfig = Field(default_factory=ConflictConfig)
+    sight_hops: int = Field(default=1, ge=1, le=8)
     default_location_lexicon: str = "default"
     simulation_frequency: SimulationFrequencyConfig = Field(default_factory=SimulationFrequencyConfig)
 

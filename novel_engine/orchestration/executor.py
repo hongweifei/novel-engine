@@ -244,6 +244,20 @@ class ActionExecutor:
                 current = int(resources.get(key, 0) or 0)
                 resources[key] = max(0, current + int(effect.amount or 0))
                 self._board.set(f"characters.{target}.persistent.resources", resources)
+            elif effect_type == "buy":
+                quantity = float(effect.amount or 0.0)
+                if quantity > 0 and str(effect.key or ""):
+                    cost = self._world.economy.buy(str(action.character_id), str(effect.key), quantity)
+                    action.metadata.setdefault("trade", []).append(
+                        {"side": "buy", "resource": str(effect.key), "quantity": quantity, "cost": cost}
+                    )
+            elif effect_type == "sell":
+                quantity = float(effect.amount or 0.0)
+                if quantity > 0 and str(effect.key or ""):
+                    revenue = self._world.economy.sell(str(action.character_id), str(effect.key), quantity)
+                    action.metadata.setdefault("trade", []).append(
+                        {"side": "sell", "resource": str(effect.key), "quantity": quantity, "revenue": revenue}
+                    )
             elif effect_type == "change_status":
                 status = dict(self._board.get(f"characters.{target}.persistent.status", {}) or {})
                 key = str(effect.key or "status")

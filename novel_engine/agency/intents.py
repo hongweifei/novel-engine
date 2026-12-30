@@ -1,10 +1,11 @@
-"""意图推断：从可观察的动作推断角色意图，并按证据累积置信度。"""
+"""意图推断：规则匹配与学习式预测共同给出角色意图。"""
 
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
 from typing import Any
 
+from novel_engine.agency.intent_learning import IntentLearner
 from novel_engine.config.schemas import IntentRuleConfig
 
 
@@ -18,6 +19,7 @@ class Intent:
     hostile: bool
     fresh: bool
     tick: int
+    source: str = "rule"
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -28,9 +30,14 @@ class IntentModel:
         self._bundle = bundle
         self._board = blackboard
         self._rules: list[IntentRuleConfig] = list(bundle.world.intent_rules)
+        self._learner = IntentLearner(bundle, blackboard)
+
+    @property
+    def learner(self) -> IntentLearner:
+        return self._learner
 
     def infer(self, observer: str, actor: str, event: dict[str, Any]) -> list[Intent]:
-        if not self._rules or observer == actor:
+        if observer == actor:
             return []
         data = event.get("data", {}) or {}
         category = str(data.get("category", ""))
@@ -47,37 +54,62 @@ class IntentModel:
                 continue
             if not rule.categories and not rule.tags and not rule.target_self:
                 continue
-            result.append(self._record(observer, actor, rule))
+            result.append(self._store(observer, actor, rule.intent, rule.confidence, rule.hostile, growth=0.05))
+        if self._learner.enabled and category:
+            learned = self._learner.predict(actor, category)
+            if learned is not None:
+                result.append(
+                    self._store(
+                        observer,
+                        actor,
+                        learned.label,
+                        learned.confidence,
+                        learned.hostile,
+                        growth=0.0,
+                        source="learned",
+                    )
+                )
         return result
 
     def _tags(self, action_id: str) -> list[str]:
         profile = self._bundle.actions.get(action_id) if action_id else None
         return list(profile.tags) if profile else []
 
-    def _record(self, observer: str, actor: str, rule: IntentRuleConfig) -> Intent:
+    def _store(
+        self,
+        observer: str,
+        actor: str,
+        label: str,
+        base_confidence: float,
+        hostile: bool,
+        growth: float = 0.05,
+        source: str = "rule",
+    ) -> Intent:
         tick = self._board.sim_tick()
         stored = self._board.get(f"intents.{observer}.{actor}", []) or []
-        existing = next((item for item in stored if item.get("label") == rule.intent), None)
+        existing = next((item for item in stored if item.get("label") == label), None)
         evidence = int(existing.get("evidence", 0) or 0) + 1 if isinstance(existing, dict) else 1
-        confidence = min(1.0, rule.confidence + 0.05 * (evidence - 1))
+        confidence = min(1.0, float(base_confidence) + growth * (evidence - 1))
         entry = {
-            "label": rule.intent,
+            "label": label,
             "confidence": confidence,
             "evidence": evidence,
-            "hostile": rule.hostile,
+            "hostile": hostile,
+            "source": source,
             "tick": tick,
         }
-        stored = [item for item in stored if item.get("label") != rule.intent] + [entry]
+        stored = [item for item in stored if item.get("label") != label] + [entry]
         self._board.set(f"intents.{observer}.{actor}", stored)
         return Intent(
             observer=observer,
             actor=actor,
-            label=rule.intent,
+            label=label,
             confidence=confidence,
             evidence=evidence,
-            hostile=rule.hostile,
+            hostile=hostile,
             fresh=evidence == 1,
             tick=tick,
+            source=source,
         )
 
     def top(self, observer: str, actor: str) -> Intent | None:
@@ -94,6 +126,7 @@ class IntentModel:
             hostile=bool(entry.get("hostile", False)),
             fresh=False,
             tick=int(entry.get("tick", 0) or 0),
+            source=str(entry.get("source", "rule")),
         )
 
     def snapshot(self, observer: str) -> list[Intent]:
@@ -111,6 +144,7 @@ class IntentModel:
                         hostile=bool(entry.get("hostile", False)),
                         fresh=False,
                         tick=int(entry.get("tick", 0) or 0),
+                        source=str(entry.get("source", "rule")),
                     )
                 )
         return result

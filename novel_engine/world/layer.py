@@ -9,6 +9,7 @@ from novel_engine.core.blackboard import Blackboard
 from novel_engine.core.conditions import ConditionContext
 from novel_engine.core.models import WorldEvent
 from novel_engine.core.rng import Rng
+from novel_engine.world.economy import EconomySystem
 from novel_engine.world.events import EventBus
 from novel_engine.world.factions import FactionSystem
 from novel_engine.world.map import WorldMap
@@ -30,11 +31,13 @@ class WorldLayer:
         self.rumors = RumorSystem(bundle, blackboard, self.map, self._rng)
         self.factions = FactionSystem(bundle, blackboard)
         self.resources = ResourceSystem(bundle, blackboard)
+        self.economy = EconomySystem(bundle, blackboard, seed=bundle.meta.seed)
 
     def tick(self, ticks: int, blackboard: Blackboard | None = None) -> list[WorldEvent]:
         board = blackboard or self._blackboard
         self.time.advance(ticks)
         self.map.tick(ticks)
+        self.economy.tick(ticks)
         delivered = self.events.tick(ticks)
         self.rumors.spread(self.time.tick)
         self._run_schedules(board)
