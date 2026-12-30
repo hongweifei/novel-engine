@@ -425,8 +425,14 @@ class EffectConfig(FlexibleModel):
     threshold: float | None = None
     rounds: int | None = None
     concession: float | None = None
+    concession_curve: list[float] | None = None
     leverage: float | None = None
     gain: float | None = None
+    patience: float | None = None
+    patience_decay: float | None = None
+    pressure_gain: float | None = None
+    walkaway_pressure: float | None = None
+    concede_relief: float | None = None
     success_flag: str = ""
     failure_flag: str = ""
     confidence: float | None = None

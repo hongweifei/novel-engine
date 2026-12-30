@@ -9,6 +9,7 @@ from novel_engine.core.action_categories import is_visible
 from novel_engine.core.models import ActionResult, ArbitrationResult, WorldEvent
 from novel_engine.errors import DecisionPending
 from novel_engine.orchestration.context import EngineContext
+from novel_engine.orchestration.negotiation import FAILURE, SUCCESS, WALKAWAY, NegotiationTracker
 from novel_engine.world.scene_state import build_scene_state
 
 
@@ -398,48 +399,8 @@ class ActionExecutor:
                     )
             elif effect_type == "negotiate_rounds":
                 if target:
-                    rounds = max(1, int(effect.rounds or 3))
-                    threshold = float(effect.threshold if effect.threshold is not None else 50.0)
-                    concession = float(effect.concession if effect.concession is not None else 0.15)
-                    relation = (
-                        self._context.relations.strength(protagonist, target)
-                        if self._context.relations is not None
-                        else 0.0
-                    )
-                    leverage = relation * 0.5
-                    if effect.key:
-                        held = float(
-                            self._board.get(f"characters.{protagonist}.persistent.resources.{effect.key}", 0.0) or 0.0
-                        )
-                        leverage += held * float(effect.leverage if effect.leverage is not None else 1.0)
-                    resistance = threshold
-                    offers: list[dict] = []
-                    success = False
-                    for round_index in range(rounds):
-                        resistance *= 1 - concession
-                        score = (
-                            leverage
-                            + round_index * float(effect.gain if effect.gain is not None else 5.0)
-                            + self._context.rng.uniform(-5.0, 5.0)
-                        )
-                        offers.append({"round": round_index + 1, "score": score, "resistance": resistance})
-                        if score >= resistance:
-                            success = True
-                            break
-                    delta = float(effect.delta if effect.delta is not None else 0.0)
-                    if self._context.relations is not None and delta:
-                        self._context.relations.adjust(
-                            protagonist,
-                            target,
-                            delta if success else -abs(delta) * 0.5,
-                            self._board.sim_tick(),
-                            "negotiate_rounds",
-                        )
-                    flag = effect.success_flag if success else effect.failure_flag
-                    if flag:
-                        self._board.set_flag(flag, True)
                     action.metadata.setdefault("negotiations", []).append(
-                        {"target": target, "rounds": offers, "success": success}
+                        self._negotiate(effect, action, protagonist, target)
                     )
             elif effect_type == "spawn_event":
                 self._world.broadcast(
@@ -496,6 +457,71 @@ class ActionExecutor:
                     owned.remove(item)
             self._board.set(f"characters.{action.character_id}.current.items", owned)
         self._update_scene_after_action(action)
+
+    def _negotiate(self, effect: Any, action: ActionResult, actor: str, target: str) -> dict:
+        tracker = NegotiationTracker(self._board)
+        patience = float(effect.patience if effect.patience is not None else 100.0)
+        state = tracker.begin(actor, target, patience)
+        rounds = max(1, int(effect.rounds or 3))
+        threshold = float(effect.threshold if effect.threshold is not None else 50.0)
+        curve = [max(0.0, min(1.0, float(step))) for step in (effect.concession_curve or [])]
+        fixed = float(effect.concession if effect.concession is not None else 0.15)
+        gain = float(effect.gain if effect.gain is not None else 5.0)
+        decay = float(effect.patience_decay if effect.patience_decay is not None else 10.0)
+        pressure_gain = float(effect.pressure_gain if effect.pressure_gain is not None else 8.0)
+        walkaway = float(effect.walkaway_pressure if effect.walkaway_pressure is not None else 100.0)
+        relief = float(effect.concede_relief if effect.concede_relief is not None else 10.0)
+        relation = self._context.relations.strength(actor, target) if self._context.relations else 0.0
+        leverage = relation * 0.5
+        if effect.key:
+            held = float(self._board.get(f"characters.{actor}.persistent.resources.{effect.key}", 0.0) or 0.0)
+            leverage += held * float(effect.leverage if effect.leverage is not None else 1.0)
+        offers: list[dict] = []
+        success = False
+        for index in range(rounds):
+            state.round = index + 1
+            state.patience -= decay
+            state.pressure = min(100.0, state.pressure + pressure_gain)
+            step = curve[index] if index < len(curve) else fixed
+            state.concession = min(1.0, state.concession + step)
+            resistance = threshold * (1.0 - state.concession)
+            score = leverage + index * gain + self._context.rng.uniform(-5.0, 5.0)
+            if state.patience <= 0 or state.pressure >= walkaway:
+                decision = "exit"
+                state.status = WALKAWAY
+            elif score >= resistance:
+                decision = "accept"
+                success = True
+                state.status = SUCCESS
+            elif index + 1 < rounds:
+                decision = "concede"
+                state.pressure = max(0.0, state.pressure - relief)
+            else:
+                decision = "failure"
+                state.status = FAILURE
+            offers.append({"round": index + 1, "score": score, "resistance": resistance, "decision": decision})
+            tracker.save(state)
+            if decision in {"accept", "exit", "failure"}:
+                break
+        delta = float(effect.delta if effect.delta is not None else 0.0)
+        if self._context.relations is not None and delta:
+            self._context.relations.adjust(
+                actor,
+                target,
+                delta if success else -abs(delta) * 0.5,
+                self._board.sim_tick(),
+                "negotiate_rounds",
+            )
+        flag = effect.success_flag if success else effect.failure_flag
+        if flag:
+            self._board.set_flag(flag, True)
+        return {
+            "target": target,
+            "success": success,
+            "rounds": offers,
+            "decisions": [item["decision"] for item in offers],
+            "state": state.to_dict(),
+        }
 
     def _update_scene_after_action(self, action: ActionResult) -> None:
         profile = self._bundle.action(action.action_id)

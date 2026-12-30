@@ -1819,6 +1819,52 @@ flowchart LR
 
 每轮报价写入 `negotiations[].rounds`，包含轮次、报价与抗拒度。高关系或高筹码在前几轮成交，低关系会耗尽轮数。
 
+**谈判情绪**：谈判者按轮次积累耐心、压力与让步。耐心耗尽或压力过高时退出，让步降低压力并提高成交可能。
+
+```json
+{
+  "type": "negotiate_rounds",
+  "target": "lao_zhou",
+  "rounds": 5,
+  "threshold": 50,
+  "patience": 60,
+  "patience_decay": 12,
+  "pressure_gain": 8,
+  "walkaway_pressure": 75,
+  "concede_relief": 12,
+  "concession_curve": [0.1, 0.2, 0.35]
+}
+```
+
+| 字段 | 说明 |
+|:--|:--|
+| `patience` | 初始耐心 |
+| `patience_decay` | 每轮耐心下降量 |
+| `pressure_gain` | 每轮压力上升量 |
+| `walkaway_pressure` | 压力上限，达到即退出 |
+| `concede_relief` | 让步时压力回落量 |
+| `concession_curve` | 每轮让步曲线，提供时覆盖固定 `concession` |
+
+| 决策 | 条件 |
+|:--|:--|
+| `accept` | 报价达到抗拒度 |
+| `concede` | 未成交但仍有轮次，压力回落 |
+| `exit` | 耐心耗尽或压力过高 |
+| `failure` | 轮次耗尽仍未成交 |
+
+```mermaid
+flowchart LR
+    R["每轮报价"] --> U["耐心下降 · 压力上升 · 让步累计"]
+    U --> A{"报价达到抗拒度"}
+    A -->|"是"| OK["成交"]
+    A -->|"否"| W{"耐心耗尽或压力过高"}
+    W -->|"是"| OUT["退出"]
+    W -->|"否"| C["让步 · 压力回落"]
+    C --> R
+```
+
+状态写入 `negotiations.{actor}.{target}`，保留当前轮、耐心、压力、让步与结论。情绪随谈判推进变化，不再只由一次性判定决定。
+
 ### 7.8 一致性
 
 一致性校验器只检查可形式化的矛盾：
