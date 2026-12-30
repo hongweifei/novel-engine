@@ -167,4 +167,4 @@ class ConversationRenderer:
         target = self._bundle.character(listener).name
         topic = "这事" if strength >= 0 else "旧账"
         pool = FRIENDLY if strength >= 40 else (HOSTILE if strength <= -40 else NEUTRAL)
-        return pool[self._board.sim_tick() % len(pool)].format(name=name, topic=topic, target=target)
+        return pool[int(self._board.sim_tick()) % len(pool)].format(name=name, topic=topic, target=target)

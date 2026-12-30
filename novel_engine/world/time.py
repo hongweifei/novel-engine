@@ -15,11 +15,11 @@ class WorldTime:
         self._config = bundle.world.time
 
     @property
-    def tick(self) -> int:
-        return int(self._blackboard.get("sim_tick", self._config.start_tick) or 0)
+    def tick(self) -> float:
+        return float(self._blackboard.get("sim_tick", float(self._config.start_tick)) or 0.0)
 
-    def advance(self, ticks: int) -> int:
-        value = self.tick + max(0, int(ticks))
+    def advance(self, ticks: float) -> float:
+        value = self.tick + max(0.0, float(ticks))
         self._blackboard.set("sim_tick", value)
         self._blackboard.set("in_game_time", self.to_game_time())
         return value
@@ -27,11 +27,12 @@ class WorldTime:
     def to_game_time(self) -> dict[str, Any]:
         return self.to_game_time_at(self.tick)
 
-    def to_game_time_at(self, tick: int) -> dict[str, Any]:
-        day = tick // 24 + 1
-        period_index = (tick % 24) // max(1, self._config.ticks_per_period)
+    def to_game_time_at(self, tick: float) -> dict[str, Any]:
+        whole = int(tick // 1)
+        day = whole // 24 + 1
+        period_index = (whole % 24) // max(1, self._config.ticks_per_period)
         period = self._config.periods[period_index % len(self._config.periods)]
-        hour = tick % 24
+        hour = whole % 24
         if 5 <= hour < 11:
             phase = "早"
         elif 11 <= hour < 17:

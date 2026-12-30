@@ -194,7 +194,7 @@ class WorldEvent:
     type: str
     source: str
     location: str
-    tick: int
+    tick: float
     content: str
     visibility: str = "public"
     scent: str = ""

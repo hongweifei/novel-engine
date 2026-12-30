@@ -18,8 +18,8 @@ class Belief:
     value: Any
     confidence: float = DEFAULT_CONFIDENCE
     source: str = ""
-    tick: int = 0
-    expires_tick: int | None = None
+    tick: float = 0.0
+    expires_tick: float | None = None
     contested: bool = False
 
     def to_dict(self) -> dict[str, Any]:
@@ -32,7 +32,7 @@ class Belief:
             value=data.get("value"),
             confidence=float(data.get("confidence", DEFAULT_CONFIDENCE) or 0.0),
             source=str(data.get("source", "")),
-            tick=int(data.get("tick", 0) or 0),
+            tick=float(data.get("tick", 0) or 0),
             expires_tick=data.get("expires_tick"),
             contested=bool(data.get("contested", False)),
         )
@@ -49,8 +49,8 @@ class BeliefSet:
         value: Any,
         confidence: float = DEFAULT_CONFIDENCE,
         source: str = "",
-        tick: int | None = None,
-        expires_tick: int | None = None,
+        tick: float | None = None,
+        expires_tick: float | None = None,
     ) -> Belief:
         tick = self._board.sim_tick() if tick is None else tick
         beliefs = self._index(character_id)
@@ -89,21 +89,21 @@ class BeliefSet:
         self._save(character_id, beliefs)
         return belief
 
-    def query(self, character_id: str, subject: str, tick: int | None = None) -> Belief | None:
+    def query(self, character_id: str, subject: str, tick: float | None = None) -> Belief | None:
         belief = self._index(character_id).get(subject)
         if belief is None or self._expired(belief, tick):
             return None
         return belief
 
-    def value(self, character_id: str, subject: str, default: Any = None, tick: int | None = None) -> Any:
+    def value(self, character_id: str, subject: str, default: Any = None, tick: float | None = None) -> Any:
         belief = self.query(character_id, subject, tick)
         return belief.value if belief is not None else default
 
-    def confidence(self, character_id: str, subject: str, tick: int | None = None) -> float:
+    def confidence(self, character_id: str, subject: str, tick: float | None = None) -> float:
         belief = self.query(character_id, subject, tick)
         return belief.confidence if belief is not None else 0.0
 
-    def all(self, character_id: str, tick: int | None = None) -> list[Belief]:
+    def all(self, character_id: str, tick: float | None = None) -> list[Belief]:
         return [belief for belief in self._index(character_id).values() if not self._expired(belief, tick)]
 
     def forget(self, character_id: str, subject: str) -> None:
@@ -111,7 +111,7 @@ class BeliefSet:
         beliefs.pop(subject, None)
         self._save(character_id, beliefs)
 
-    def drop_expired(self, character_id: str, tick: int | None = None) -> None:
+    def drop_expired(self, character_id: str, tick: float | None = None) -> None:
         tick = self._board.sim_tick() if tick is None else tick
         beliefs = {key: value for key, value in self._index(character_id).items() if not self._expired(value, tick)}
         self._save(character_id, beliefs)
@@ -128,5 +128,5 @@ class BeliefSet:
     def _save(self, character_id: str, beliefs: dict[str, Belief]) -> None:
         self._board.set(f"beliefs.{character_id}", [belief.to_dict() for belief in beliefs.values()])
 
-    def _expired(self, belief: Belief, tick: int | None) -> bool:
+    def _expired(self, belief: Belief, tick: float | None) -> bool:
         return belief.expires_tick is not None and tick is not None and tick >= belief.expires_tick

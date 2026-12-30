@@ -18,8 +18,8 @@ class PlannedTurn:
     plan: Any
     arbitration: Any
     scene: dict[str, Any]
-    start_tick: int = 0
-    end_tick: int = 0
+    start_tick: float = 0.0
+    end_tick: float = 0.0
     interrupted: bool = False
     reason: str = ""
     notes: list[str] = field(default_factory=list)

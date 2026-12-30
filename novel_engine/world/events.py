@@ -15,7 +15,7 @@ class EventBus:
         self._bundle = bundle
         self._blackboard = blackboard
         self._map = world_map
-        self._pending: list[tuple[int, str, WorldEvent]] = []
+        self._pending: list[tuple[float, str, WorldEvent]] = []
         self._capture: list[WorldEvent] | None = None
 
     @property
@@ -53,8 +53,8 @@ class EventBus:
             for character_id in members:
                 self._pending.append((event.tick + delay, character_id, event))
 
-    def tick(self, ticks: int) -> list[WorldEvent]:
-        current_tick = int(self._blackboard.get("sim_tick", 0) or 0)
+    def tick(self, ticks: float) -> list[WorldEvent]:
+        current_tick = float(self._blackboard.get("sim_tick", 0.0) or 0.0)
         due = [item for item in self._pending if item[0] <= current_tick]
         self._pending = [item for item in self._pending if item[0] > current_tick]
         delivered: list[WorldEvent] = []

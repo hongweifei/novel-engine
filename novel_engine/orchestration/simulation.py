@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+import math
 from typing import Any
 
 from novel_engine.agency.executor import PlanExecutor
@@ -79,8 +80,8 @@ class WorldSimulation:
     def set_active_character(self, character_id: str) -> None:
         self._active_character = character_id
 
-    def tick(self, ticks: int) -> list[WorldEvent]:
-        span = max(1, ticks)
+    def tick(self, ticks: float) -> list[WorldEvent]:
+        span = max(1.0, float(ticks))
         report = SimulationReport(ticks=span)
         self._replanned = 0
         self._isolated = 0
@@ -117,7 +118,7 @@ class WorldSimulation:
     def report(self) -> dict:
         return self._last_report.to_dict()
 
-    def _advance_world(self, ticks: int, report: SimulationReport) -> None:
+    def _advance_world(self, ticks: float, report: SimulationReport) -> None:
         if ticks <= 0:
             return
         events = self._world.tick(ticks)
@@ -130,13 +131,13 @@ class WorldSimulation:
         report.resource_alerts += len(alerts)
         report.phases.append(SimulationPhase.SETTLE.value)
 
-    def _timeline(self, planned: list[PlannedTurn], start: int, span: int) -> list[tuple[int, list[PlannedTurn]]]:
-        window = max(1, int(self._tuning.window))
-        groups: dict[int, list[PlannedTurn]] = {}
+    def _timeline(self, planned: list[PlannedTurn], start: float, span: float) -> list[tuple[float, list[PlannedTurn]]]:
+        window = max(1.0, float(self._tuning.window))
+        groups: dict[float, list[PlannedTurn]] = {}
         for turn in planned:
-            duration = max(1, int(getattr(turn.action, "actual_duration", 1) or 1))
+            duration = max(0.001, float(getattr(turn.action, "actual_duration", 1) or 1))
             offset = min(span, duration)
-            bucket = start + ((offset + window - 1) // window) * window
+            bucket = start + math.ceil(offset / window) * window
             groups.setdefault(min(start + span, bucket), []).append(turn)
         return [(completion, groups[completion]) for completion in sorted(groups)]
 
@@ -218,7 +219,7 @@ class WorldSimulation:
                     )
                 )
 
-    def _plan_turns(self, ticks: int) -> tuple[int, list[PlannedTurn]]:
+    def _plan_turns(self, ticks: float) -> tuple[int, list[PlannedTurn]]:
         if not self._tuning.enabled:
             return 0, []
         protagonist = self._bundle.meta.protagonist
@@ -313,7 +314,7 @@ class WorldSimulation:
             items = self._board.items(character_id)
             missing = [item for item in profile.required_items if item not in items]
             start_tick = self._board.sim_tick()
-            duration = max(1, int(getattr(action, "actual_duration", 1) or 1))
+            duration = max(0.001, float(getattr(action, "actual_duration", 1) or 1))
             turn = PlannedTurn(
                 character_id=character_id,
                 priority=self._priority(character_id),
@@ -421,7 +422,7 @@ class WorldSimulation:
             return False
         turn.plan = plan
         turn.action = action
-        turn.end_tick = turn.start_tick + max(1, int(getattr(action, "actual_duration", 1) or 1))
+        turn.end_tick = turn.start_tick + max(0.001, float(getattr(action, "actual_duration", 1) or 1))
         turn.interrupted = False
         turn.reason = ""
         turn.notes.append("重规划后重试")

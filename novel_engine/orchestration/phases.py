@@ -17,7 +17,7 @@ class SimulationPhase(str, Enum):
 
 @dataclass
 class SimulationReport:
-    ticks: int = 0
+    ticks: float = 0.0
     due_agents: int = 0
     planned: int = 0
     interrupted: int = 0

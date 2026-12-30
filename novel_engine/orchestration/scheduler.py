@@ -23,14 +23,14 @@ class TickScheduler:
         ready: list[AgentTicket] = []
         for ticket in tickets:
             key = f"npc_ticks.{ticket.character_id}"
-            value = int(self._board.get(key, 0) or 0) + max(1, ticks)
-            frequency = max(1, ticket.frequency)
+            value = float(self._board.get(key, 0.0) or 0.0) + max(1.0, float(ticks))
+            frequency = max(1.0, float(ticket.frequency))
             if value >= frequency:
-                self._board.set(key, 0)
+                self._board.set(key, 0.0)
                 ready.append(ticket)
             else:
                 self._board.set(key, value)
-        rng = Rng(self._seed ^ (tick * 2654435761))
+        rng = Rng(self._seed ^ (round(float(tick) * 1000) * 2654435761))
         rng.shuffle(ready)
         ready.sort(key=lambda item: -item.priority)
         return [item.character_id for item in ready]

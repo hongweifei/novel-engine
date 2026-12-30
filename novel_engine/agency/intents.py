@@ -19,7 +19,7 @@ class Intent:
     evidence: int
     hostile: bool
     fresh: bool
-    tick: int
+    tick: float
     source: str = "rule"
 
     def to_dict(self) -> dict[str, Any]:
@@ -81,7 +81,7 @@ class IntentModel:
         if not isinstance(stored, dict):
             return 0.0
         value = float(stored.get("value", 0.0) or 0.0)
-        age = max(0, self._board.sim_tick() - int(stored.get("tick", 0) or 0))
+        age = max(0.0, self._board.sim_tick() - float(stored.get("tick", 0) or 0))
         return min(1.0, value * (self._deception.decay**age))
 
     def _note_dissonance(self, observer: str, actor: str, category: str) -> None:
@@ -156,7 +156,7 @@ class IntentModel:
             evidence=int(entry.get("evidence", 0) or 0),
             hostile=bool(entry.get("hostile", False)),
             fresh=False,
-            tick=int(entry.get("tick", 0) or 0),
+            tick=float(entry.get("tick", 0) or 0),
             source=str(entry.get("source", "rule")),
         )
 
@@ -174,7 +174,7 @@ class IntentModel:
                         evidence=int(entry.get("evidence", 0) or 0),
                         hostile=bool(entry.get("hostile", False)),
                         fresh=False,
-                        tick=int(entry.get("tick", 0) or 0),
+                        tick=float(entry.get("tick", 0) or 0),
                         source=str(entry.get("source", "rule")),
                     )
                 )

@@ -72,7 +72,7 @@ class IntentLearner:
             goal_category = str(entry.get("goal_category", ""))
             if not goal_category:
                 continue
-            age = max(0, now - int(entry.get("tick", 0) or 0))
+            age = max(0.0, now - float(entry.get("tick", 0) or 0))
             weight = (1.0 if entry.get("success") else 0.4) * (decay**age)
             scores[goal_category] = scores.get(goal_category, 0.0) + weight
             support[goal_category] = support.get(goal_category, 0) + 1

@@ -248,7 +248,7 @@ class WorldMap:
         current = str(self._blackboard.get(f"characters.{character_id}.current.location", "") or "")
         cost = round(self.distance(current, target) * self._movement_multiplier())
         self._blackboard.set(f"characters.{character_id}.current.moving_to", target)
-        self._blackboard.set(f"characters.{character_id}.current.remaining_ticks", cost)
+        self._blackboard.set(f"characters.{character_id}.current.remaining_ticks", float(cost))
         return cost
 
     def _movement_multiplier(self) -> float:
@@ -261,12 +261,12 @@ class WorldMap:
                 return state.movement
         return 1.0
 
-    def tick(self, ticks: int) -> None:
+    def tick(self, ticks: float) -> None:
         for character_id in self._blackboard.character_ids():
-            remaining = int(self._blackboard.get(f"characters.{character_id}.current.remaining_ticks", 0) or 0)
+            remaining = float(self._blackboard.get(f"characters.{character_id}.current.remaining_ticks", 0.0) or 0.0)
             if remaining <= 0:
                 continue
-            remaining = max(0, remaining - ticks)
+            remaining = max(0.0, remaining - float(ticks))
             self._blackboard.set(f"characters.{character_id}.current.remaining_ticks", remaining)
             if remaining == 0:
                 target = self._blackboard.get(f"characters.{character_id}.current.moving_to")

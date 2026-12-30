@@ -138,7 +138,7 @@ class EconomySystem:
         self._pressure(resource_id, -quantity)
         return revenue
 
-    def produce_tick(self, ticks: int) -> list[dict[str, Any]]:
+    def produce_tick(self, ticks: float) -> list[dict[str, Any]]:
         if not self.enabled:
             return []
         results: list[dict[str, Any]] = []
@@ -167,7 +167,7 @@ class EconomySystem:
             results.append({"recipe": recipe.id, "location": recipe.location, "cycles": possible})
         return results
 
-    def restock_merchants(self, ticks: int) -> None:
+    def restock_merchants(self, ticks: float) -> None:
         if not self.enabled:
             return
         for merchant in self._config.merchants:
@@ -182,7 +182,7 @@ class EconomySystem:
                     min(merchant.capacity, current + rate * max(1, ticks)),
                 )
 
-    def tick(self, ticks: int) -> None:
+    def tick(self, ticks: float) -> None:
         if not self.enabled:
             return
         self.produce_tick(ticks)
@@ -191,7 +191,7 @@ class EconomySystem:
         if not resources:
             return
         tick = self._board.sim_tick()
-        rng = Rng(self._seed ^ (tick * 2246822519))
+        rng = Rng(self._seed ^ (round(float(tick) * 1000) * 2246822519))
         elasticity = float(self._config.elasticity or 0.0)
         drift = float(self._config.drift or 0.0)
         for resource_id in resources:

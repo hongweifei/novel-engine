@@ -159,8 +159,8 @@ class Blackboard:
     def is_dead(self, character_id: str) -> bool:
         return bool(self.current(character_id).get("dead", False))
 
-    def sim_tick(self) -> int:
-        return int(self.get("sim_tick", 0) or 0)
+    def sim_tick(self) -> float:
+        return float(self.get("sim_tick", 0.0) or 0.0)
 
     def current_chapter(self) -> int:
         return int(self.get("current_chapter", 0) or 0)
