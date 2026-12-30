@@ -323,11 +323,33 @@ class ActionExecutor:
                     },
                 )
             elif effect_type == "change_relationship":
-                relationships = dict(self._board.get(f"characters.{protagonist}.persistent.relationships", {}) or {})
-                current = relationships.get(target, {"value": 0, "label": ""})
-                current["value"] = max(-100, min(100, int(current.get("value", 0)) + int(effect.delta or 0)))
-                relationships[target] = current
-                self._board.set(f"characters.{protagonist}.persistent.relationships", relationships)
+                relations = self._context.relations
+                if relations is not None:
+                    if effect.axis:
+                        relations.adjust_axis(
+                            protagonist,
+                            target,
+                            effect.axis,
+                            float(effect.delta or 0),
+                            self._board.sim_tick(),
+                            effect.type,
+                        )
+                    else:
+                        relations.adjust(
+                            protagonist,
+                            target,
+                            float(effect.delta or 0),
+                            self._board.sim_tick(),
+                            effect.type,
+                        )
+                if not effect.axis:
+                    relationships = dict(
+                        self._board.get(f"characters.{protagonist}.persistent.relationships", {}) or {}
+                    )
+                    current = relationships.get(target, {"value": 0, "label": ""})
+                    current["value"] = max(-100, min(100, int(current.get("value", 0)) + int(effect.delta or 0)))
+                    relationships[target] = current
+                    self._board.set(f"characters.{protagonist}.persistent.relationships", relationships)
             elif effect_type == "plant_belief":
                 beliefs = self._context.beliefs
                 subject = str(effect.key or "")

@@ -152,6 +152,42 @@ def validate_bundle(bundle: ConfigBundle) -> GenreReport:
                             f"生产 {recipe.id} 的资源 {resource_id} 未声明",
                         )
                     )
+        for merchant in economy.merchants:
+            if merchant.character not in bundle.characters:
+                report.issues.append(
+                    GenreIssue(
+                        "error",
+                        "unknown_merchant",
+                        f"商人 {merchant.character} 不在角色列表里",
+                    )
+                )
+            for resource_id in merchant.resources:
+                if resource_id not in resource_ids and resource_id not in economy.prices:
+                    report.issues.append(
+                        GenreIssue(
+                            "warning",
+                            "unknown_merchant_resource",
+                            f"商人 {merchant.character} 补货的资源 {resource_id} 未声明",
+                        )
+                    )
+    axis_ids = {axis.id for axis in bundle.world.relation_axes}
+    for action in bundle.actions.values():
+        for effect in action.completion_effects:
+            if effect.axis and effect.axis not in axis_ids:
+                report.issues.append(
+                    GenreIssue(
+                        "warning",
+                        "unknown_relation_axis",
+                        f"动作的关系轴线 {effect.axis} 未在 world.relation_axes 声明",
+                    )
+                )
+    weather = bundle.world.weather
+    if weather.enabled:
+        state_ids = {state.id for state in weather.states}
+        if weather.start not in state_ids:
+            report.issues.append(GenreIssue("error", "unknown_weather_start", f"天气初始状态 {weather.start} 未定义"))
+        if len(state_ids) != len(weather.states):
+            report.issues.append(GenreIssue("error", "duplicate_weather_state", "天气状态编号重复"))
     for character in bundle.characters.values():
         for scent in (character.perception or {}).get("scent_types", []) or []:
             if scent not in allowed_scents:

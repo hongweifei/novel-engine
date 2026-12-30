@@ -11,6 +11,7 @@ from novel_engine.world.resources import ResourceSystem
 from novel_engine.world.rumors import RumorSystem
 from novel_engine.world.schedules import ScheduleSystem
 from novel_engine.world.time import WorldTime
+from novel_engine.world.weather import WeatherSystem
 
 __all__ = [
     "EconomySystem",
@@ -21,6 +22,7 @@ __all__ = [
     "ResourceSystem",
     "RumorSystem",
     "ScheduleSystem",
+    "WeatherSystem",
     "WorldLayer",
     "WorldMap",
     "WorldTime",

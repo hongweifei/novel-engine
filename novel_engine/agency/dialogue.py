@@ -38,10 +38,31 @@ class DialogueProfiles:
             value += self._factions.stance_between(source, target)
         return max(-100.0, min(100.0, value))
 
+    def _axis_voice(self, character_id: str, participant: str) -> RelationVoice | None:
+        dominant = self._relations.dominant_axis(character_id, participant) if self._relations else ""
+        if not dominant:
+            return None
+        for config in self._bundle.world.relation_axes:
+            if config.id != dominant or not config.tone:
+                continue
+            character = self._bundle.character(participant)
+            return RelationVoice(
+                target=character.name,
+                address=character.address or character.name,
+                tone=config.tone,
+                topics=list(config.topics),
+                avoid=list(config.avoid),
+            )
+        return None
+
     def profiles(self, character_id: str, participants: list[str]) -> list[RelationVoice]:
         result: list[RelationVoice] = []
         for participant in participants:
             if participant == character_id or participant not in self._bundle.characters:
+                continue
+            axis_voice = self._axis_voice(character_id, participant)
+            if axis_voice is not None:
+                result.append(axis_voice)
                 continue
             strength = self.strength(character_id, participant)
             character = self._bundle.character(participant)

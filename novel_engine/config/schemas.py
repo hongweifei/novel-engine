@@ -198,12 +198,51 @@ class ProductionConfig(FlexibleModel):
     ticks: int = Field(default=1, ge=1, le=1000)
 
 
+class MerchantConfig(FlexibleModel):
+    character: str
+    resources: dict[str, float] = Field(default_factory=dict)
+    capacity: float = Field(default=100.0, ge=0.0)
+
+
 class EconomyConfig(FlexibleModel):
     enabled: bool = False
     currency: str = ""
     prices: dict[str, float] = Field(default_factory=dict)
     equilibrium: dict[str, float] = Field(default_factory=dict)
     production: list[ProductionConfig] = Field(default_factory=list)
+    merchants: list[MerchantConfig] = Field(default_factory=list)
+    elasticity: float = Field(default=0.05, ge=0.0, le=1.0)
+    drift: float = Field(default=0.0, ge=0.0, le=1.0)
+    spread: float = Field(default=0.1, ge=0.0, le=1.0)
+    min_price: float = Field(default=0.1, gt=0.0)
+    max_price: float = Field(default=1000.0, gt=0.0)
+    stock_locations: list[str] = Field(default_factory=list)
+
+
+class RelationAxisConfig(FlexibleModel):
+    id: str
+    label: str = ""
+    high: float = Field(default=40.0, ge=0.0, le=100.0)
+    low: float = Field(default=-40.0, ge=-100.0, le=0.0)
+    tone: str = ""
+    topics: list[str] = Field(default_factory=list)
+    avoid: list[str] = Field(default_factory=list)
+
+
+class WeatherStateConfig(FlexibleModel):
+    id: str
+    label: str = ""
+    sight: float = Field(default=1.0, ge=0.0, le=2.0)
+    sound: float = Field(default=1.0, ge=0.0, le=2.0)
+    scent: float = Field(default=1.0, ge=0.0, le=2.0)
+    movement: float = Field(default=1.0, ge=0.1, le=5.0)
+
+
+class WeatherConfig(FlexibleModel):
+    enabled: bool = False
+    start: str = "clear"
+    transition: float = Field(default=0.2, ge=0.0, le=1.0)
+    states: list[WeatherStateConfig] = Field(default_factory=list)
     elasticity: float = Field(default=0.05, ge=0.0, le=1.0)
     drift: float = Field(default=0.0, ge=0.0, le=1.0)
     spread: float = Field(default=0.1, ge=0.0, le=1.0)
@@ -248,6 +287,8 @@ class WorldConfig(FlexibleModel):
     economy: EconomyConfig = Field(default_factory=EconomyConfig)
     conflict: ConflictConfig = Field(default_factory=ConflictConfig)
     brief: BriefConfig = Field(default_factory=BriefConfig)
+    relation_axes: list[RelationAxisConfig] = Field(default_factory=list)
+    weather: WeatherConfig = Field(default_factory=WeatherConfig)
     sight_hops: int = Field(default=1, ge=1, le=8)
     alertness: float = Field(default=1.0, ge=0.0, le=2.0)
     facing_enabled: bool = False
@@ -358,6 +399,7 @@ class EffectConfig(FlexibleModel):
     delta: float | None = None
     key: str | None = None
     location: str = ""
+    axis: str = ""
     confidence: float | None = None
     value: Any = None
 

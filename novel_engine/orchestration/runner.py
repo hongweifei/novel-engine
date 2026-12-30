@@ -527,7 +527,7 @@ class ChapterRunner:
             self._cognition_lines(scene.protagonist),
             self._overheard(scene),
             str(self._board.get("emotion", "") or ""),
-            self._context.clock.marker(self._context.clock.now(), scene.location),
+            self._time_marker(scene),
         )
         scene_warnings: list[str] = []
         scene_repairs: list[str] = []
@@ -643,6 +643,13 @@ class ChapterRunner:
             and int(item.get("tick", 0) or 0) >= self._world_start_tick
             and item.get("text")
         ][-2:]
+
+    def _time_marker(self, scene: Scene) -> str:
+        marker = self._context.clock.marker(self._context.clock.now(), scene.location)
+        weather = self._world.weather
+        if not weather.enabled():
+            return marker
+        return f"{marker}，{weather.label()}"
 
     def _cognition_lines(self, protagonist: str) -> list[str]:
         config = self._bundle.world.brief

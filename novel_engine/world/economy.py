@@ -114,10 +114,22 @@ class EconomySystem:
             results.append({"recipe": recipe.id, "location": recipe.location, "cycles": possible})
         return results
 
+    def restock_merchants(self, ticks: int) -> None:
+        if not self.enabled:
+            return
+        for merchant in self._config.merchants:
+            location = str(self._board.get(f"characters.{merchant.character}.current.location", "") or "")
+            if not location:
+                continue
+            for resource_id, rate in merchant.resources.items():
+                current = self.stock(location, resource_id)
+                self.set_stock(location, resource_id, min(merchant.capacity, current + rate * max(1, ticks)))
+
     def tick(self, ticks: int) -> None:
         if not self.enabled:
             return
         self.produce_tick(ticks)
+        self.restock_merchants(ticks)
         resources = list(self._config.prices or {})
         if not resources:
             return

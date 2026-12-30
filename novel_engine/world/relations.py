@@ -27,6 +27,7 @@ class RelationEdge:
     debt: float = 0.0
     last_tick: int = 0
     history: list[dict[str, Any]] = field(default_factory=list)
+    axes: dict[str, float] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -41,6 +42,7 @@ class RelationEdge:
             debt=float(data.get("debt", 0.0) or 0.0),
             last_tick=int(data.get("last_tick", 0) or 0),
             history=list(data.get("history", [])),
+            axes={str(key): float(value) for key, value in (data.get("axes", {}) or {}).items()},
         )
 
 
@@ -119,6 +121,40 @@ class RelationGraph:
     def strength(self, source: str, target: str) -> float:
         edge = self._edges.get((source, target))
         return edge.strength if edge else 0.0
+
+    def axis(self, source: str, target: str, axis: str) -> float:
+        edge = self._edges.get((source, target))
+        return float(edge.axes.get(axis, 0.0)) if edge else 0.0
+
+    def axes_of(self, source: str, target: str) -> dict[str, float]:
+        edge = self._edges.get((source, target))
+        return dict(edge.axes) if edge else {}
+
+    def adjust_axis(
+        self,
+        source: str,
+        target: str,
+        axis: str,
+        delta: float,
+        tick: int,
+        reason: str = "",
+    ) -> float:
+        edge = self._edges.get((source, target)) or RelationEdge(source=source, target=target)
+        self._edges[(source, target)] = edge
+        value = max(-100.0, min(100.0, float(edge.axes.get(axis, 0.0)) + delta))
+        edge.axes[axis] = value
+        edge.last_tick = tick
+        if reason:
+            edge.history.append({"tick": tick, "reason": reason, "axis": axis, "value": value})
+            edge.history = edge.history[-20:]
+        self.persist()
+        return value
+
+    def dominant_axis(self, source: str, target: str) -> str:
+        edge = self._edges.get((source, target))
+        if edge is None or not edge.axes:
+            return ""
+        return max(edge.axes, key=lambda key: abs(edge.axes[key]))
 
     def neighbors(self, source: str) -> list[RelationEdge]:
         return [edge for edge in self._edges.values() if edge.source == source]

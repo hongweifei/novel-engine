@@ -17,6 +17,7 @@ from novel_engine.world.resources import ResourceSystem
 from novel_engine.world.rumors import RumorSystem
 from novel_engine.world.schedules import ScheduleSystem
 from novel_engine.world.time import WorldTime
+from novel_engine.world.weather import WeatherSystem
 
 
 class WorldLayer:
@@ -32,10 +33,12 @@ class WorldLayer:
         self.factions = FactionSystem(bundle, blackboard)
         self.resources = ResourceSystem(bundle, blackboard)
         self.economy = EconomySystem(bundle, blackboard, seed=bundle.meta.seed)
+        self.weather = WeatherSystem(bundle, blackboard, self._rng)
 
     def tick(self, ticks: int, blackboard: Blackboard | None = None) -> list[WorldEvent]:
         board = blackboard or self._blackboard
         self.time.advance(ticks)
+        self.weather.tick(ticks)
         self.map.tick(ticks)
         self.economy.tick(ticks)
         delivered = self.events.tick(ticks)

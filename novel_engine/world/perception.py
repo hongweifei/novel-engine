@@ -51,10 +51,21 @@ class PerceptionSystem:
         alertness = float(
             self._board.get(f"characters.{character_id}.current.alertness", self._bundle.world.alertness) or 0.0
         )
-        sight = int(sight * alertness)
-        hearing = int(hearing * alertness)
-        scent = int(scent * alertness)
+        weather = self._weather_media()
+        sight = int(sight * alertness * weather["sight"])
+        hearing = int(hearing * alertness * weather["sound"])
+        scent = int(scent * alertness * weather["scent"])
         return {"sight": sight, "hearing": hearing, "scent": scent}
+
+    def _weather_media(self) -> dict[str, float]:
+        config = self._bundle.world.weather
+        if not config.enabled:
+            return {"sight": 1.0, "sound": 1.0, "scent": 1.0}
+        state_id = str(self._board.get("weather.state", config.start) or config.start)
+        for state in config.states:
+            if state.id == state_id:
+                return {"sight": state.sight, "sound": state.sound, "scent": state.scent}
+        return {"sight": 1.0, "sound": 1.0, "scent": 1.0}
 
     def observe(self, character_id: str) -> list[dict[str, Any]]:
         events = self._board.get(f"characters.{character_id}.known.events", []) or []

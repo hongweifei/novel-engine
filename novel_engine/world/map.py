@@ -153,10 +153,20 @@ class WorldMap:
 
     def move(self, character_id: str, target: str) -> int:
         current = str(self._blackboard.get(f"characters.{character_id}.current.location", "") or "")
-        cost = self.distance(current, target)
+        cost = round(self.distance(current, target) * self._movement_multiplier())
         self._blackboard.set(f"characters.{character_id}.current.moving_to", target)
         self._blackboard.set(f"characters.{character_id}.current.remaining_ticks", cost)
         return cost
+
+    def _movement_multiplier(self) -> float:
+        config = self._bundle.world.weather
+        if not config.enabled:
+            return 1.0
+        state_id = str(self._blackboard.get("weather.state", config.start) or config.start)
+        for state in config.states:
+            if state.id == state_id:
+                return state.movement
+        return 1.0
 
     def tick(self, ticks: int) -> None:
         for character_id in self._blackboard.character_ids():
