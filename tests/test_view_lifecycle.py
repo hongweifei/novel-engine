@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from novel_engine.config.schemas import WorldMapLocation
+from novel_engine.core.blackboard import Blackboard
 from novel_engine.core.models import ActionResult, WorldEvent
 from novel_engine.orchestration.engine import Engine
 from novel_engine.orchestration.resolver import PlannedTurn
@@ -90,3 +91,25 @@ def test_isolation_invalidates_map_views(engine: Engine) -> None:
     engine._simulation._apply_npc = lambda turn, protagonist: writer(engine, turn) or True
     engine._simulation._apply_group([_turn("a"), _turn("b")], "lin_mo")
     assert "stale" not in engine._world.map._views
+
+
+def test_map_cache_invalidates_on_instance_overlay_change(engine: Engine) -> None:
+    engine._world.map._location("第三码头")
+    assert engine._world.map._views
+    engine.blackboard.set("instance.locations", {"第三码头": {"type": "town"}})
+    assert engine._world.map._views == {}
+
+
+def test_event_cache_invalidates_on_version_change(engine: Engine) -> None:
+    engine._world.events.pending
+    assert engine._world.events._pending_cache is not None
+    engine.blackboard.set("events.pending_version", 1)
+    assert engine._world.events._pending_cache is None
+
+
+def test_replace_notifies_path_watchers() -> None:
+    board = Blackboard({"flag": 1})
+    seen: list[object] = []
+    board.watch("flag", seen.append)
+    board.replace({"flag": 2})
+    assert seen == [2]

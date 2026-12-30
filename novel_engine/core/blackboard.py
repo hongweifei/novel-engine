@@ -100,6 +100,13 @@ class Blackboard:
             self._data = copy.deepcopy(data)
             self._version += 1
             callbacks = list(self._global_watchers)
+            watched = [
+                (callback, copy.deepcopy(self.get(path)))
+                for path, watchers in self._watchers.items()
+                for callback in watchers
+            ]
+        for callback, value in watched:
+            callback(value)
         for callback in callbacks:
             callback(copy.deepcopy(self._data))
 

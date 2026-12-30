@@ -19,10 +19,14 @@ class WorldMap:
         self._locations = bundle.world.world_map.locations
         self._views: dict[str, WorldMapLocation | None] = {}
         self._view_source: dict[str, Any] | None = None
+        blackboard.watch("instance.locations", self._invalidate_views)
 
     def reload(self) -> None:
         """按当前配置重建静态地点索引，并失效地点视图缓存。"""
         self._locations = self._bundle.world.world_map.locations
+        self._invalidate_views()
+
+    def _invalidate_views(self, value: Any = None) -> None:
         self._views = {}
         self._view_source = None
 

@@ -19,9 +19,13 @@ class EventBus:
         self._map = world_map
         self._capture: list[WorldEvent] | None = None
         self._pending_cache: tuple[int, list[tuple[float, str, WorldEvent]]] | None = None
+        blackboard.watch("events.pending_version", self._invalidate_pending)
 
     def reload(self) -> None:
         """队列保存在黑板，重建时失效解析缓存。"""
+        self._invalidate_pending()
+
+    def _invalidate_pending(self, value: Any = None) -> None:
         self._pending_cache = None
 
     @property
