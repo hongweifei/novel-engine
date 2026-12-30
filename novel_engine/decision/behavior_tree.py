@@ -398,12 +398,14 @@ class BehaviorTreeEngine:
         if not target or target not in self._bundle.characters:
             return 1.0
         strength = self._relations.strength(context.character_id, str(target))
-        if node.action_id in {"duel", "use_hidden_weapon", "confront_with_information", "bluff"}:
+        hostile = profile.category in {"combat", "fire_weapon", "verbal_confrontation"} or "hostile" in profile.tags
+        social = profile.category == "dialogue" or "social" in profile.tags
+        if hostile:
             if strength < -30:
                 return 1.4
             if strength > 30:
                 return 0.7
-        if node.action_id in {"interrogate", "bribe"}:
+        if social:
             if strength > 30:
                 return 1.3
             if strength < -30:

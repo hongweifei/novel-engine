@@ -6,9 +6,9 @@ import re
 
 from novel_engine.config.repository import ConfigBundle
 from novel_engine.core.blackboard import Blackboard
+from novel_engine.core.locations import location_type
 from novel_engine.core.models import ActionResult, Goal, Scene, ValidationResult
 from novel_engine.tuning.schemas import TuningConfig
-from novel_engine.world.map import location_type
 
 POSSESSION_MARKERS = ("拿着", "握着", "掏出", "拔出", "举起", "放下", "用了", "带走")
 

@@ -168,7 +168,7 @@ class NarrativeTrapSystem:
                     surface_rule=str(raw.get("surface_rule", "")),
                     actual_rule=str(raw.get("actual_rule", "")),
                     discovery={
-                        "methods": [str(raw.get("discovery_action", "investigate"))],
+                        "methods": [str(raw.get("discovery_action", ""))],
                         "min_clues": int(raw.get("min_clues_for_discovery", 1) or 1),
                         "min_chapter": int(raw.get("min_chapter", 1) or 1),
                     },

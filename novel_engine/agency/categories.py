@@ -15,7 +15,7 @@ class GoalCategorizer:
             return goal.category
         categories = self._bundle.world.goal_categories
         if not categories:
-            return "investigate"
+            return "general"
         text = self._text(goal_id, goal)
         scored = []
         for category in categories:

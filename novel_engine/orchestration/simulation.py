@@ -11,7 +11,7 @@ from novel_engine.agency.planner import PlanPlanner
 from novel_engine.agency.reactions import ReactionSystem
 from novel_engine.core.models import WorldEvent
 from novel_engine.core.rng import Rng
-from novel_engine.orchestration.scene_state import build_scene_state
+from novel_engine.world.scene_state import build_scene_state
 
 
 class WorldSimulation:

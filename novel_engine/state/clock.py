@@ -5,8 +5,6 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass
 from typing import Any
 
-from novel_engine.world.time import WorldTime
-
 TIME_WORDS: dict[str, tuple[str, ...]] = {
     "早": ("清晨", "早晨", "早上", "晨光", "天亮", "黎明", "拂晓", "日出", "破晓"),
     "昼": ("上午", "中午", "正午", "午后", "下午", "日光", "日头", "日影", "日暮"),
@@ -38,7 +36,7 @@ class TimeConflict:
 
 
 class SceneClock:
-    def __init__(self, world_time: WorldTime) -> None:
+    def __init__(self, world_time: Any) -> None:
         self._world_time = world_time
 
     def now(self) -> SceneTime:

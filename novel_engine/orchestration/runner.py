@@ -12,8 +12,9 @@ from novel_engine.orchestration.assembler import ChapterAssembler
 from novel_engine.orchestration.context import EngineContext
 from novel_engine.orchestration.draft import ChapterDraft, DraftBlock
 from novel_engine.orchestration.executor import ActionExecutor
-from novel_engine.orchestration.scene_state import build_condition_context, build_scene_state
+from novel_engine.orchestration.scene_state import build_condition_context
 from novel_engine.reporting import build_chapter_report
+from novel_engine.world.scene_state import build_scene_state
 
 
 class ChapterRunner:

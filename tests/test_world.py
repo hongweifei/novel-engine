@@ -1,8 +1,8 @@
 from __future__ import annotations
 
+from novel_engine.core.locations import location_type
 from novel_engine.core.models import WorldEvent
 from novel_engine.orchestration.engine import Engine
-from novel_engine.world.map import location_type
 
 
 def test_location_type_reads_instance_map(engine: Engine) -> None:

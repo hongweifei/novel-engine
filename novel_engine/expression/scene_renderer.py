@@ -7,13 +7,13 @@ from typing import Any, Literal
 
 from novel_engine.config.repository import ConfigBundle
 from novel_engine.core.blackboard import Blackboard
+from novel_engine.core.locations import location_type as resolve_location_type
 from novel_engine.core.models import ActionResult, Goal, Scene
 from novel_engine.core.text import repetition_ratio
 from novel_engine.expression.consistency import ConsistencyChecker
 from novel_engine.expression.llm_renderer import LLMRenderer, SceneRenderContext
 from novel_engine.expression.revisit import is_revisit
 from novel_engine.tuning.schemas import TuningConfig
-from novel_engine.world.map import location_type as resolve_location_type
 
 RenderSource = Literal["template", "llm"]
 

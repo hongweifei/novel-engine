@@ -28,19 +28,19 @@ class PlanExecutor:
         if step is None:
             return None
         location = self._board.location(character_id)
-        if step.action_id == "travel":
+        profile = self._bundle.action(step.action_id)
+        if profile.category == "movement":
             if not step.location or step.location == location:
                 plan.advance("已在目的地")
                 return self.next_action(character_id, plan, dominant)
             action = self._behavior.run_action(
-                "travel",
+                step.action_id,
                 character_id,
                 self._dominant(character_id),
                 [],
             )
             action.params["destination"] = step.location
             return action
-        profile = self._bundle.action(step.action_id)
         if profile.target and not self._present(profile.target, location):
             plan.skip(f"目标 {profile.target} 不在场")
             return self.next_action(character_id, plan, dominant)

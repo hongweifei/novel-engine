@@ -44,9 +44,10 @@ class Weaver:
             return "CAUSE"
         if previous.category == current.category:
             return "PROGRESS"
-        if {"combat", "fire_weapon"} & set(previous.style_tags) and {"dialogue", "interrogate"} & set(
-            current.style_tags
-        ):
+        if previous.category in {"combat", "fire_weapon"} and current.category in {
+            "dialogue",
+            "verbal_confrontation",
+        }:
             return "CONTRAST"
         if current.category == "movement":
             return "PARALLEL"

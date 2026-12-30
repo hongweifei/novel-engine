@@ -45,6 +45,7 @@ from novel_engine.orchestration.pov import PovManager
 from novel_engine.orchestration.project import CHECKPOINT_VERSION, ProjectStore
 from novel_engine.orchestration.runner import ChapterRunner
 from novel_engine.orchestration.scene_state import build_condition_context
+from novel_engine.orchestration.simulation import WorldSimulation
 from novel_engine.orchestration.state import build_initial_state
 from novel_engine.orchestration.status import build_status
 from novel_engine.reporting import enrich_report
@@ -63,7 +64,6 @@ from novel_engine.tuning.schemas import TuningConfig
 from novel_engine.world.layer import WorldLayer
 from novel_engine.world.perception import PerceptionSystem
 from novel_engine.world.relations import RelationGraph
-from novel_engine.world.simulation import WorldSimulation
 
 
 class Engine:

@@ -8,7 +8,7 @@ from typing import Any
 from novel_engine.core.models import ActionResult, ArbitrationResult, WorldEvent
 from novel_engine.errors import DecisionPending
 from novel_engine.orchestration.context import EngineContext
-from novel_engine.orchestration.scene_state import build_scene_state
+from novel_engine.world.scene_state import build_scene_state
 
 
 @dataclass

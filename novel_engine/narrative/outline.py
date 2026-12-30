@@ -7,8 +7,8 @@ from typing import Any
 
 from novel_engine.config.repository import ConfigBundle
 from novel_engine.core.blackboard import Blackboard
+from novel_engine.core.locations import location_type as resolve_location_type
 from novel_engine.core.models import Goal
-from novel_engine.world.map import location_type as resolve_location_type
 
 
 @dataclass
@@ -155,11 +155,19 @@ class OutlinePlanner:
 
     def _primary_actions(self, dominant: Goal | None) -> list[str]:
         if dominant is None:
-            return ["investigate", "interrogate", "review_clues"]
+            return self._generic_actions()
         scored: list[tuple[float, str]] = []
         for action_id, profile in self._bundle.actions.items():
             affinity = float(profile.goal_affinity.get(dominant.id, 0.0))
             if affinity > 0:
                 scored.append((affinity, action_id))
         scored.sort(reverse=True)
-        return [action_id for _, action_id in scored[:4]] or ["investigate", "interrogate", "review_clues"]
+        return [action_id for _, action_id in scored[:4]] or self._generic_actions()
+
+    def _generic_actions(self) -> list[str]:
+        actions = [
+            action_id
+            for action_id, profile in self._bundle.actions.items()
+            if not profile.target and not profile.target_role
+        ]
+        return actions[:4]
