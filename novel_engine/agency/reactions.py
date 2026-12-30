@@ -14,6 +14,8 @@ DEFAULTS = {
     "faction_hostile_delta": -5.0,
     "direct_confidence": 1.0,
     "indirect_confidence": 0.6,
+    "intent_urgency": 12.0,
+    "intent_relation": -3.0,
 }
 
 LOCATED_EVENTS = {"npc_action", "action_visible", "npc_dialogue", "death"}
@@ -29,6 +31,7 @@ class ReactionSystem:
         perception: Any = None,
         factions: Any = None,
         beliefs: Any = None,
+        intents: Any = None,
     ) -> None:
         self._bundle = bundle
         self._board = blackboard
@@ -37,6 +40,7 @@ class ReactionSystem:
         self._perception = perception
         self._factions = factions
         self._beliefs = beliefs
+        self._intents = intents
         self._settings = {
             **DEFAULTS,
             **dict(bundle.world.reaction_settings or {}),
@@ -52,9 +56,28 @@ class ReactionSystem:
         changed = 0
         for event in events:
             self._observe(character_id, event)
+            self._infer(character_id, event)
             if self._apply(character_id, protagonist, event):
                 changed += 1
         return changed
+
+    def _infer(self, character_id: str, event: dict[str, Any]) -> None:
+        if self._intents is None:
+            return
+        source = str(event.get("source", ""))
+        if not source or source == character_id:
+            return
+        for intent in self._intents.infer(character_id, source, event):
+            if not intent.hostile or not intent.fresh:
+                continue
+            self._relations.adjust(
+                source,
+                character_id,
+                float(self._settings["intent_relation"]),
+                self._board.sim_tick(),
+                intent.label,
+            )
+            self._boost(character_id, float(self._settings["intent_urgency"]))
 
     def _observe(self, character_id: str, event: dict[str, Any]) -> None:
         if self._beliefs is None or event.get("type") not in LOCATED_EVENTS:

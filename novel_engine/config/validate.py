@@ -83,6 +83,23 @@ def validate_bundle(bundle: ConfigBundle) -> GenreReport:
     for scent in configured_scents - base_scents:
         report.issues.append(GenreIssue("error", "unknown_scent", f"世界配置包含未知气味 {scent}"))
     allowed_scents = base_scents | set(bundle.world.perception.get("custom_scent_types", []))
+    resource_ids = {resource.id for resource in bundle.world.resources}
+    if len(resource_ids) != len(bundle.world.resources):
+        report.issues.append(GenreIssue("error", "duplicate_resource", "资源编号重复"))
+    goal_ids = {goal.id for character in bundle.characters.values() for goal in character.goals}
+    for resource in bundle.world.resources:
+        target_goal = str((resource.on_critical or {}).get("goal_id", ""))
+        if target_goal and target_goal not in goal_ids:
+            report.issues.append(
+                GenreIssue(
+                    "warning",
+                    "unknown_resource_goal",
+                    f"资源 {resource.id} 的临界目标 {target_goal} 不存在",
+                )
+            )
+    intent_ids = {rule.id for rule in bundle.world.intent_rules}
+    if len(intent_ids) != len(bundle.world.intent_rules):
+        report.issues.append(GenreIssue("error", "duplicate_intent_rule", "意图规则编号重复"))
     for character in bundle.characters.values():
         for scent in (character.perception or {}).get("scent_types", []) or []:
             if scent not in allowed_scents:

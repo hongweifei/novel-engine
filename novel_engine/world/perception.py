@@ -20,6 +20,7 @@ DEFAULTS = {
     "hearing_range": 2,
     "scent_range": 0,
     "night_penalty": 1,
+    "medium_thresholds": {"sight": 0.2, "sound": 0.05, "scent": 0.01},
 }
 
 
@@ -67,22 +68,31 @@ class PerceptionSystem:
         if distance <= 0:
             return True
         ranges = self.ranges(character_id)
-        loudness = float(event.get("loudness", 1.0) or 1.0)
-        if distance <= ranges["hearing"] * loudness:
+        thresholds = self._thresholds()
+        if (
+            distance <= ranges["sight"]
+            and self._map.signal(event_location, observer_location, "sight") >= thresholds["sight"]
+        ):
             return True
-        sealed = not self._map.scent_open(event_location, observer_location)
-        if not sealed and distance <= ranges["sight"]:
+        loudness = float(event.get("loudness", 1.0) or 1.0)
+        if (
+            distance <= ranges["hearing"] * loudness
+            and self._map.signal(event_location, observer_location, "sound") >= thresholds["sound"]
+        ):
             return True
         if event.get("type") == "npc_dialogue":
             return False
         scent = str(event.get("scent", ""))
-        if not scent or sealed or distance > ranges["scent"]:
+        if not scent or distance > ranges["scent"]:
             return False
-        location = self._bundle.world.world_map.locations.get(event_location)
-        if location is not None and not location.scent:
+        if self._map.signal(event_location, observer_location, "scent") < thresholds["scent"]:
             return False
         allowed = self.scent_types(character_id)
         return not allowed or scent in allowed
+
+    def _thresholds(self) -> dict[str, float]:
+        configured = dict(self._config.get("medium_thresholds", {}) or {})
+        return {**DEFAULTS["medium_thresholds"], **configured}
 
     def scent_types(self, character_id: str) -> set[str]:
         trait = self._bundle.character(character_id).perception or {}

@@ -31,17 +31,44 @@ class WorldMap:
         item = self._location(location)
         return bool(item.sealed) if item else False
 
+    def media(self, location: str) -> dict[str, float]:
+        """地点对三种感官介质的透过程度，范围零到一。"""
+        result = {"sight": 1.0, "sound": 1.0, "scent": 1.0}
+        item = self._location(location)
+        if item is None:
+            return result
+        if item.sealed:
+            result.update({"sight": 0.0, "sound": 0.25, "scent": 0.0})
+        if not item.scent:
+            result["scent"] = 0.0
+        for medium, value in (item.media or {}).items():
+            if medium in result:
+                result[medium] = max(0.0, min(1.0, float(value)))
+        return result
+
+    def signal(self, start: str, target: str, medium: str) -> float:
+        """信号从起点传到目标点的剩余强度，按途经地点的透过程度累乘。"""
+        if not start or not target:
+            return 0.0
+        if start == target:
+            return 1.0
+        best: dict[str, float] = {start: self.media(start).get(medium, 1.0)}
+        queue: deque[str] = deque([start])
+        while queue:
+            current = queue.popleft()
+            product = best[current]
+            for neighbor in self.neighbors(current):
+                candidate = product * self.media(neighbor).get(medium, 1.0)
+                if candidate > best.get(neighbor, 0.0):
+                    best[neighbor] = candidate
+                    queue.append(neighbor)
+        return best.get(target, 0.0)
+
     def visible_between(self, start: str, target: str) -> bool:
-        if not start or not target or start == target:
-            return True
-        if self.sealed(start) or self.sealed(target):
-            return False
-        return self.adjacent(start, target)
+        return self.signal(start, target, "sight") > 0.0
 
     def scent_open(self, start: str, target: str) -> bool:
-        if not start or not target:
-            return True
-        return not self.sealed(start) and not self.sealed(target)
+        return self.signal(start, target, "scent") > 0.0
 
     def distance(self, start: str, target: str) -> int:
         if start == target:

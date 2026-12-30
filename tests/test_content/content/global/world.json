@@ -11,6 +11,11 @@
       "smoke"
     ],
     "custom_scent_types": [],
+    "medium_thresholds": {
+      "sight": 0.2,
+      "sound": 0.05,
+      "scent": 0.01
+    },
     "status_penalties": {
       "受伤": 1,
       "中毒": 1

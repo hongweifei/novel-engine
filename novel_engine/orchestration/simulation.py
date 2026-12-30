@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from novel_engine.agency.executor import PlanExecutor
+from novel_engine.agency.intents import IntentModel
 from novel_engine.agency.memory import PlanMemory, PlanOutcome
 from novel_engine.agency.plan import Plan
 from novel_engine.agency.planner import PlanPlanner
@@ -13,6 +14,7 @@ from novel_engine.core.action_categories import is_physical, is_social, relation
 from novel_engine.core.models import WorldEvent
 from novel_engine.core.rng import Rng
 from novel_engine.decision.beliefs import BeliefSet
+from novel_engine.orchestration.scheduler import AgentTicket, TickScheduler
 from novel_engine.world.scene_state import build_scene_state
 
 
@@ -46,6 +48,9 @@ class WorldSimulation:
             self._world.map,
         )
         self._perception = context.perception
+        self._needs = context.needs
+        self._intents = IntentModel(self._bundle, self._board)
+        self._scheduler = TickScheduler(self._board, seed=self._bundle.meta.seed)
         self._reactions = ReactionSystem(
             self._bundle,
             self._board,
@@ -54,6 +59,7 @@ class WorldSimulation:
             perception=self._perception,
             factions=self._world.factions,
             beliefs=self._beliefs,
+            intents=self._intents,
         )
         self._conversations = context.conversations
         self._active_character = ""
@@ -63,12 +69,40 @@ class WorldSimulation:
 
     def tick(self, ticks: int) -> list[WorldEvent]:
         events = self._world.tick(ticks)
+        self._apply_resource_alerts(self._world.resources.tick(ticks))
         self._act_npcs(ticks)
         self._gossip()
         return events
 
+    def _apply_resource_alerts(self, alerts: list[Any]) -> None:
+        for alert in alerts:
+            effects = alert.effects or {}
+            character_id = alert.character_id
+            goal_id = str(effects.get("goal_id", ""))
+            if goal_id and self._goals.has(goal_id):
+                self._goals.adjust_urgency(goal_id, float(effects.get("urgency", 15.0)), character_id)
+            need_id = str(effects.get("need_id", ""))
+            if need_id and self._needs.has(character_id, need_id):
+                self._needs.adjust(character_id, need_id, float(effects.get("need", -10.0)))
+            content = str(effects.get("broadcast", ""))
+            if content:
+                self._world.broadcast(
+                    WorldEvent(
+                        event_id=f"resource_{self._board.sim_tick()}_{character_id}_{alert.resource_id}",
+                        type="resource_critical",
+                        source=character_id,
+                        location=self._board.location(character_id),
+                        tick=self._board.sim_tick(),
+                        content=content,
+                    )
+                )
+
     def _act_npcs(self, ticks: int) -> None:
+        if not self._tuning.enabled:
+            return
         protagonist = self._bundle.meta.protagonist
+        tick = self._board.sim_tick()
+        tickets: list[AgentTicket] = []
         for character_id in self._board.character_ids():
             if character_id == protagonist or character_id == self._active_character:
                 continue
@@ -79,24 +113,24 @@ class WorldSimulation:
             character = self._bundle.character(character_id)
             if character.tier < 1:
                 continue
-            self._advance(character_id, ticks, protagonist)
-
-    def _advance(self, character_id: str, ticks: int, protagonist: str) -> None:
-        if not self._tuning.enabled:
-            return
+            tickets.append(
+                AgentTicket(
+                    character_id=character_id,
+                    frequency=self._frequency(character_id),
+                    priority=self._priority(character_id),
+                )
+            )
         chapter = int(self._board.get("current_chapter", 1) or 1)
-        budget_key = f"npc_actions.{chapter}.{character_id}"
-        if int(self._board.get(budget_key, 0) or 0) >= self._tuning.actions_per_chapter:
-            return
-        key = f"npc_ticks.{character_id}"
-        value = int(self._board.get(key, 0) or 0) + max(1, ticks)
-        frequency = self._frequency(character_id)
-        if value < frequency:
-            self._board.set(key, value)
-            return
-        self._board.set(key, 0)
-        self._board.set(budget_key, int(self._board.get(budget_key, 0) or 0) + 1)
-        self._act(character_id, protagonist)
+        for character_id in self._scheduler.due(tickets, ticks, tick):
+            budget_key = f"npc_actions.{chapter}.{character_id}"
+            if int(self._board.get(budget_key, 0) or 0) >= self._tuning.actions_per_chapter:
+                continue
+            self._board.set(budget_key, int(self._board.get(budget_key, 0) or 0) + 1)
+            self._act(character_id, protagonist)
+
+    def _priority(self, character_id: str) -> int:
+        character = self._bundle.character(character_id)
+        return character.tier * 10 + int(character.pov_weight)
 
     def _frequency(self, character_id: str) -> int:
         protagonist = self._bundle.meta.protagonist

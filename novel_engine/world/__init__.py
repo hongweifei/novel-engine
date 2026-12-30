@@ -6,6 +6,7 @@ from novel_engine.world.layer import WorldLayer
 from novel_engine.world.map import WorldMap
 from novel_engine.world.perception import PerceptionSystem
 from novel_engine.world.relations import RelationGraph
+from novel_engine.world.resources import ResourceSystem
 from novel_engine.world.rumors import RumorSystem
 from novel_engine.world.schedules import ScheduleSystem
 from novel_engine.world.time import WorldTime
@@ -15,6 +16,7 @@ __all__ = [
     "FactionSystem",
     "PerceptionSystem",
     "RelationGraph",
+    "ResourceSystem",
     "RumorSystem",
     "ScheduleSystem",
     "WorldLayer",

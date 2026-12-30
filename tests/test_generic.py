@@ -56,6 +56,28 @@ def _build_pack(root: Path) -> None:
                     "终点": {"type": "room", "connections": {"起点": 1}},
                 }
             },
+            "resources": [
+                {
+                    "id": "oxygen",
+                    "label": "氧气",
+                    "initial": 100,
+                    "minimum": 0,
+                    "decay_per_tick": -10,
+                    "critical_below": 40,
+                    "critical_cooldown": 24,
+                    "on_critical": {"goal_id": "goal", "urgency": 10},
+                }
+            ],
+            "intent_rules": [
+                {
+                    "id": "attacked",
+                    "intent": "被攻击",
+                    "categories": ["combat"],
+                    "target_self": True,
+                    "hostile": True,
+                    "confidence": 0.7,
+                }
+            ],
         },
     )
     _write(
@@ -78,7 +100,24 @@ def _build_pack(root: Path) -> None:
                             "plan_steps": [{"goal": "查看周围", "action": "look"}],
                         }
                     ],
-                }
+                },
+                {
+                    "id": "rival",
+                    "name": "对手",
+                    "role": "rival",
+                    "tier": 1,
+                    "current": {"hp": 100, "location": "终点", "items": []},
+                    "behavior_tree_id": "rival_bt",
+                    "goals": [
+                        {
+                            "id": "rival_goal",
+                            "statement": "在两地之间移动",
+                            "activation": {"base_urgency": 50},
+                            "scene_goals": ["前往下一处"],
+                            "plan_steps": [{"goal": "前往下一处", "action": "walk"}],
+                        }
+                    ],
+                },
             ]
         },
     )
@@ -117,7 +156,18 @@ def _build_pack(root: Path) -> None:
                             ],
                         }
                     },
-                }
+                },
+                {
+                    "id": "rival_bt",
+                    "goal_bindings": {"rival_goal": "root"},
+                    "default_root": "root",
+                    "roots": {
+                        "root": {
+                            "type": "WeightedRandom",
+                            "children": [{"type": "Action", "action_id": "walk", "weight": 1}],
+                        }
+                    },
+                },
             ]
         },
     )
@@ -211,3 +261,34 @@ def test_arbitrary_pack_generates(tmp_path: Path) -> None:
     assert chapter is not None
     assert chapter.word_count > 10
     assert chapter.actions
+
+
+def test_arbitrary_pack_simulates(tmp_path: Path) -> None:
+    pack = tmp_path / "pack"
+    _build_pack(pack)
+    engine = Engine(
+        ConfigRepository(stacks_root=pack / "stacks"),
+        ProjectStore(tmp_path / "projects"),
+    )
+    engine.start("arc", new_book=True)
+    engine._build_systems()
+    engine._simulation.tick(5)
+    assert engine._world.resources.get("actor", "oxygen") < 100
+    engine.blackboard.set("characters.rival.current.location", "起点")
+    engine.blackboard.set(
+        "characters.actor.known.events",
+        [
+            {
+                "type": "npc_action",
+                "source": "rival",
+                "target": "actor",
+                "location": "起点",
+                "data": {"category": "combat", "target": "actor", "action": "walk"},
+            }
+        ],
+    )
+    engine._simulation._reactions.scan("actor")
+    top = engine._simulation._intents.top("actor", "rival")
+    assert top is not None
+    assert top.label == "被攻击"
+    assert top.hostile

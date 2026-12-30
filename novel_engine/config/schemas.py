@@ -87,6 +87,7 @@ class WorldMapLocation(FlexibleModel):
     connections: dict[str, int] = Field(default_factory=dict)
     scent: bool = True
     sealed: bool = False
+    media: dict[str, float] = Field(default_factory=dict)
 
 
 class WorldMapConfig(FlexibleModel):
@@ -139,6 +140,30 @@ class FactionConfig(FlexibleModel):
     goals: list[str] = Field(default_factory=list)
 
 
+class ResourceConfig(FlexibleModel):
+    id: str
+    label: str = ""
+    initial: float = Field(default=0.0, ge=0.0)
+    minimum: float = Field(default=0.0)
+    maximum: float | None = None
+    decay_per_tick: float = 0.0
+    critical_below: float | None = None
+    critical_cooldown: int = Field(default=24, ge=1, le=10000)
+    on_critical: dict[str, Any] = Field(default_factory=dict)
+
+
+class IntentRuleConfig(FlexibleModel):
+    id: str
+    intent: str
+    categories: list[str] = Field(default_factory=list)
+    tags: list[str] = Field(default_factory=list)
+    target_self: bool = False
+    hostile: bool = False
+    confidence: float = Field(default=0.6, ge=0.0, le=1.0)
+    urgency: float = 0.0
+    relation_delta: float = 0.0
+
+
 class WorldConfig(FlexibleModel):
     name: str
     tagline: str = ""
@@ -155,6 +180,8 @@ class WorldConfig(FlexibleModel):
     perception: dict[str, Any] = Field(default_factory=dict)
     goal_categories: list[GoalCategoryConfig] = Field(default_factory=list)
     factions: list[FactionConfig] = Field(default_factory=list)
+    resources: list[ResourceConfig] = Field(default_factory=list)
+    intent_rules: list[IntentRuleConfig] = Field(default_factory=list)
     default_location_lexicon: str = "default"
     simulation_frequency: SimulationFrequencyConfig = Field(default_factory=SimulationFrequencyConfig)
 
