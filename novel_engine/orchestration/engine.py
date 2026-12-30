@@ -589,8 +589,24 @@ class Engine:
         self._stop.set()
         self._clients.close()
 
+    def _close_runtime(self) -> None:
+        """注销旧系统的监听，避免热加载累积回调。"""
+        simulation = getattr(self, "_simulation", None)
+        if simulation is not None:
+            simulation.close()
+        relations = getattr(self, "_relations", None)
+        if relations is not None:
+            relations.close()
+        perception = getattr(self, "_perception", None)
+        if perception is not None:
+            perception.close()
+        world = getattr(self, "_world", None)
+        if world is not None:
+            world.close()
+
     def _build_systems(self) -> None:
         assert self._bundle is not None and self._blackboard is not None
+        self._close_runtime()
         if not self._rng_seeded and self._bundle.meta.seed is not None:
             self._rng = Rng(int(self._bundle.meta.seed))
         tuning = self._tuning

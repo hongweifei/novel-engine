@@ -8,6 +8,7 @@ from typing import Any
 from novel_engine.agency.intent_learning import IntentLearner
 from novel_engine.config.schemas import IntentRuleConfig
 from novel_engine.core.action_categories import is_hostile
+from novel_engine.core.listeners import ListenerScope
 
 
 @dataclass
@@ -33,7 +34,11 @@ class IntentModel:
         self._rules: list[IntentRuleConfig] = list(bundle.world.intent_rules)
         self._learner = IntentLearner(bundle, blackboard)
         self._deception = bundle.world.deception
-        blackboard.watch("config.revision", lambda _: self.reload())
+        self._listeners = ListenerScope()
+        self._listeners.watch(blackboard, "config.revision", lambda _: self.reload())
+
+    def close(self) -> None:
+        self._listeners.close()
 
     def reload(self) -> None:
         """按当前配置重建规则、情绪与学习参数。"""

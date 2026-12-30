@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from novel_engine.core.listeners import ListenerScope
 from novel_engine.core.rng import Rng
 
 PRICE_PATH = "economy.prices"
@@ -21,7 +22,11 @@ class EconomySystem:
         self._config = bundle.world.economy
         self._seed = int(seed or 0)
         self._merchants = {item.character: item for item in self._config.merchants}
-        blackboard.watch("config.revision", lambda _: self.reload())
+        self._listeners = ListenerScope()
+        self._listeners.watch(blackboard, "config.revision", lambda _: self.reload())
+
+    def close(self) -> None:
+        self._listeners.close()
 
     def reload(self) -> None:
         """按当前配置重建价格、商人索引。"""

@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from novel_engine.config.schemas import FactionConfig
+from novel_engine.core.listeners import ListenerScope
 
 STANCE_PATH = "faction_stance.{source}.{target}"
 REPUTATION_PATH = "faction_reputation.{faction}.{character}"
@@ -23,7 +24,11 @@ class FactionSystem:
         self._bundle = bundle
         self._blackboard = blackboard
         self._config: dict[str, FactionConfig] = {item.id: item for item in bundle.world.factions}
-        blackboard.watch("config.revision", lambda _: self.reload())
+        self._listeners = ListenerScope()
+        self._listeners.watch(blackboard, "config.revision", lambda _: self.reload())
+
+    def close(self) -> None:
+        self._listeners.close()
 
     def reload(self) -> None:
         """按当前配置重建阵营索引。"""

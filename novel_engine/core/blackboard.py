@@ -77,19 +77,32 @@ class Blackboard:
                 current.pop(parts[-1], None)
                 self._version += 1
 
-    def watch(self, path: str, callback: Watcher) -> None:
+    def watch(self, path: str, callback: Watcher) -> Callable[[], None]:
         with self._lock:
             self._watchers.setdefault(path, []).append(callback)
+        return lambda: self.unwatch(path, callback)
 
-    def watch_all(self, callback: Watcher) -> None:
+    def watch_all(self, callback: Watcher) -> Callable[[], None]:
         with self._lock:
             self._global_watchers.append(callback)
+        return lambda: self.unwatch_all(callback)
 
     def unwatch(self, path: str, callback: Watcher) -> None:
         with self._lock:
             watchers = self._watchers.get(path, [])
             if callback in watchers:
                 watchers.remove(callback)
+
+    def unwatch_all(self, callback: Watcher) -> None:
+        with self._lock:
+            if callback in self._global_watchers:
+                self._global_watchers.remove(callback)
+
+    def listener_count(self, path: str | None = None) -> int:
+        with self._lock:
+            if path is not None:
+                return len(self._watchers.get(path, []))
+            return sum(len(items) for items in self._watchers.values()) + len(self._global_watchers)
 
     def snapshot(self) -> dict[str, Any]:
         with self._lock:

@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from novel_engine.config.schemas import WeatherStateConfig
+from novel_engine.core.listeners import ListenerScope
 from novel_engine.core.rng import Rng
 
 STATE_PATH = "weather.state"
@@ -17,7 +18,11 @@ class WeatherSystem:
         self._config = bundle.world.weather
         self._rng = rng or Rng()
         self._states: dict[str, WeatherStateConfig] = {item.id: item for item in self._config.states}
-        blackboard.watch("config.revision", lambda _: self.reload())
+        self._listeners = ListenerScope()
+        self._listeners.watch(blackboard, "config.revision", lambda _: self.reload())
+
+    def close(self) -> None:
+        self._listeners.close()
 
     def reload(self) -> None:
         """按当前配置重建天气状态表。"""

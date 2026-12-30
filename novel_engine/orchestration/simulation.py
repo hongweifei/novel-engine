@@ -118,6 +118,11 @@ class WorldSimulation:
     def report(self) -> dict:
         return self._last_report.to_dict()
 
+    def close(self) -> None:
+        """注销模拟持有的监听，供引擎重建时调用。"""
+        self._relations.close()
+        self._intents.close()
+
     def _advance_world(self, ticks: float, report: SimulationReport) -> None:
         if ticks <= 0:
             return

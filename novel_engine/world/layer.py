@@ -65,6 +65,18 @@ class WorldLayer:
     def get_present_characters(self, location: str) -> list[str]:
         return self.map.get_present_characters(location)
 
+    def close(self) -> None:
+        """注销全部子系统监听，供热加载替换系统时调用。"""
+        self.map.close()
+        self.events.close()
+        self.time.close()
+        self.rumors.close()
+        self.schedules.close()
+        self.factions.close()
+        self.resources.close()
+        self.economy.close()
+        self.weather.close()
+
     def rebuild(self) -> None:
         """按当前配置重建全部派生缓存，供隔离推演前后调用。"""
         self.map.reload()

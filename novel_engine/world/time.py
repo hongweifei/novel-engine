@@ -6,6 +6,7 @@ from typing import Any
 
 from novel_engine.config.repository import ConfigBundle
 from novel_engine.core.blackboard import Blackboard
+from novel_engine.core.listeners import ListenerScope
 
 
 class WorldTime:
@@ -13,7 +14,11 @@ class WorldTime:
         self._bundle = bundle
         self._blackboard = blackboard
         self._config = bundle.world.time
-        blackboard.watch("config.revision", lambda _: self.reload())
+        self._listeners = ListenerScope()
+        self._listeners.watch(blackboard, "config.revision", lambda _: self.reload())
+
+    def close(self) -> None:
+        self._listeners.close()
 
     def reload(self) -> None:
         """按当前配置重建时间参数。"""

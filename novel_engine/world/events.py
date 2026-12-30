@@ -6,6 +6,7 @@ from typing import Any
 
 from novel_engine.config.repository import ConfigBundle
 from novel_engine.core.blackboard import Blackboard
+from novel_engine.core.listeners import ListenerScope
 from novel_engine.core.models import WorldEvent
 from novel_engine.world.map import WorldMap
 
@@ -19,8 +20,12 @@ class EventBus:
         self._map = world_map
         self._capture: list[WorldEvent] | None = None
         self._pending_cache: tuple[int, list[tuple[float, str, WorldEvent]]] | None = None
-        blackboard.watch("events.pending_version", self._invalidate_pending)
-        blackboard.watch("config.revision", self._invalidate_pending)
+        self._listeners = ListenerScope()
+        self._listeners.watch(blackboard, "events.pending_version", self._invalidate_pending)
+        self._listeners.watch(blackboard, "config.revision", self._invalidate_pending)
+
+    def close(self) -> None:
+        self._listeners.close()
 
     def reload(self) -> None:
         """队列保存在黑板，重建时失效解析缓存。"""

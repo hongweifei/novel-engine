@@ -138,3 +138,29 @@ def test_relations_watch_external_replace(engine: Engine) -> None:
     engine._context.relations.set("a", "b", 10)
     engine.blackboard.replace({"relations": [{"source": "c", "target": "d", "strength": 20}]})
     assert engine._context.relations.strength("c", "d") == 20
+
+
+def test_watch_handle_removes_watcher() -> None:
+    board = Blackboard({"flag": 1})
+    seen: list[object] = []
+    handle = board.watch("flag", seen.append)
+    board.set("flag", 2)
+    assert seen == [2]
+    handle()
+    board.set("flag", 3)
+    assert seen == [2]
+
+
+def test_watch_handle_is_idempotent() -> None:
+    board = Blackboard({"flag": 1})
+    handle = board.watch("flag", lambda value: None)
+    handle()
+    handle()
+    assert board.listener_count("flag") == 0
+
+
+def test_rebuild_does_not_accumulate_listeners(engine: Engine) -> None:
+    before = engine.blackboard.listener_count()
+    for _ in range(3):
+        engine._build_systems()
+    assert engine.blackboard.listener_count() == before

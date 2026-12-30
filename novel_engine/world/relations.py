@@ -6,6 +6,7 @@ from dataclasses import asdict, dataclass, field
 from typing import Any
 
 from novel_engine.core.blackboard import Blackboard
+from novel_engine.core.listeners import ListenerScope
 
 RELATION_TYPES = {
     "trust": 1.0,
@@ -62,7 +63,11 @@ class RelationGraph:
         self._bond_follow = bond_follow
         self._edges: dict[tuple[str, str], RelationEdge] = {(edge.source, edge.target): edge for edge in edges or []}
         self._writing = False
-        blackboard.watch("relations", self._on_relations)
+        self._listeners = ListenerScope()
+        self._listeners.watch(blackboard, "relations", self._on_relations)
+
+    def close(self) -> None:
+        self._listeners.close()
 
     @classmethod
     def from_blackboard(

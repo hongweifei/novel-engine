@@ -7,6 +7,7 @@ from typing import Any
 
 from novel_engine.config.repository import ConfigBundle
 from novel_engine.core.blackboard import Blackboard
+from novel_engine.core.listeners import ListenerScope
 from novel_engine.core.models import Rumor
 from novel_engine.core.rng import Rng
 from novel_engine.world.map import WorldMap
@@ -21,7 +22,11 @@ class RumorSystem:
         self._map = world_map
         self._rng = rng or Rng()
         self._settings = bundle.world.rumor_settings or {}
-        blackboard.watch("config.revision", lambda _: self.reload())
+        self._listeners = ListenerScope()
+        self._listeners.watch(blackboard, "config.revision", lambda _: self.reload())
+
+    def close(self) -> None:
+        self._listeners.close()
 
     def reload(self) -> None:
         """按当前配置重建传闻参数。"""

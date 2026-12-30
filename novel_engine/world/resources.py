@@ -6,6 +6,7 @@ from dataclasses import asdict, dataclass
 from typing import Any
 
 from novel_engine.config.schemas import ResourceConfig
+from novel_engine.core.listeners import ListenerScope
 
 RESOURCES_PATH = "characters.{character_id}.persistent.resources"
 ALERT_PATH = "resource_alerts.{character_id}.{resource_id}"
@@ -29,7 +30,11 @@ class ResourceSystem:
         self._bundle = bundle
         self._board = blackboard
         self._config: dict[str, ResourceConfig] = {item.id: item for item in bundle.world.resources}
-        blackboard.watch("config.revision", lambda _: self.reload())
+        self._listeners = ListenerScope()
+        self._listeners.watch(blackboard, "config.revision", lambda _: self.reload())
+
+    def close(self) -> None:
+        self._listeners.close()
 
     def reload(self) -> None:
         """按当前配置重建资源定义。"""

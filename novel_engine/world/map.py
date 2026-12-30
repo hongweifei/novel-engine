@@ -9,6 +9,7 @@ from typing import Any
 from novel_engine.config.repository import ConfigBundle
 from novel_engine.config.schemas import WorldMapLocation
 from novel_engine.core.blackboard import Blackboard
+from novel_engine.core.listeners import ListenerScope
 from novel_engine.core.locations import location_type
 
 
@@ -19,8 +20,12 @@ class WorldMap:
         self._locations = bundle.world.world_map.locations
         self._views: dict[str, WorldMapLocation | None] = {}
         self._view_source: dict[str, Any] | None = None
-        blackboard.watch("instance.locations", self._invalidate_views)
-        blackboard.watch("config.revision", self._invalidate_views)
+        self._listeners = ListenerScope()
+        self._listeners.watch(blackboard, "instance.locations", self._invalidate_views)
+        self._listeners.watch(blackboard, "config.revision", self._invalidate_views)
+
+    def close(self) -> None:
+        self._listeners.close()
 
     def reload(self) -> None:
         """按当前配置重建静态地点索引，并失效地点视图缓存。"""

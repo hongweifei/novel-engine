@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from novel_engine.core.listeners import ListenerScope
+
 BASE_SCENT_TYPES = (
     "blood",
     "medicine",
@@ -30,7 +32,11 @@ class PerceptionSystem:
         self._board = blackboard
         self._map = world_map
         self._config = dict(bundle.world.perception or {})
-        blackboard.watch("config.revision", lambda _: self.reload())
+        self._listeners = ListenerScope()
+        self._listeners.watch(blackboard, "config.revision", lambda _: self.reload())
+
+    def close(self) -> None:
+        self._listeners.close()
 
     def reload(self) -> None:
         """按当前配置重建感知参数。"""
