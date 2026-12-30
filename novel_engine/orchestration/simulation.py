@@ -69,38 +69,76 @@ class WorldSimulation:
         self._conversations = context.conversations
         self._active_character = ""
         self._last_report = SimulationReport()
+        self._last_events: list[WorldEvent] = []
         self._replanned = 0
 
     def set_active_character(self, character_id: str) -> None:
         self._active_character = character_id
 
     def tick(self, ticks: int) -> list[WorldEvent]:
-        report = SimulationReport(ticks=ticks)
+        span = max(1, ticks)
+        report = SimulationReport(ticks=span)
         self._replanned = 0
+        self._last_events = []
+        start = self._board.sim_tick()
+        protagonist = self._bundle.meta.protagonist
+        due_count, planned = self._plan_turns(span)
+        report.due_agents = due_count
+        report.planned = len(planned)
+        report.phases.append(SimulationPhase.DECISION.value)
+        cursor = start
+        for completion, group in self._timeline(planned, start, span):
+            if completion > cursor:
+                self._advance_world(completion - cursor, report)
+                cursor = completion
+            interrupted, applied = self._resolve_group(group, protagonist)
+            report.interrupted += interrupted
+            report.applied += applied
+            report.replanned = self._replanned
+            report.phases.append(SimulationPhase.RESOLUTION.value)
+            report.phases.append(SimulationPhase.APPLY.value)
+        if start + span > cursor:
+            self._advance_world(start + span - cursor, report)
+        self._gossip()
+        report.phases.append(SimulationPhase.GOSSIP.value)
+        report.events = len(self._last_events)
+        self._last_report = report
+        return list(self._last_events)
+
+    def report(self) -> dict:
+        return self._last_report.to_dict()
+
+    def _advance_world(self, ticks: int, report: SimulationReport) -> None:
+        if ticks <= 0:
+            return
         events = self._world.tick(ticks)
+        self._last_events.extend(events)
+        report.events += len(events)
         report.phases.append(SimulationPhase.TIME.value)
         self._relations.decay(self._bundle.world.relation_decay, self._board.sim_tick(), ticks)
         alerts = self._world.resources.tick(ticks)
         self._apply_resource_alerts(alerts)
-        report.resource_alerts = len(alerts)
+        report.resource_alerts += len(alerts)
         report.phases.append(SimulationPhase.SETTLE.value)
-        due, planned, interrupted, applied = self._act_npcs(ticks)
-        report.due_agents = due
-        report.planned = planned
-        report.interrupted = interrupted
-        report.replanned = self._replanned
-        report.applied = applied
-        report.phases.append(SimulationPhase.DECISION.value)
-        report.phases.append(SimulationPhase.RESOLUTION.value)
-        report.phases.append(SimulationPhase.APPLY.value)
-        self._gossip()
-        report.phases.append(SimulationPhase.GOSSIP.value)
-        report.events = len(events)
-        self._last_report = report
-        return events
 
-    def report(self) -> dict:
-        return self._last_report.to_dict()
+    def _timeline(self, planned: list[PlannedTurn], start: int, span: int) -> list[tuple[int, list[PlannedTurn]]]:
+        window = max(1, int(self._tuning.window))
+        groups: dict[int, list[PlannedTurn]] = {}
+        for turn in planned:
+            duration = max(1, int(getattr(turn.action, "actual_duration", 1) or 1))
+            offset = min(span, duration)
+            bucket = start + ((offset + window - 1) // window) * window
+            groups.setdefault(min(start + span, bucket), []).append(turn)
+        return [(completion, groups[completion]) for completion in sorted(groups)]
+
+    def _resolve_group(self, group: list[PlannedTurn], protagonist: str) -> tuple[int, int]:
+        resolved = self._resolver.resolve(group)
+        interrupted = sum(1 for turn in resolved if turn.interrupted)
+        applied = 0
+        for turn in resolved:
+            if self._apply_npc(turn, protagonist):
+                applied += 1
+        return interrupted, applied
 
     def _apply_resource_alerts(self, alerts: list[Any]) -> None:
         for alert in alerts:
@@ -128,9 +166,9 @@ class WorldSimulation:
                     )
                 )
 
-    def _act_npcs(self, ticks: int) -> tuple[int, int, int, int]:
+    def _plan_turns(self, ticks: int) -> tuple[int, list[PlannedTurn]]:
         if not self._tuning.enabled:
-            return 0, 0, 0, 0
+            return 0, []
         protagonist = self._bundle.meta.protagonist
         tick = self._board.sim_tick()
         tickets: list[AgentTicket] = []
@@ -163,14 +201,7 @@ class WorldSimulation:
                 continue
             self._board.set(budget_key, int(self._board.get(budget_key, 0) or 0) + 1)
             planned.append(turn)
-        due_count = len(due_ids)
-        resolved = self._resolver.resolve(planned)
-        interrupted = sum(1 for turn in resolved if turn.interrupted)
-        applied = 0
-        for turn in resolved:
-            if self._apply_npc(turn, protagonist):
-                applied += 1
-        return due_count, len(planned), interrupted, applied
+        return len(due_ids), planned
 
     def _priority(self, character_id: str) -> int:
         character = self._bundle.character(character_id)

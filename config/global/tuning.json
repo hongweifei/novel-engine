@@ -216,6 +216,7 @@
     "near_ticks": 2,
     "mid_ticks": 4,
     "far_ticks": 8,
-    "actions_per_chapter": 12
+    "actions_per_chapter": 12,
+    "window": 1
   }
 }
