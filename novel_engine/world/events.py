@@ -18,12 +18,17 @@ class EventBus:
         self._blackboard = blackboard
         self._map = world_map
         self._capture: list[WorldEvent] | None = None
+        self._pending_cache: tuple[int, list[tuple[float, str, WorldEvent]]] | None = None
 
     def reload(self) -> None:
-        """队列保存在黑板，重建时无需额外操作。"""
+        """队列保存在黑板，重建时失效解析缓存。"""
+        self._pending_cache = None
 
     @property
     def pending(self) -> list[tuple[float, str, WorldEvent]]:
+        version = int(self._blackboard.get("events.pending_version", 0) or 0)
+        if self._pending_cache is not None and self._pending_cache[0] == version:
+            return self._pending_cache[1]
         stored = self._blackboard.get(PENDING_PATH, []) or []
         pending: list[tuple[float, str, WorldEvent]] = []
         for item in stored:
@@ -39,6 +44,7 @@ class EventBus:
                     WorldEvent.from_dict(event),
                 )
             )
+        self._pending_cache = (version, pending)
         return pending
 
     def _save_pending(self, pending: list[tuple[float, str, WorldEvent]]) -> None:
@@ -49,6 +55,9 @@ class EventBus:
                 for tick, character_id, event in pending
             ],
         )
+        version = int(self._blackboard.get("events.pending_version", 0) or 0) + 1
+        self._blackboard.set("events.pending_version", version)
+        self._pending_cache = None
 
     @property
     def capturing(self) -> bool:

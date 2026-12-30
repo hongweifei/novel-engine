@@ -1,0 +1,92 @@
+from __future__ import annotations
+
+from novel_engine.config.schemas import WorldMapLocation
+from novel_engine.core.models import ActionResult, WorldEvent
+from novel_engine.orchestration.engine import Engine
+from novel_engine.orchestration.resolver import PlannedTurn
+
+
+def _turn(character_id: str) -> PlannedTurn:
+    return PlannedTurn(
+        character_id=character_id,
+        priority=1,
+        action=ActionResult("act", character_id, category="action"),
+        plan=None,
+        arbitration=None,
+        scene={},
+    )
+
+
+def test_map_location_view_is_cached(engine: Engine) -> None:
+    first = engine._world.map._location("第三码头")
+    second = engine._world.map._location("第三码头")
+    assert first is second
+
+
+def test_map_reload_invalidates_view_cache(engine: Engine) -> None:
+    assert engine._world.map._location("第三码头") is not None
+    engine._world.map.reload()
+    assert engine._world.map._views == {}
+
+
+def test_event_pending_view_is_cached(engine: Engine) -> None:
+    engine.blackboard.set("characters.lao_zhou.current.location", "第三码头")
+    engine._world.broadcast(
+        WorldEvent(
+            event_id="cached",
+            type="npc_action",
+            source="a",
+            location="第三码头",
+            tick=0,
+            content="x",
+        )
+    )
+    first = engine._world.events.pending
+    second = engine._world.events.pending
+    assert first is second
+
+
+def test_event_pending_cache_invalidates_on_save(engine: Engine) -> None:
+    engine.blackboard.set("characters.lao_zhou.current.location", "第三码头")
+    assert engine._world.events.pending == []
+    engine._world.broadcast(
+        WorldEvent(
+            event_id="fresh",
+            type="npc_action",
+            source="a",
+            location="第三码头",
+            tick=0,
+            content="x",
+        )
+    )
+    assert any(event.event_id == "fresh" for _, _, event in engine._world.events.pending)
+
+
+def test_reload_clears_pending_cache(engine: Engine) -> None:
+    engine.blackboard.set("characters.lao_zhou.current.location", "第三码头")
+    engine._world.broadcast(
+        WorldEvent(
+            event_id="cached",
+            type="npc_action",
+            source="a",
+            location="第三码头",
+            tick=0,
+            content="x",
+        )
+    )
+    first = engine._world.events.pending
+    engine._world.events.reload()
+    second = engine._world.events.pending
+    assert first == second
+    assert first is not second
+
+
+def test_isolation_invalidates_map_views(engine: Engine) -> None:
+    engine._world.map._views["stale"] = WorldMapLocation(type="town")
+
+    def writer(engine: Engine, turn: PlannedTurn) -> None:
+        engine.blackboard.set(f"flags.{turn.character_id}", True)
+
+    engine._simulation._apply_npc = lambda turn, protagonist: writer(engine, turn) or True
+    engine._simulation._apply_group([_turn("a"), _turn("b")], "lin_mo")
+    assert "stale" not in engine._world.map._views

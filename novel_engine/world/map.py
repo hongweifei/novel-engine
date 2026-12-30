@@ -17,10 +17,14 @@ class WorldMap:
         self._bundle = bundle
         self._blackboard = blackboard
         self._locations = bundle.world.world_map.locations
+        self._views: dict[str, WorldMapLocation | None] = {}
+        self._view_source: dict[str, Any] | None = None
 
     def reload(self) -> None:
-        """按当前配置重建静态地点索引。"""
+        """按当前配置重建静态地点索引，并失效地点视图缓存。"""
         self._locations = self._bundle.world.world_map.locations
+        self._views = {}
+        self._view_source = None
 
     def get_type(self, location: str) -> str:
         return location_type(self._bundle, self._blackboard, location)
@@ -297,8 +301,19 @@ class WorldMap:
 
     def _location(self, location: str) -> WorldMapLocation | None:
         overlay = self._blackboard.get("instance.locations", None)
-        if isinstance(overlay, dict) and overlay:
-            raw = overlay.get(location)
+        source = overlay if isinstance(overlay, dict) and overlay else None
+        if source is not self._view_source:
+            self._views = {}
+            self._view_source = source
+        if location in self._views:
+            return self._views[location]
+        view = self._build_location(location, source)
+        self._views[location] = view
+        return view
+
+    def _build_location(self, location: str, source: dict[str, Any] | None) -> WorldMapLocation | None:
+        if source is not None:
+            raw = source.get(location)
             if isinstance(raw, WorldMapLocation):
                 return raw
             if isinstance(raw, dict):
