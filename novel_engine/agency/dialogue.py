@@ -1,0 +1,75 @@
+"""关系化台词：把关系强度转换成称呼、语气与话题偏好。"""
+
+from __future__ import annotations
+
+from dataclasses import asdict, dataclass
+from typing import Any
+
+
+@dataclass
+class RelationVoice:
+    target: str
+    address: str
+    tone: str
+    topics: list[str]
+    avoid: list[str]
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+    def prompt_line(self) -> str:
+        return (
+            f"{self.target}：称呼「{self.address}」，语气{self.tone}，"
+            f"谈「{'、'.join(self.topics)}」，避开「{'、'.join(self.avoid)}」"
+        )
+
+
+class DialogueProfiles:
+    def __init__(self, bundle: Any, blackboard: Any, relations: Any) -> None:
+        self._bundle = bundle
+        self._board = blackboard
+        self._relations = relations
+
+    def strength(self, source: str, target: str) -> float:
+        edge = self._relations.get(source, target)
+        return edge.strength if edge else 0.0
+
+    def profiles(self, character_id: str, participants: list[str]) -> list[RelationVoice]:
+        result: list[RelationVoice] = []
+        for participant in participants:
+            if participant == character_id or participant not in self._bundle.characters:
+                continue
+            edge = self._relations.get(character_id, participant)
+            strength = edge.strength if edge else 0.0
+            name = self._bundle.character(participant).name
+            if strength >= 40:
+                result.append(
+                    RelationVoice(
+                        target=name,
+                        address=name,
+                        tone="放松，偶尔停顿",
+                        topics=["过去的事", "下一步的安排"],
+                        avoid=["客套话"],
+                    )
+                )
+            elif strength <= -40:
+                result.append(
+                    RelationVoice(
+                        target=name,
+                        address="姓" + name[0],
+                        tone="冷，句子短",
+                        topics=["旧账", "眼前这一招"],
+                        avoid=["解释", "求"],
+                    )
+                )
+            else:
+                result.append(
+                    RelationVoice(
+                        target=name,
+                        address="沈掌门" if name == "沈落" else name,
+                        tone="客套，留半句",
+                        topics=["眼前的交易", "彼此都认的规矩"],
+                        avoid=["交底"],
+                    )
+                )
+        return result

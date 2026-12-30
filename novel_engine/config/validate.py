@@ -1,0 +1,117 @@
+"""类型包校验：在生成之前报告模板、词库、动作与地点的缺口。"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import asdict, dataclass, field
+from typing import Any
+
+from novel_engine.config.repository import ConfigBundle
+from novel_engine.world.perception import BASE_SCENT_TYPES
+
+PLACEHOLDER = re.compile(r"\{([^{}]+)\}")
+
+
+@dataclass
+class GenreIssue:
+    level: str
+    code: str
+    message: str
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+@dataclass
+class GenreReport:
+    stack: str
+    issues: list[GenreIssue] = field(default_factory=list)
+
+    @property
+    def ok(self) -> bool:
+        return not any(item.level == "error" for item in self.issues)
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "stack": self.stack,
+            "ok": self.ok,
+            "issues": [item.to_dict() for item in self.issues],
+        }
+
+
+def validate_bundle(bundle: ConfigBundle) -> GenreReport:
+    report = GenreReport(stack=bundle.stack_id)
+    pools = {key.split(":", 1)[0] for key in bundle.templates}
+    for action_id, action in bundle.actions.items():
+        if action.default_template_pool and action.default_template_pool not in pools:
+            report.issues.append(
+                GenreIssue("error", "missing_pool", f"动作 {action_id} 的模板池 {action.default_template_pool} 不存在")
+            )
+    for tree in bundle.trees.values():
+        for root in tree.roots.values():
+            for node in _nodes(root):
+                if node.type == "Action" and node.action_id and node.action_id not in bundle.actions:
+                    report.issues.append(
+                        GenreIssue("error", "missing_action", f"行为树 {tree.id} 引用了不存在的动作 {node.action_id}")
+                    )
+    location_types = {item.type for item in bundle.world.world_map.locations.values()}
+    category_ids = {category.id for category in bundle.world.goal_categories}
+    base_scents = set(BASE_SCENT_TYPES)
+    configured_scents = set(bundle.world.perception.get("scent_types", base_scents))
+    for scent in configured_scents - base_scents:
+        report.issues.append(
+            GenreIssue("error", "unknown_scent", f"世界配置包含未知气味 {scent}")
+        )
+    allowed_scents = base_scents | set(bundle.world.perception.get("custom_scent_types", []))
+    for character in bundle.characters.values():
+        for scent in (character.perception or {}).get("scent_types", []) or []:
+            if scent not in allowed_scents:
+                report.issues.append(
+                    GenreIssue(
+                        "error",
+                        "unknown_scent",
+                        f"角色 {character.id} 的气味类型 {scent} 不在允许列表里",
+                    )
+                )
+        if character.behavior_tree_id and character.behavior_tree_id not in bundle.trees:
+            report.issues.append(
+                GenreIssue("error", "missing_tree", f"角色 {character.id} 的行为树不存在")
+            )
+        for goal in character.goals:
+            if goal.category and goal.category not in category_ids:
+                report.issues.append(
+                    GenreIssue(
+                        "error",
+                        "unknown_goal_category",
+                        f"目标 {goal.id} 的类别 {goal.category} 不在允许列表里",
+                    )
+                )
+            for key in goal.scene_goals_by_location:
+                if key not in location_types:
+                    report.issues.append(
+                        GenreIssue("warning", "unknown_location_type", f"目标 {goal.id} 的地点类型 {key} 不在世界地图里")
+                    )
+    for entry in bundle.templates.values():
+        for text in (entry.template, *entry.variants):
+            for name in PLACEHOLDER.findall(text):
+                if name not in entry.variables:
+                    report.issues.append(
+                        GenreIssue("error", "missing_variable", f"模板 {entry.template_id} 缺少变量 {name}")
+                    )
+    for location_type, category in bundle.world.location_lexicon.items():
+        if f"scene_atmospheres:{category}" not in bundle.lexicon:
+            report.issues.append(
+                GenreIssue("warning", "missing_atmosphere", f"地点类型 {location_type} 的场景氛围 {category} 不存在")
+            )
+        if f"place_props:{location_type}" not in bundle.lexicon and "place_props:default" not in bundle.lexicon:
+            report.issues.append(
+                GenreIssue("warning", "missing_props", f"地点类型 {location_type} 没有可用物件池")
+            )
+    return report
+
+
+def _nodes(node: Any) -> list[Any]:
+    result = [node]
+    for child in node.children:
+        result.extend(_nodes(child))
+    return result

@@ -1,0 +1,86 @@
+"""感知系统：按视觉、听觉、嗅觉范围过滤世界事件。"""
+
+from __future__ import annotations
+
+from typing import Any
+
+BASE_SCENT_TYPES = (
+    "blood",
+    "medicine",
+    "horse",
+    "smoke",
+    "incense",
+    "rot",
+    "rain",
+    "fire",
+)
+
+DEFAULTS = {
+    "sight_range": 1,
+    "hearing_range": 2,
+    "scent_range": 0,
+    "night_penalty": 1,
+}
+
+
+class PerceptionSystem:
+    def __init__(self, bundle: Any, blackboard: Any, world_map: Any) -> None:
+        self._bundle = bundle
+        self._board = blackboard
+        self._map = world_map
+        self._config = dict(bundle.world.perception or {})
+
+    def ranges(self, character_id: str) -> dict[str, int]:
+        phase = str(self._board.get("in_game_time.phase", "夜") or "夜")
+        penalty = int(self._config.get("night_penalty", DEFAULTS["night_penalty"])) if phase == "夜" else 0
+        character = self._bundle.character(character_id)
+        trait = character.perception or {}
+        sight = int(trait.get("sight_range", self._config.get("sight_range", DEFAULTS["sight_range"])))
+        hearing = int(trait.get("hearing_range", self._config.get("hearing_range", DEFAULTS["hearing_range"])))
+        scent = int(trait.get("scent_range", self._config.get("scent_range", DEFAULTS["scent_range"])))
+        sight = max(0, sight - penalty)
+        hearing = max(0, hearing - penalty)
+        scent = max(0, scent)
+        statuses = self._board.get(f"characters.{character_id}.current.status_effects", []) or []
+        if "受伤" in statuses or "中毒" in statuses:
+            sight = max(0, sight - 1)
+            hearing = max(0, hearing - 1)
+        return {"sight": sight, "hearing": hearing, "scent": scent}
+
+    def observe(self, character_id: str) -> list[dict[str, Any]]:
+        events = self._board.get(f"characters.{character_id}.known.events", []) or []
+        cursor = int(self._board.get(f"perception_cursor.{character_id}", 0) or 0)
+        visible = [
+            event
+            for event in events
+            if int(event.get("tick", 0) or 0) >= cursor and self._visible(character_id, event)
+        ]
+        self._board.set(f"perception_cursor.{character_id}", self._board.sim_tick())
+        return visible
+
+    def _visible(self, character_id: str, event: dict[str, Any]) -> bool:
+        if event.get("visibility") == "private" and event.get("source") != character_id:
+            return False
+        distance = self._map.distance(
+            str(event.get("location", "")),
+            self._board.location(character_id),
+        )
+        if distance <= 0:
+            return True
+        ranges = self.ranges(character_id)
+        if distance <= ranges["sight"] or distance <= ranges["hearing"]:
+            return True
+        if event.get("type") == "npc_dialogue":
+            return False
+        scent = str(event.get("scent", ""))
+        if not scent or distance > ranges["scent"]:
+            return False
+        location = self._bundle.world.world_map.locations.get(str(event.get("location", "")))
+        if location is not None and not location.scent:
+            return False
+        allowed = self.scent_types(character_id)
+        return not allowed or scent in allowed
+
+    def scent_types(self, character_id: str) -> set[str]:
+        trait = self._bundle.character(character_id).perception or {}
+        return {str(item) for item in trait.get("scent_types", []) if item}

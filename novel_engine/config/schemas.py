@@ -1,0 +1,672 @@
+"""配置模型。引擎只理解少量字段，其余字段允许用户自定义。"""
+
+from __future__ import annotations
+
+from typing import Any, Literal
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+from novel_engine.errors import ConfigError
+
+
+class FlexibleModel(BaseModel):
+    model_config = ConfigDict(extra="allow", populate_by_name=True)
+
+
+class ConfigStackLayer(FlexibleModel):
+    name: str
+    path: str
+    required: bool = True
+
+
+class MergeStrategy(FlexibleModel):
+    arrays: Literal["append", "override"] = "append"
+    objects: Literal["deep_merge", "override"] = "deep_merge"
+    scalars: Literal["override"] = "override"
+
+
+class ConfigStack(FlexibleModel):
+    layers: list[ConfigStackLayer] = Field(min_length=1)
+    merge_strategy: MergeStrategy = Field(default_factory=MergeStrategy)
+
+
+class PhaseConfig(FlexibleModel):
+    id: str
+    name: str
+    description: str = ""
+    goal_factor: float = 1.0
+
+
+class PhaseTransition(FlexibleModel):
+    from_phase: str = Field(alias="from")
+    to: str
+    condition: dict[str, Any]
+    priority: int = 10
+
+
+class ChapterMode(FlexibleModel):
+    mode: Literal["single", "alternating", "convergence"] = "single"
+    min_pov_paragraphs: int = 3
+    pov_switch_marker: str = "***"
+
+
+class MetaConfig(FlexibleModel):
+    id: str
+    name: str
+    tagline: str = ""
+    description: str = ""
+    protagonist: str
+    target_words: int = Field(default=1800, ge=300, le=10000)
+    min_words: int = Field(default=1200, ge=200, le=8000)
+    max_words: int = Field(default=2600, ge=400, le=12000)
+    seed: int | None = None
+    phases: list[PhaseConfig] = Field(default_factory=list)
+    phase_transitions: list[PhaseTransition] = Field(default_factory=list)
+    chapter_modes: ChapterMode = Field(default_factory=ChapterMode)
+    cover_glyph: str = "墨"
+    palette: list[str] = Field(default_factory=lambda: ["#10141a", "#b23a2f", "#c9a25e"])
+    initial_flags: dict[str, Any] = Field(default_factory=dict)
+    initial_scene: dict[str, Any] = Field(default_factory=dict)
+    instance_mode: bool = False
+    hub_location: str = "hub"
+
+    @model_validator(mode="after")
+    def check_words(self) -> MetaConfig:
+        if not self.min_words <= self.target_words <= self.max_words:
+            raise ValueError("target_words 必须位于 min_words 与 max_words 之间")
+        return self
+
+
+class PowerSystemConfig(FlexibleModel):
+    type: Literal["none", "level_based", "skill_based", "custom"] = "none"
+    config: dict[str, Any] = Field(default_factory=dict)
+
+
+class WorldMapLocation(FlexibleModel):
+    type: str = "town"
+    connections: dict[str, int] = Field(default_factory=dict)
+    scent: bool = True
+
+
+class WorldMapConfig(FlexibleModel):
+    locations: dict[str, WorldMapLocation] = Field(min_length=1)
+
+
+class TimeConfig(FlexibleModel):
+    start_tick: int = 0
+    periods: list[str] = Field(default_factory=lambda: ["子时", "丑时", "寅时", "卯时", "辰时", "巳时", "午时", "未时", "申时", "酉时", "戌时", "亥时"])
+    ticks_per_period: int = 2
+
+
+class SimulationFrequencyConfig(FlexibleModel):
+    near_distance: int = 1
+    near: int = 1
+    mid_distance: int = 3
+    mid: int = 3
+    far: int = 6
+
+
+class GoalCategoryConfig(FlexibleModel):
+    id: str
+    label: str = ""
+    priority: int = 0
+    keywords: dict[str, int] = Field(default_factory=dict)
+
+
+class WorldConfig(FlexibleModel):
+    name: str
+    tagline: str = ""
+    power_system: PowerSystemConfig = Field(default_factory=PowerSystemConfig)
+    world_map: WorldMapConfig
+    time: TimeConfig = Field(default_factory=TimeConfig)
+    npc_schedules: dict[str, Any] = Field(default_factory=dict)
+    rumor_settings: dict[str, Any] = Field(default_factory=dict)
+    event_settings: dict[str, Any] = Field(default_factory=dict)
+    status_duration_modifiers: dict[str, float] = Field(default_factory=dict)
+    location_lexicon: dict[str, str] = Field(default_factory=dict)
+    perception: dict[str, Any] = Field(default_factory=dict)
+    goal_categories: list[GoalCategoryConfig] = Field(default_factory=list)
+    default_location_lexicon: str = "default"
+    simulation_frequency: SimulationFrequencyConfig = Field(default_factory=SimulationFrequencyConfig)
+
+
+class GoalConfig(FlexibleModel):
+    id: str
+    owner: str = ""
+    priority: int = 5
+    lifetime: Literal["persistent", "episode"] = "persistent"
+    statement: str = ""
+    category: str = ""
+    scene_goal: str = ""
+    scene_goals: list[str] = Field(default_factory=list)
+    scene_goals_by_location: dict[str, list[str]] = Field(default_factory=dict)
+    origin: dict[str, Any] | None = None
+    activation: dict[str, Any] = Field(default_factory=dict)
+    taboo: list[str] = Field(default_factory=list)
+    completion: dict[str, Any] = Field(default_factory=dict)
+
+
+class NeedConfig(FlexibleModel):
+    id: str
+    owner: str = ""
+    kind: Literal["physiological", "safety", "social", "esteem", "psychological"] = "psychological"
+    value: float = Field(default=50, ge=0, le=100)
+    decay: dict[str, Any] = Field(default_factory=lambda: {"per_tick": 1})
+    satisfy: list[str] = Field(default_factory=list)
+    threshold: dict[str, float] = Field(default_factory=lambda: {"urgent": 30, "critical": 15})
+    on_urgent: dict[str, Any] = Field(default_factory=dict)
+    on_critical: dict[str, Any] = Field(default_factory=dict)
+
+
+class MemoryConfig(FlexibleModel):
+    memory_id: str
+    owner: str = ""
+    type: Literal["episodic", "hearsay", "inferred", "origin"] = "episodic"
+    tick: int = 0
+    location: str = ""
+    participants: list[str] = Field(default_factory=list)
+    content: str = ""
+    importance: float = Field(default=50, ge=0, le=100)
+    trigger: dict[str, Any] = Field(default_factory=dict)
+    effects: dict[str, Any] = Field(default_factory=dict)
+    decay: dict[str, Any] = Field(default_factory=dict)
+
+
+class VoiceConfig(FlexibleModel):
+    verbs: list[str] = Field(default_factory=list)
+    descriptors: list[str] = Field(default_factory=list)
+    speech: list[str] = Field(default_factory=list)
+
+
+class CharacterConfig(FlexibleModel):
+    id: str
+    name: str
+    role: Literal["protagonist", "ally", "rival", "antagonist", "mentor", "npc"] = "npc"
+    tier: int = Field(default=0, ge=0, le=3)
+    persistent: dict[str, Any] = Field(default_factory=dict)
+    current: dict[str, Any] = Field(default_factory=dict)
+    known: dict[str, Any] = Field(default_factory=dict)
+    goals: list[GoalConfig] = Field(default_factory=list)
+    needs: list[NeedConfig] = Field(default_factory=list)
+    language_fingerprint: dict[str, Any] = Field(default_factory=dict)
+    perception: dict[str, Any] = Field(default_factory=dict)
+    pov_weight: float = Field(default=0.0, ge=0.0, le=5.0)
+    voice: VoiceConfig = Field(default_factory=VoiceConfig)
+    behavior_tree_id: str | None = None
+
+    @model_validator(mode="after")
+    def fill_owners(self) -> CharacterConfig:
+        for goal in self.goals:
+            goal.owner = goal.owner or self.id
+        for need in self.needs:
+            need.owner = need.owner or self.id
+        for memory in self.known.get("memory", []):
+            if isinstance(memory, dict):
+                memory["owner"] = memory.get("owner") or self.id
+        return self
+
+
+class CharactersFile(FlexibleModel):
+    characters: list[CharacterConfig] = Field(min_length=1)
+
+
+class EffectConfig(FlexibleModel):
+    type: str
+    target: str | None = None
+    goal_id: str | None = None
+    amount: float | None = None
+    content: str | None = None
+    owner: str | None = None
+    importance: float | None = None
+    to: str | None = None
+    status: str | None = None
+    need_id: str | None = None
+    delta: float | None = None
+    key: str | None = None
+    value: Any = None
+
+
+class SceneEffectConfig(FlexibleModel):
+    target: Literal["scene", "flags", "character"] = "scene"
+    key: str
+    value: Any = None
+    character_id: str = ""
+
+
+class StateTransitionConfig(FlexibleModel):
+    clear: list[str] = Field(default_factory=list)
+    keep: list[str] = Field(default_factory=list)
+    migrate: list[str] = Field(default_factory=list)
+
+
+class ActionProfile(FlexibleModel):
+    label: str = ""
+    category: str = "action"
+    tags: list[str] = Field(default_factory=list)
+    base_duration: int = Field(default=1, ge=1, le=48)
+    min_duration: int = Field(default=1, ge=1, le=48)
+    max_duration: int = Field(default=8, ge=1, le=96)
+    render_mode: Literal["narrative", "montage", "panel", "custom"] = "narrative"
+    triggers_dialogue_manager: bool = False
+    triggers_rule_check: bool = False
+    default_template_pool: str = ""
+    goal_affinity: dict[str, float] = Field(default_factory=dict)
+    completion_effects: list[EffectConfig] = Field(default_factory=list)
+    state_transition: StateTransitionConfig | None = None
+    target: str = ""
+    target_role: str = ""
+    scent: str = ""
+    intervention_keywords: list[str] = Field(default_factory=list)
+    scene_effects: list[SceneEffectConfig] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def check_duration(self) -> ActionProfile:
+        if self.min_duration > self.max_duration:
+            raise ValueError("min_duration 不能大于 max_duration")
+        return self
+
+
+class ActionsFile(FlexibleModel):
+    action_profiles: dict[str, ActionProfile] = Field(min_length=1)
+
+
+class BTNode(FlexibleModel):
+    type: str
+    name: str | None = None
+    comment: str | None = None
+    condition: dict[str, Any] | str | None = None
+    children: list[BTNode] = Field(default_factory=list)
+    action_id: str | None = None
+    params: dict[str, Any] = Field(default_factory=dict)
+    base_duration: int | None = None
+    style_tags: list[str] = Field(default_factory=list)
+    weight: float = Field(default=1.0, gt=0)
+    goal_binding: str | None = None
+    max_iterations: int = Field(default=3, ge=1, le=20)
+    interactive: bool = False
+    interactive_prompt: str = ""
+
+
+class BehaviorTreeConfig(FlexibleModel):
+    id: str
+    goal_bindings: dict[str, str] = Field(default_factory=dict)
+    default_root: str
+    roots: dict[str, BTNode] = Field(min_length=1)
+
+
+class BehaviorTreesFile(FlexibleModel):
+    trees: list[BehaviorTreeConfig] = Field(min_length=1)
+
+
+class ConvergenceConfig(FlexibleModel):
+    required: list[str] = Field(default_factory=list)
+    by_chapter: int = 0
+    mechanism: Literal["natural", "forced"] = "natural"
+
+
+class ArcForeshadowingConfig(FlexibleModel):
+    plants: list[str] = Field(default_factory=list)
+    reaps: list[str] = Field(default_factory=list)
+
+
+class ArcConfig(FlexibleModel):
+    id: str
+    name: str
+    target_chapters: list[int] = Field(default_factory=list)
+    phases: dict[str, list[int]] = Field(default_factory=dict)
+    phase_intensity: dict[str, float] = Field(default_factory=dict)
+    required_characters: list[str] = Field(default_factory=list)
+    key_events: list[str] = Field(default_factory=list)
+    foreshadowing: ArcForeshadowingConfig = Field(default_factory=ArcForeshadowingConfig)
+    convergence: ConvergenceConfig | None = None
+
+
+class ArcsFile(FlexibleModel):
+    arcs: list[ArcConfig] = Field(default_factory=list)
+
+
+class ForeshadowingConfig(FlexibleModel):
+    id: str
+    content: str
+    planted_chapter: int = 0
+    planted_by: str = ""
+    reap_in_arc: str = ""
+    deadline_chapter: int = 0
+    candidate_actions: list[str] = Field(default_factory=list)
+    status: Literal["pending", "reaped", "overdue", "orphaned"] = "pending"
+
+
+class ForeshadowingFile(FlexibleModel):
+    foreshadowing: list[ForeshadowingConfig] = Field(default_factory=list)
+
+
+class ValueOppositionConfig(FlexibleModel):
+    pole_a: str
+    pole_b: str
+
+
+class MotifConfig(FlexibleModel):
+    id: str
+    description: str = ""
+    recurrence_interval: int = Field(default=6, ge=1)
+    action_ids: list[str] = Field(default_factory=list)
+    tags: list[str] = Field(default_factory=list)
+
+
+class ImageConfig(FlexibleModel):
+    id: str
+    object: str
+    meaning: str = ""
+
+
+class AuthorialIntentConfig(FlexibleModel):
+    theme: str = ""
+    value_opposition: list[ValueOppositionConfig] = Field(default_factory=list)
+    motifs: list[MotifConfig] = Field(default_factory=list)
+    images: list[ImageConfig] = Field(default_factory=list)
+
+
+class EmotionPointConfig(FlexibleModel):
+    chapter: int = Field(ge=1)
+    emotion: str
+    intensity: float = Field(ge=0.0, le=1.0)
+
+
+class EmotionCurveConfig(FlexibleModel):
+    id: str
+    arc_id: str = ""
+    points: list[EmotionPointConfig] = Field(default_factory=list)
+
+
+class TimeSpanConfig(FlexibleModel):
+    ticks: int = Field(default=0, ge=0)
+    days: int = Field(default=0, ge=0)
+    months: int = Field(default=0, ge=0)
+    years: int = Field(default=0, ge=0)
+
+
+class TimeSkipConfig(FlexibleModel):
+    from_chapter: int = Field(ge=0)
+    to_chapter: int = Field(ge=1)
+    span: TimeSpanConfig = Field(default_factory=TimeSpanConfig)
+    render: Literal["omit", "summary", "montage"] = "summary"
+    sync: list[str] = Field(default_factory=lambda: ["needs", "relationships", "world_events"])
+    forbid_events: list[str] = Field(default_factory=list)
+
+
+class NarrationConfig(FlexibleModel):
+    reliability: Literal["reliable", "biased", "withholding"] = "reliable"
+    bias_source: str = ""
+    withhold: list[str] = Field(default_factory=list)
+    bias_rendering: dict[str, str] = Field(default_factory=dict)
+
+
+class TrapTriggerConfig(FlexibleModel):
+    condition: dict[str, Any] | None = None
+    chapter_range: list[int] = Field(default_factory=list)
+    probability: float = Field(default=1.0, ge=0.0, le=1.0)
+
+
+class TwistEffectConfig(FlexibleModel):
+    type: str
+    item: str = ""
+    actual_effect: str = ""
+    reveal_delay_ticks: int = Field(default=0, ge=0)
+    content: str = ""
+    key: str = ""
+    value: Any = None
+    target: str = ""
+    delta: float = 0.0
+    action_id: str = ""
+    category: str = ""
+    params: dict[str, Any] = Field(default_factory=dict)
+
+
+class TwistEventConfig(FlexibleModel):
+    id: str
+    name: str = ""
+    trigger: TrapTriggerConfig = Field(default_factory=TrapTriggerConfig)
+    effect: TwistEffectConfig
+    foreshadowing: dict[str, Any] = Field(default_factory=dict)
+
+
+class HiddenRuleConfig(FlexibleModel):
+    id: str
+    surface_rule: str = ""
+    actual_rule: str = ""
+    discovery: dict[str, Any] = Field(default_factory=dict)
+    narrative_on_discovery: str = ""
+    consequence_if_not_discovered: dict[str, Any] = Field(default_factory=dict)
+
+
+class BetrayalEventConfig(FlexibleModel):
+    id: str
+    character: str
+    narration: str = ""
+    trigger: TrapTriggerConfig = Field(default_factory=TrapTriggerConfig)
+    effect: dict[str, Any] = Field(default_factory=dict)
+    retroactive_foreshadowing: dict[str, Any] = Field(default_factory=dict)
+
+
+class InstanceWorldRulesConfig(FlexibleModel):
+    setting: str = ""
+    physics: str = "normal"
+    power_restriction: str = "none"
+    map: dict[str, Any] = Field(default_factory=dict)
+    surface_rule: str = ""
+    hidden_rules: list[dict[str, Any]] = Field(default_factory=list)
+    twist_events: list[dict[str, Any]] = Field(default_factory=list)
+    npcs: list[dict[str, Any]] = Field(default_factory=list)
+    boss: dict[str, Any] | None = None
+
+
+class InstanceRewardConfig(FlexibleModel):
+    base: dict[str, Any] = Field(default_factory=dict)
+    hidden_rule_discovered: dict[str, Any] = Field(default_factory=dict)
+    all_npcs_saved: dict[str, Any] = Field(default_factory=dict)
+
+
+class InstanceFailureConfig(FlexibleModel):
+    death: str = ""
+    timeout: str = ""
+
+
+class InstanceTemplateConfig(FlexibleModel):
+    instance_id: str
+    instance_name: str = ""
+    difficulty: int = Field(default=1, ge=1, le=10)
+    world_rules: InstanceWorldRulesConfig = Field(default_factory=InstanceWorldRulesConfig)
+    entry_condition: dict[str, Any] | None = None
+    reward: InstanceRewardConfig = Field(default_factory=InstanceRewardConfig)
+    failure_consequence: InstanceFailureConfig = Field(default_factory=InstanceFailureConfig)
+
+
+class InstancesFile(FlexibleModel):
+    instances: list[InstanceTemplateConfig] = Field(default_factory=list)
+
+
+class PovConfig(FlexibleModel):
+    base_weight: float = 1.0
+    side_weight: float = 0.7
+    phase_factors: dict[str, float] = Field(default_factory=lambda: {"setup": 0.8, "climax": 1.5})
+    urgent_threshold: float = 30.0
+    urgent_statuses: list[str] = Field(default_factory=list)
+    freshness_span: float = 10.0
+
+
+class SceneSettingsConfig(FlexibleModel):
+    max_actions: int = 30
+    category_change_after: int = 16
+    location_change_after: int = 12
+    max_scenes: int = 3
+    max_chapter_actions: int = 60
+    clues_per_scene: int = 2
+    completion_flag: str = ""
+    completion_action: str = ""
+
+
+class ObstacleRuleConfig(FlexibleModel):
+    condition: dict[str, Any]
+    text: str
+
+
+class SceneTextConfig(FlexibleModel):
+    obstacle_rules: list[ObstacleRuleConfig] = Field(default_factory=list)
+    default_obstacle: str = "没有明显阻碍，但信息还不完整"
+    default_goal: str = "观察现场，确认下一步"
+    default_goals: list[str] = Field(default_factory=list)
+    opening_hooks: list[str] = Field(default_factory=list)
+    closing_hooks: list[str] = Field(default_factory=list)
+    release_goals: list[str] = Field(default_factory=list)
+    release_obstacles: list[str] = Field(default_factory=list)
+    release_closes: list[str] = Field(default_factory=list)
+    frame_template: str = "{time}，{location}。{protagonist}要{goal}，{obstacle}。"
+    frame_templates: list[str] = Field(default_factory=list)
+    revisit_frame_templates: list[str] = Field(default_factory=list)
+    continuation_frame_templates: list[str] = Field(default_factory=list)
+    turn_texts: dict[str, str | list[str]] = Field(default_factory=dict)
+    turn_text: str = "张力到达临界点，结果偏离了原本的预期。"
+    turn_text_pool: list[str] = Field(default_factory=list)
+    exit_text: str = "场景结束，世界状态发生变化。"
+    exit_texts: list[str] = Field(default_factory=list)
+    transition_templates: list[str] = Field(default_factory=list)
+    category_labels: dict[str, str] = Field(default_factory=dict)
+
+
+class NarrativeConfig(FlexibleModel):
+    phases: list[PhaseConfig] = Field(default_factory=list)
+    phase_transitions: list[PhaseTransition] = Field(default_factory=list)
+    chapter_modes: ChapterMode = Field(default_factory=ChapterMode)
+    authorial_intent: AuthorialIntentConfig | None = None
+    emotion_curves: list[EmotionCurveConfig] = Field(default_factory=list)
+    time_skips: list[TimeSkipConfig] = Field(default_factory=list)
+    narration: NarrationConfig | None = None
+    twist_events: list[TwistEventConfig] = Field(default_factory=list)
+    hidden_rules: list[HiddenRuleConfig] = Field(default_factory=list)
+    betrayal_events: list[BetrayalEventConfig] = Field(default_factory=list)
+    pov: PovConfig = Field(default_factory=PovConfig)
+    scene_settings: SceneSettingsConfig = Field(default_factory=SceneSettingsConfig)
+    scene_text: SceneTextConfig = Field(default_factory=SceneTextConfig)
+
+
+class SentenceStyle(FlexibleModel):
+    max_length: int = Field(default=24, ge=6, le=200)
+    llm_max_length: int = Field(default=42, ge=12, le=120)
+    prefer_period: bool = True
+    prefer_exclamation: bool = False
+
+
+class LexiconStyle(FlexibleModel):
+    descriptor_pool: str = "default"
+    verb_pool: str = "default"
+    replacements: dict[str, str] = Field(default_factory=dict)
+
+
+class ImageryStyle(FlexibleModel):
+    domain: str = "default"
+    density: float = Field(default=0.3, ge=0.0, le=1.0)
+
+
+class PunctuationStyle(FlexibleModel):
+    period_ratio: float = Field(default=0.7, ge=0.0, le=1.0)
+    exclamation_ratio: float = Field(default=0.1, ge=0.0, le=1.0)
+    ellipsis_ratio: float = Field(default=0.2, ge=0.0, le=1.0)
+
+
+class WeaverStyle(FlexibleModel):
+    connector_style: Literal["minimal", "explicit", "literary"] = "minimal"
+    connectors: dict[str, list[str]] = Field(default_factory=dict)
+
+
+class StyleProfile(FlexibleModel):
+    description: str = ""
+    detail_chance: float = Field(default=0.35, ge=0.0, le=1.0)
+    samples: list[str] = Field(default_factory=list)
+    sentence: SentenceStyle = Field(default_factory=SentenceStyle)
+    lexicon: LexiconStyle = Field(default_factory=LexiconStyle)
+    imagery: ImageryStyle = Field(default_factory=ImageryStyle)
+    punctuation: PunctuationStyle = Field(default_factory=PunctuationStyle)
+    weaver: WeaverStyle = Field(default_factory=WeaverStyle)
+
+
+class StyleProfilesFile(FlexibleModel):
+    styles: dict[str, StyleProfile] = Field(min_length=1)
+
+
+MODALITIES: tuple[tuple[str, str], ...] = (
+    ("text", "文本"),
+    ("image", "图像"),
+    ("audio", "音频"),
+    ("video", "视频"),
+    ("file", "文件"),
+)
+Modality = Literal["text", "image", "audio", "video", "file"]
+_ENV_NAME = r"^[A-Za-z_][A-Za-z0-9_]*$"
+
+
+class LLMModelConfig(FlexibleModel):
+    id: str = Field(min_length=1, max_length=64)
+    label: str = Field(default="", max_length=80)
+    base_url: str = "https://api.openai.com/v1"
+    model: str = Field(default="gpt-4o-mini", min_length=1, max_length=128)
+    api_key_env: str = Field(default="OPENAI_API_KEY", pattern=_ENV_NAME)
+    input_modalities: list[Modality] = Field(default_factory=lambda: ["text"], min_length=1)
+    output_modalities: list[Modality] = Field(default_factory=lambda: ["text"], min_length=1)
+    temperature: float = Field(default=0.7, ge=0.0, le=2.0)
+    max_tokens: int = Field(default=800, ge=64, le=262144)
+    timeout: float = Field(default=30.0, gt=0.0, le=600.0)
+    thinking: Literal["auto", "enabled", "disabled"] = "auto"
+
+    @property
+    def text_capable(self) -> bool:
+        return "text" in self.input_modalities and "text" in self.output_modalities
+
+
+class LLMConfig(FlexibleModel):
+    renderer: Literal["template", "llm"] = "template"
+    active_model: str = "default"
+    models: list[LLMModelConfig] = Field(
+        default_factory=lambda: [LLMModelConfig(id="default", label="默认模型")],
+        min_length=1,
+    )
+    cache: bool = True
+    cache_dir: str = ".cache/llm"
+
+    @model_validator(mode="after")
+    def _check_models(self) -> LLMConfig:
+        ids = [model.id for model in self.models]
+        if len(set(ids)) != len(ids):
+            raise ValueError("模型 id 重复")
+        if self.active_model not in ids:
+            raise ValueError(f"当前模型不存在：{self.active_model}")
+        if self.renderer == "llm" and not self.get_model().text_capable:
+            raise ValueError("大模型渲染要求当前模型支持文本输入与文本输出")
+        return self
+
+    def get_model(self, model_id: str | None = None) -> LLMModelConfig:
+        target = model_id or self.active_model
+        for model in self.models:
+            if model.id == target:
+                return model
+        raise ConfigError(f"模型不存在：{target}")
+
+
+class TemplateVariable(FlexibleModel):
+    source: str
+    required: bool = False
+    fallback: str | None = None
+
+
+class TemplateEntry(FlexibleModel):
+    template_id: str
+    category: Literal["action", "dialogue", "description", "transition"] = "action"
+    tags: list[str] = Field(default_factory=list)
+    template: str
+    variables: dict[str, TemplateVariable] = Field(default_factory=dict)
+    conditions: list[dict[str, Any]] = Field(default_factory=list)
+    weight: float = Field(default=1.0, gt=0)
+    cooldown_turns: int = Field(default=0, ge=0)
+    variants: list[str] = Field(default_factory=list)
+
+
+BTNode.model_rebuild()

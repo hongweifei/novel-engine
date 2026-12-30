@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0b1016" />
+    <title>墨机 · 小说生成引擎</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/css/app.css" />
+  </head>
+  <body data-theme="ink">
+    <svg class="svg-sprite" aria-hidden="true">
+      <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+      <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z"/></symbol>
+      <symbol id="i-swap" viewBox="0 0 24 24"><path d="M7 4 3 8l4 4M3 8h13a4 4 0 0 1 4 4M17 20l4-4-4-4M21 16H8a4 4 0 0 1-4-4"/></symbol>
+      <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+      <symbol id="i-type" viewBox="0 0 24 24"><path d="M4 7V4h16v3M9 20h6M12 4v16"/></symbol>
+      <symbol id="i-pulse" viewBox="0 0 24 24"><path d="M3 12h4l2-7 4 14 2-7h6"/></symbol>
+      <symbol id="i-wind" viewBox="0 0 24 24"><path d="M3 8h11a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h7"/></symbol>
+      <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+      <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5ZM3 12l9 5 9-5M3 16l9 5 9-5"/></symbol>
+      <symbol id="i-spark" viewBox="0 0 24 24"><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3ZM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16Z"/></symbol>
+      <symbol id="i-edit" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5Z"/></symbol>
+      <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 4v7h-7"/></symbol>
+      <symbol id="i-code" viewBox="0 0 24 24"><path d="m8 9-4 3 4 3M16 9l4 3-4 3M14 5l-4 14"/></symbol>
+      <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+      <symbol id="i-feather" viewBox="0 0 24 24"><path d="M20.2 3.8a6 6 0 0 0-8.5 0L4 11.5V20h8.5l7.7-7.7a6 6 0 0 0 0-8.5ZM16 8l-8.5 8.5M14 4l6 6"/></symbol>
+      <symbol id="i-close" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+      <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol>
+      <symbol id="i-command" viewBox="0 0 24 24"><path d="M9 6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3V6Z"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+      <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6"/></symbol>
+      <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-2.8 2.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21h-4v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1L4.2 17l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3v-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9L4.2 7 7 4.2l.1.1a1.7 1.7 0 0 0 1.9.3 1.7 1.7 0 0 0 1-1.5V3h4v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1L19.8 7l-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.5 1h.1v4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></symbol>
+      <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+      <symbol id="i-panel" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></symbol>
+      <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></symbol>
+      <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 4h6a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4V4ZM20 4h-6a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h7V4Z"/></symbol>
+      <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M19 12H5M11 18l-6-6 6-6"/></symbol>
+      <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+      <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1"/></symbol>
+      <symbol id="i-play" viewBox="0 0 24 24"><path d="m8 5 11 7-11 7V5Z"/></symbol>
+      <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></symbol>
+      <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></symbol>
+      <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 2h8l4 4v16H6V2Z"/><path d="M14 2v5h5M9 12h6M9 16h6"/></symbol>
+      <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
+      <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 3 2 21h20L12 3Z"/><path d="M12 9v5M12 17h.01"/></symbol>
+      <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></symbol>
+      <symbol id="i-brain" viewBox="0 0 24 24"><path d="M9 4a3 3 0 0 0-3 3 3 3 0 0 0-1 5.8V15a3 3 0 0 0 3 3h1V4H9ZM15 4a3 3 0 0 1 3 3 3 3 0 0 1 1 5.8V15a3 3 0 0 1-3 3h-1V4h0Z"/></symbol>
+      <symbol id="i-chip" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4"/></symbol>
+      <symbol id="i-heart" viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/></symbol>
+      <symbol id="i-map" viewBox="0 0 24 24"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6ZM9 3v15M15 6v15"/></symbol>
+    </svg>
+
+    <div class="app-shell">
+      <header class="topbar">
+        <div class="brand">
+          <div class="brand-mark">墨</div>
+          <div class="brand-copy">
+            <b>墨机</b>
+            <span>小说生成引擎</span>
+          </div>
+        </div>
+        <div class="topbar-center">
+          <button class="project-title" id="project-title" title="重命名书稿">未命名书稿</button>
+          <span class="status-pill phase-idle" id="status-pill"><i></i><span>未启动</span></span>
+          <span class="connection-dot offline" id="connection-dot" title="实时连接断开"></span>
+        </div>
+        <div class="topbar-actions">
+          <button class="icon-btn mobile-only" id="btn-sidebar" title="打开控制面板">
+            <svg class="icon"><use href="#i-menu"></use></svg>
+          </button>
+          <button class="icon-btn mobile-only" id="btn-inspector" title="打开状态面板">
+            <svg class="icon"><use href="#i-panel"></use></svg>
+          </button>
+          <button class="icon-btn" id="btn-theme" title="切换阅读主题">
+            <svg class="icon"><use href="#i-sun"></use></svg>
+          </button>
+          <button class="ghost-btn" id="btn-export" title="导出 Markdown">
+            <svg class="icon"><use href="#i-download"></use></svg>
+            <span>导出</span>
+          </button>
+          <button class="icon-btn" id="btn-command" title="命令面板 (Ctrl+K)">
+            <svg class="icon"><use href="#i-command"></use></svg>
+          </button>
+          <button class="icon-btn" id="btn-shortcuts" title="快捷键">
+            <svg class="icon"><use href="#i-info"></use></svg>
+          </button>
+        </div>
+      </header>
+
+      <div class="workspace">
+        <aside class="sidebar" id="sidebar">
+          <section class="stack-card" id="stack-card"></section>
+
+          <section class="panel generation-panel">
+            <div class="panel-heading"><span>生成控制</span><span class="badge" id="render-badge">模板</span></div>
+            <label class="field-label" for="style-select">文风</label>
+            <div class="select-wrap">
+              <select id="style-select"></select>
+              <svg class="icon"><use href="#i-chevron"></use></svg>
+            </div>
+            <div class="target-row">
+              <span>目标字数</span>
+              <b id="target-words">1200</b>
+            </div>
+            <button class="primary-btn generate-btn" id="btn-generate">
+              <svg class="icon"><use href="#i-feather"></use></svg>
+              <span class="label">生成一章</span>
+              <kbd>Ctrl ↵</kbd>
+            </button>
+            <div class="button-row">
+              <button class="ghost-btn" id="btn-batch">
+                <svg class="icon"><use href="#i-layers"></use></svg>连续生成
+              </button>
+              <button class="ghost-btn danger" id="btn-stop" disabled>
+                <svg class="icon"><use href="#i-stop"></use></svg>停止
+              </button>
+            </div>
+            <p class="render-health" id="render-health" hidden></p>
+            <div class="pace-control">
+              <div class="pace-head"><span>叙事强度</span><b id="intensity-value">30</b></div>
+              <div class="progress-track large"><i id="intensity-bar" style="width:30%"></i></div>
+              <div class="pace-scale"><span>铺垫</span><span>发展</span><span>高潮</span></div>
+            </div>
+            <label class="interactive-toggle">
+              <input type="checkbox" id="interactive-toggle" />
+              <span>交互决策</span>
+              <small>行为树遇到关键抉择时暂停</small>
+            </label>
+          </section>
+
+          <section class="panel">
+            <div class="panel-heading"><span>叙事阶段</span><span class="badge muted">阶段机</span></div>
+            <ol class="stage-timeline" id="phase-timeline"></ol>
+          </section>
+
+          <section class="panel">
+            <div class="panel-heading"><span>当前卷</span><span class="badge muted" id="arc-phase">setup</span></div>
+            <div id="arc-card"></div>
+          </section>
+
+          <section class="panel intervene-panel">
+            <div class="panel-heading"><span>干预下一段</span><span class="badge muted">人工</span></div>
+            <textarea id="intervene-input" rows="2" placeholder="例如：下一段用信息对峙"></textarea>
+            <div class="chips" id="intervene-chips">
+              <button class="chip" data-intervene="下一段用信息对峙">对峙</button>
+              <button class="chip" data-intervene="下一段去调查线索">调查</button>
+              <button class="chip" data-intervene="下一段询问老周">询问</button>
+              <button class="chip" data-intervene="下一段跟踪黑夹克">跟踪</button>
+              <button class="chip" data-intervene="下一段休息">休息</button>
+            </div>
+            <button class="ghost-btn wide" id="btn-intervene">
+              <svg class="icon"><use href="#i-bolt"></use></svg>提交干预
+            </button>
+          </section>
+
+          <section class="panel">
+            <div class="panel-heading"><span>配置</span><span class="badge muted">JSON</span></div>
+            <div class="config-actions">
+              <button class="ghost-btn" data-action="open-config"><svg class="icon"><use href="#i-code"></use></svg>配置编辑器</button>
+              <button class="ghost-btn" data-action="open-llm-config"><svg class="icon"><use href="#i-chip"></use></svg>模型配置</button>
+              <button class="ghost-btn" data-action="open-tuning"><svg class="icon"><use href="#i-pulse"></use></svg>算法参数</button>
+              <button class="ghost-btn" data-action="reload-config"><svg class="icon"><use href="#i-refresh"></use></svg>重新加载</button>
+              <button class="ghost-btn" data-action="open-style-analyzer"><svg class="icon"><use href="#i-spark"></use></svg>风格分析师</button>
+              <button class="ghost-btn" data-action="open-config-generator"><svg class="icon"><use href="#i-plus"></use></svg>模型配置生成</button>
+            </div>
+          </section>
+        </aside>
+
+        <main class="reader" id="reader">
+          <div class="reader-toolbar">
+            <div class="chapter-nav">
+              <button class="icon-btn" id="btn-prev" title="上一章" disabled>
+                <svg class="icon"><use href="#i-arrow-left"></use></svg>
+              </button>
+              <span id="chapter-position">第 0 章</span>
+              <button class="icon-btn" id="btn-next" title="下一章" disabled>
+                <svg class="icon"><use href="#i-arrow-right"></use></svg>
+              </button>
+            </div>
+            <div class="reader-actions">
+              <button class="ghost-btn small" id="btn-edit" hidden>
+                <svg class="icon"><use href="#i-edit"></use></svg>编辑
+              </button>
+              <button class="ghost-btn small" id="btn-save" hidden>
+                <svg class="icon"><use href="#i-check"></use></svg>保存
+              </button>
+              <button class="ghost-btn small" id="btn-cancel-edit" hidden>取消</button>
+              <button class="ghost-btn small" id="btn-copy" title="复制本章">
+                <svg class="icon"><use href="#i-copy"></use></svg>复制
+              </button>
+              <button class="ghost-btn small" id="btn-chapters">
+                <svg class="icon"><use href="#i-book"></use></svg>目录
+              </button>
+            </div>
+          </div>
+
+          <div class="live-banner" id="live-banner" hidden>
+            <span><i class="live-dot"></i>后台正在生成新章节</span>
+            <button class="text-btn" data-action="follow-live">回到实时</button>
+          </div>
+
+          <article class="paper" id="paper">
+            <div class="empty-state" id="empty-state"></div>
+            <div class="chapter-view" id="chapter-view" hidden>
+              <header class="chapter-header">
+                <div class="chapter-kicker" id="chapter-kicker"></div>
+                <h1 id="chapter-title"></h1>
+                <div class="chapter-meta" id="chapter-meta"></div>
+              </header>
+              <div class="chapter-text" id="chapter-text"></div>
+              <textarea class="chapter-editor" id="chapter-editor" spellcheck="false" hidden></textarea>
+              <footer class="chapter-footer" id="chapter-footer"></footer>
+            </div>
+          </article>
+
+          <div class="reader-status">
+            <span><i class="status-dot"></i>检查点已开启</span>
+            <span>书稿保存在本地 projects/current</span>
+          </div>
+        </main>
+
+        <aside class="inspector" id="inspector">
+          <div class="inspector-tabs" id="inspector-tabs">
+            <button class="active" data-tab="goals">目标</button>
+            <button data-tab="memories">记忆</button>
+            <button data-tab="needs">需求</button>
+            <button data-tab="world">世界</button>
+            <button data-tab="narrative">叙事</button>
+            <button data-tab="evaluation">评估</button>
+          </div>
+          <div class="tab-panel" id="tab-goals"></div>
+          <div class="tab-panel" id="tab-memories" hidden></div>
+          <div class="tab-panel" id="tab-needs" hidden></div>
+          <div class="tab-panel" id="tab-world" hidden></div>
+          <div class="tab-panel" id="tab-narrative" hidden></div>
+          <div class="tab-panel" id="tab-evaluation" hidden></div>
+        </aside>
+      </div>
+
+      <footer class="statusbar">
+        <span class="phase-text phase-idle" id="status-phase">未启动</span>
+        <span class="status-divider"></span>
+        <span id="status-engine">本地引擎</span>
+        <span class="status-divider"></span>
+        <span id="status-words">0 字</span>
+        <span class="status-divider"></span>
+        <span id="status-last-event">等待指令</span>
+        <span class="statusbar-right">v0.1.0 · 目标定义意图，行为树执行意图</span>
+      </footer>
+    </div>
+
+    <div id="toasts" class="toasts" aria-live="polite"></div>
+    <div id="modal-root"></div>
+    <script type="module" src="/js/main.js"></script>
+  </body>
+</html>

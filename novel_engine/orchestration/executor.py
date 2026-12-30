@@ -1,0 +1,359 @@
+"""动作执行：行为树产出动作，应用效果，推进世界，检查叙事陷阱。"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any
+
+from novel_engine.core.models import ActionResult, ArbitrationResult, WorldEvent
+from novel_engine.errors import DecisionPending
+from novel_engine.orchestration.context import EngineContext
+from novel_engine.orchestration.scene_state import build_scene_state
+
+
+@dataclass
+class ActionStep:
+    action: ActionResult
+    paragraph: str
+    notes: list[str]
+    events: list[str]
+    ticks: int
+
+
+class ActionExecutor:
+    def __init__(self, context: EngineContext) -> None:
+        self._context = context
+        self._bundle = context.bundle
+        self._board = context.blackboard
+        self._goals = context.goals
+        self._needs = context.needs
+        self._memory = context.memory
+        self._power = context.power
+        self._narrative = context.narrative
+        self._world = context.world
+        self._behavior = context.behavior
+        self._expression = context.expression
+
+    def execute(
+        self,
+        chapter_no: int,
+        protagonist: str,
+        arbitration: ArbitrationResult,
+        forced_action_id: str | None = None,
+        render: bool = True,
+        advance: bool = True,
+        simulate: bool = False,
+        action: ActionResult | None = None,
+    ) -> ActionStep:
+        actor = protagonist
+        if action is None:
+            action = self._choose_action(actor, arbitration, forced_action_id)
+        if action.action_id == "__choice__":
+            choices = list(action.metadata.get("choices", []) or [])
+            prompt = str(action.metadata.get("prompt", "") or "")
+            self._board.set("pending_choices", choices)
+            self._board.set("pending_prompt", prompt)
+            raise DecisionPending(choices, prompt)
+        is_protagonist = actor == self._bundle.meta.protagonist
+        if is_protagonist:
+            self._board.set_flag("desperate", self._narrative.check_desperation(actor))
+        twist = self._narrative.check_twists(action)
+        if twist:
+            self._apply_trap(twist, action, actor, chapter_no)
+        text = (
+            self._expression.render_action(action, self._board, arbitration.constraints)
+            if render
+            else ""
+        )
+        action.metadata["chapter"] = chapter_no
+        history_key = "action_history" if is_protagonist else "npc_action_history"
+        self._board.set(history_key, (self._board.get(history_key, []) or [])[-80:] + [action.to_dict()])
+        if is_protagonist:
+            self._narrative.record_motif_action(action.action_id, action.style_tags, chapter_no)
+        self._apply_effects(action, actor)
+        self._needs.satisfy(actor, action.category)
+        ticks = max(1, action.actual_duration)
+        if advance:
+            if self._context.simulation is not None:
+                self._context.simulation.tick(ticks)
+            else:
+                self._world.tick(ticks)
+        self._needs.tick(actor, 1)
+        self._memory.decay(actor, ticks)
+        scene = build_scene_state(self._bundle, self._board, self._world, actor)
+        scene["text"] = text
+        if is_protagonist:
+            self._board.set("scene", scene)
+        self._goals.activate(actor, scene)
+        notes: list[str] = []
+        events: list[str] = []
+        if is_protagonist:
+            for discovery in self._narrative.check_hidden_rules(actor):
+                self._board.set_flag("hidden_rule_discovered", True)
+                notes.append(discovery["narrative"])
+                events.append(str(discovery["rule_id"]))
+            for betrayal in self._narrative.check_betrayals():
+                note = self._apply_betrayal(betrayal, actor, chapter_no)
+                if note:
+                    notes.append(note)
+                events.append(str(betrayal["betrayal_id"]))
+            self._context.emit(
+                "paragraph.generated",
+                {
+                    "chapter": chapter_no,
+                    "index": len(self._board.get("action_history", []) or []) - 1,
+                    "text": text,
+                    "action": action.to_dict(),
+                },
+            )
+        elif simulate:
+            self._context.emit(
+                "npc.action",
+                {
+                    "chapter": chapter_no,
+                    "character": actor,
+                    "action": action.action_id,
+                    "location": self._board.location(actor),
+                    "target": action.target_id,
+                },
+            )
+        return ActionStep(action=action, paragraph=text, notes=notes, events=events, ticks=ticks)
+
+    def _choose_action(
+        self,
+        protagonist: str,
+        arbitration: ArbitrationResult,
+        forced_action_id: str | None,
+    ) -> ActionResult:
+        if forced_action_id:
+            return self._behavior.run_action(
+                forced_action_id,
+                protagonist,
+                arbitration.dominant,
+                arbitration.constraints,
+            )
+        return self._behavior.run_for(
+            protagonist,
+            arbitration.dominant,
+            arbitration.constraints,
+            max_actions=1,
+        )[0]
+
+    def _apply_trap(self, twist: Any, action: ActionResult, protagonist: str, chapter_no: int) -> None:
+        effect = twist.effect
+        effect_type = str(effect.get("type", ""))
+        target = str(effect.get("target") or protagonist)
+        if effect_type == "set_flag":
+            self._board.set(f"flags.{effect.get('key')}", effect.get("value"))
+        elif effect_type == "change_relationship":
+            relationships = dict(self._board.get(f"characters.{protagonist}.persistent.relationships", {}) or {})
+            current = relationships.get(target, {"value": 0, "label": ""})
+            current["value"] = max(-100, min(100, int(current.get("value", 0)) + int(effect.get("delta", 0) or 0)))
+            relationships[target] = current
+            self._board.set(f"characters.{protagonist}.persistent.relationships", relationships)
+        elif effect_type == "add_memory":
+            self._memory.add(
+                protagonist,
+                {
+                    "type": "episodic",
+                    "tick": self._board.sim_tick(),
+                    "location": self._board.location(protagonist),
+                    "participants": [protagonist],
+                    "content": effect.get("content", ""),
+                    "importance": 70,
+                    "trigger": {},
+                    "effects": {},
+                    "decay": {"enabled": True},
+                },
+            )
+        elif effect_type == "spawn_event":
+            self._world.broadcast(
+                WorldEvent(
+                    event_id=f"ev_trap_{chapter_no}",
+                    type="trap",
+                    source=protagonist,
+                    location=self._board.location(protagonist),
+                    tick=self._board.sim_tick(),
+                    content=effect.get("content", ""),
+                )
+            )
+        elif effect_type == "kill_character":
+            self._world.handle_death(target)
+        elif effect_type == "force_convergence":
+            self._narrative.force_convergence([protagonist, target], chapter_no)
+        elif effect_type == "item_trait_reveal":
+            self._board.set(f"flags.{effect.get('item', 'item')}_revealed", True)
+        elif effect_type == "reveal_hidden_rule":
+            self._board.set(f"flags.{effect.get('key', 'rule')}_discovered", True)
+        if twist.action_override:
+            if twist.action_override.get("action_id"):
+                action.action_id = str(twist.action_override["action_id"])
+            if twist.action_override.get("category"):
+                action.category = str(twist.action_override["category"])
+            action.params.update(twist.action_override.get("params", {}) or {})
+        action.metadata["twist"] = twist.event_id
+        action.metadata["twist_note"] = twist.note
+
+    def _apply_betrayal(self, betrayal: dict[str, Any], protagonist: str, chapter_no: int) -> str:
+        target = str(betrayal.get("character", ""))
+        effect = betrayal.get("effect", {}) or {}
+        relationship_value = effect.get("relationship_value")
+        if relationship_value is not None:
+            relationships = dict(self._board.get(f"characters.{protagonist}.persistent.relationships", {}) or {})
+            current = relationships.get(target, {"value": 0, "label": ""})
+            current["value"] = int(relationship_value)
+            relationships[target] = current
+            self._board.set(f"characters.{protagonist}.persistent.relationships", relationships)
+        behavior_tree = effect.get("behavior_tree")
+        if behavior_tree:
+            self._board.set(f"characters.{target}.behavior_tree_id", behavior_tree)
+        tier = effect.get("tier")
+        if tier is not None:
+            self._board.set(f"characters.{target}.tier", int(tier))
+        reinterpret = self._narrative.apply_retroactive_foreshadowing(str(betrayal.get("betrayal_id", "")))
+        if reinterpret:
+            self._board.set("retroactive_foreshadowing", reinterpret)
+        name = self._board.name(target)
+        narration = str(betrayal.get("narration", "") or "")
+        if narration:
+            return narration
+        return f"{name}沉默了一会儿，把门轻轻带上。"
+
+    def _apply_effects(self, action: ActionResult, protagonist: str) -> None:
+        profile = self._bundle.action(action.action_id)
+        if action.category in self._bundle.recipe.market.cost_actions:
+            self._board.set_flag("cost_paid", True)
+        for effect in profile.completion_effects:
+            effect_type = effect.type
+            target = effect.target or action.target_id or protagonist
+            if target == "self":
+                target = protagonist
+            if effect_type == "add_progress":
+                self._power.add_progress(target, effect.key or "exp", float(effect.amount or 0))
+                advancements = self._power.check_advancement(target)
+                if advancements:
+                    action.metadata.setdefault("advancements", []).extend(advancements)
+                    self._context.emit(
+                        "power.advanced",
+                        {"character": target, "levels": advancements, "chapter": int(self._board.get("current_chapter", 1) or 1)},
+                    )
+            elif effect_type == "change_resource":
+                resources = dict(self._board.get(f"characters.{target}.persistent.resources", {}) or {})
+                key = str(effect.key or "points")
+                current = int(resources.get(key, 0) or 0)
+                resources[key] = max(0, current + int(effect.amount or 0))
+                self._board.set(f"characters.{target}.persistent.resources", resources)
+            elif effect_type == "change_status":
+                status = dict(self._board.get(f"characters.{target}.persistent.status", {}) or {})
+                key = str(effect.key or "status")
+                current = int(status.get(key, 0) or 0)
+                status[key] = current + int(effect.amount or 0)
+                self._board.set(f"characters.{target}.persistent.status", status)
+            elif effect_type == "unlock_skill":
+                abilities = list(self._board.get(f"characters.{target}.persistent.abilities", []) or [])
+                if effect.key and effect.key not in abilities:
+                    abilities.append(effect.key)
+                    self._board.set(f"characters.{target}.persistent.abilities", abilities)
+            elif effect_type == "apply_status_effect":
+                statuses = list(self._board.get(f"characters.{target}.current.status_effects", []) or [])
+                if effect.status and effect.status not in statuses:
+                    statuses.append(effect.status)
+                    self._board.set(f"characters.{target}.current.status_effects", statuses)
+            elif effect_type == "move_character":
+                destination = effect.to or action.params.get("destination")
+                if destination and "{" in str(destination):
+                    destination = action.params.get("destination") or ""
+                if destination:
+                    self._world.move(target, str(destination))
+            elif effect_type == "raise_goal_urgency":
+                if self._goals.has(str(effect.goal_id)):
+                    self._goals.adjust_urgency(str(effect.goal_id), float(effect.amount or 0), target)
+            elif effect_type == "lower_goal_urgency":
+                if self._goals.has(str(effect.goal_id)):
+                    self._goals.adjust_urgency(str(effect.goal_id), -float(effect.amount or 0), target)
+            elif effect_type == "satisfy_need":
+                if self._needs.has(target, str(effect.need_id)):
+                    self._needs.adjust(target, str(effect.need_id), float(effect.amount or 0))
+            elif effect_type == "add_memory":
+                owner = effect.owner or protagonist
+                self._memory.add(
+                    owner,
+                    {
+                        "type": "episodic",
+                        "tick": self._board.sim_tick(),
+                        "location": self._board.location(owner),
+                        "participants": [protagonist],
+                        "content": effect.content or "",
+                        "importance": float(effect.importance or 50),
+                        "trigger": {},
+                        "effects": {},
+                        "decay": {"enabled": True},
+                    },
+                )
+            elif effect_type == "change_relationship":
+                relationships = dict(self._board.get(f"characters.{protagonist}.persistent.relationships", {}) or {})
+                current = relationships.get(target, {"value": 0, "label": ""})
+                current["value"] = max(-100, min(100, int(current.get("value", 0)) + int(effect.delta or 0)))
+                relationships[target] = current
+                self._board.set(f"characters.{protagonist}.persistent.relationships", relationships)
+            elif effect_type == "spawn_event":
+                self._world.broadcast(
+                    WorldEvent(
+                        event_id=f"ev_{self._board.sim_tick()}",
+                        type="action_visible",
+                        source=protagonist,
+                        location=self._board.location(protagonist),
+                        tick=self._board.sim_tick(),
+                        content=effect.content or action.action_id,
+                    )
+                )
+            elif effect_type == "kill_character":
+                self._world.handle_death(target)
+            elif effect_type == "reveal_hidden_rule":
+                rules = list(self._board.get(f"characters.{protagonist}.known.rules", []) or [])
+                if effect.content and effect.content not in rules:
+                    rules.append(effect.content)
+                    self._board.set(f"characters.{protagonist}.known.rules", rules)
+            elif effect_type == "trigger_twist":
+                self._board.set(f"flags.{effect.key or 'twist'}", True)
+            elif effect_type == "force_convergence":
+                self._narrative.force_convergence(
+                    [protagonist, target],
+                    int(self._board.get("current_chapter", 1) or 1),
+                )
+            elif effect_type == "set_flag":
+                self._board.set(f"flags.{effect.key}", effect.value if effect.value is not None else True)
+        transition = profile.state_transition
+        if transition is not None:
+            self._board.apply_state_transition(
+                protagonist,
+                clear=list(transition.clear),
+                keep=list(transition.keep),
+                migrate=list(transition.migrate),
+            )
+        if action.category in {"combat", "fire_weapon", "verbal_confrontation", "investigation"}:
+            self._world.broadcast(
+                WorldEvent(
+                    event_id=f"ev_{self._board.sim_tick()}_{action.action_id}",
+                    type="action_visible",
+                    source=protagonist,
+                    location=self._board.location(protagonist),
+                    tick=self._board.sim_tick(),
+                    content=f"{self._board.name(protagonist)}在{self._board.location(protagonist)}{profile.label}",
+                )
+            )
+        self._update_scene_after_action(action)
+
+    def _update_scene_after_action(self, action: ActionResult) -> None:
+        profile = self._bundle.action(action.action_id)
+        scene = dict(self._board.scene())
+        scene["action_category"] = action.category
+        for effect in profile.scene_effects:
+            if effect.target == "scene":
+                scene[effect.key] = effect.value
+            elif effect.target == "flags":
+                self._board.set(f"flags.{effect.key}", effect.value)
+            elif effect.target == "character":
+                character_id = effect.character_id or action.character_id
+                self._board.set(f"characters.{character_id}.current.{effect.key}", effect.value)
+        self._board.set("scene", scene)
