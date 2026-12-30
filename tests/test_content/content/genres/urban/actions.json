@@ -1,0 +1,348 @@
+{
+  "action_profiles": {
+    "check_panel": {
+      "label": "查看系统面板",
+      "category": "investigation",
+      "tags": [
+        "system",
+        "clue"
+      ],
+      "intervention_keywords": [
+        "面板",
+        "系统",
+        "任务"
+      ],
+      "base_duration": 1,
+      "min_duration": 1,
+      "max_duration": 2,
+      "default_template_pool": "investigate",
+      "goal_affinity": {
+        "goal_truth": 1.6,
+        "goal_survive": 1.1
+      },
+      "completion_effects": [
+        {
+          "type": "set_flag",
+          "key": "checked_panel",
+          "value": true
+        }
+      ]
+    },
+    "accept_task": {
+      "label": "接受任务",
+      "category": "dialogue",
+      "tags": [
+        "system",
+        "task"
+      ],
+      "intervention_keywords": [
+        "接受",
+        "任务",
+        "接取"
+      ],
+      "base_duration": 1,
+      "min_duration": 1,
+      "max_duration": 2,
+      "default_template_pool": "dialogue",
+      "goal_affinity": {
+        "goal_survive": 1.5,
+        "goal_grow": 1.2
+      },
+      "completion_effects": [
+        {
+          "type": "set_flag",
+          "key": "accepted_task",
+          "value": true
+        },
+        {
+          "type": "change_resource",
+          "key": "points",
+          "amount": 5
+        }
+      ]
+    },
+    "hunt_target": {
+      "label": "猎杀目标",
+      "category": "combat",
+      "tags": [
+        "fight",
+        "kill"
+      ],
+      "intervention_keywords": [
+        "猎杀",
+        "动手",
+        "击杀"
+      ],
+      "base_duration": 3,
+      "min_duration": 2,
+      "max_duration": 5,
+      "default_template_pool": "combat",
+      "goal_affinity": {
+        "goal_grow": 1.6,
+        "goal_survive": 1.2
+      },
+      "completion_effects": [
+        {
+          "type": "add_progress",
+          "key": "exp",
+          "amount": 80
+        },
+        {
+          "type": "change_resource",
+          "key": "points",
+          "amount": 10
+        },
+        {
+          "type": "change_resource",
+          "key": "credits",
+          "amount": -20
+        }
+      ]
+    },
+    "collect_drop": {
+      "label": "收集掉落",
+      "category": "investigation",
+      "tags": [
+        "loot",
+        "search"
+      ],
+      "intervention_keywords": [
+        "掉落",
+        "收集",
+        "搜刮"
+      ],
+      "base_duration": 2,
+      "min_duration": 1,
+      "max_duration": 3,
+      "default_template_pool": "investigate",
+      "goal_affinity": {
+        "goal_survive": 1.3
+      },
+      "completion_effects": [
+        {
+          "type": "change_resource",
+          "key": "credits",
+          "amount": 15
+        }
+      ]
+    },
+    "upgrade_skill": {
+      "label": "升级技能",
+      "category": "rest",
+      "tags": [
+        "upgrade",
+        "system"
+      ],
+      "intervention_keywords": [
+        "升级",
+        "技能",
+        "强化"
+      ],
+      "base_duration": 2,
+      "min_duration": 1,
+      "max_duration": 4,
+      "default_template_pool": "rest",
+      "goal_affinity": {
+        "goal_grow": 1.7
+      },
+      "completion_effects": [
+        {
+          "type": "add_progress",
+          "key": "exp",
+          "amount": 120
+        },
+        {
+          "type": "unlock_skill",
+          "key": "prediction"
+        },
+        {
+          "type": "change_resource",
+          "key": "points",
+          "amount": -30
+        }
+      ]
+    },
+    "negotiate": {
+      "label": "谈判",
+      "category": "dialogue",
+      "tags": [
+        "talk",
+        "deal"
+      ],
+      "intervention_keywords": [
+        "谈判",
+        "谈",
+        "交易"
+      ],
+      "base_duration": 2,
+      "min_duration": 1,
+      "max_duration": 4,
+      "default_template_pool": "dialogue",
+      "goal_affinity": {
+        "goal_truth": 1.4,
+        "goal_survive": 1.2
+      },
+      "completion_effects": [
+        {
+          "type": "change_relationship",
+          "target": "lin_qiao",
+          "delta": 8
+        }
+      ]
+    },
+    "chase_target": {
+      "label": "追逐目标",
+      "category": "surveillance",
+      "tags": [
+        "chase",
+        "follow"
+      ],
+      "intervention_keywords": [
+        "追",
+        "跟",
+        "盯住"
+      ],
+      "base_duration": 2,
+      "min_duration": 1,
+      "max_duration": 4,
+      "default_template_pool": "chase",
+      "goal_affinity": {
+        "goal_truth": 1.3,
+        "goal_grow": 1.1
+      }
+    },
+    "hide_trace": {
+      "label": "掩盖痕迹",
+      "category": "hide",
+      "tags": [
+        "hide",
+        "cover"
+      ],
+      "intervention_keywords": [
+        "躲",
+        "藏",
+        "掩盖"
+      ],
+      "base_duration": 2,
+      "min_duration": 1,
+      "max_duration": 3,
+      "default_template_pool": "hide",
+      "goal_affinity": {
+        "goal_survive": 1.4
+      }
+    },
+    "move_city": {
+      "label": "在城里移动",
+      "category": "movement",
+      "tags": [
+        "move",
+        "travel"
+      ],
+      "intervention_keywords": [
+        "去",
+        "移动",
+        "赶路"
+      ],
+      "base_duration": 2,
+      "min_duration": 1,
+      "max_duration": 6,
+      "default_template_pool": "move",
+      "goal_affinity": {
+        "goal_survive": 1.1
+      },
+      "completion_effects": [
+        {
+          "type": "move_character",
+          "target": "self",
+          "to": "{destination}"
+        }
+      ]
+    },
+    "rest_recover": {
+      "label": "休整",
+      "category": "rest",
+      "tags": [
+        "rest",
+        "recover"
+      ],
+      "intervention_keywords": [
+        "休息",
+        "恢复",
+        "睡"
+      ],
+      "base_duration": 3,
+      "min_duration": 2,
+      "max_duration": 6,
+      "default_template_pool": "rest",
+      "goal_affinity": {
+        "goal_survive": 1.2
+      },
+      "completion_effects": [
+        {
+          "type": "apply_status_effect",
+          "status": "疲惫"
+        }
+      ]
+    },
+    "confront_boss": {
+      "label": "与周启明对峙",
+      "category": "verbal_confrontation",
+      "tags": [
+        "confront",
+        "information"
+      ],
+      "intervention_keywords": [
+        "对峙",
+        "摊牌",
+        "质问"
+      ],
+      "base_duration": 2,
+      "min_duration": 1,
+      "max_duration": 4,
+      "default_template_pool": "dialogue",
+      "target_role": "antagonist",
+      "goal_affinity": {
+        "goal_truth": 1.7
+      },
+      "completion_effects": [
+        {
+          "type": "set_flag",
+          "key": "boss_exposed",
+          "value": true
+        }
+      ]
+    },
+    "break_rule": {
+      "label": "违反系统规则",
+      "category": "investigation",
+      "tags": [
+        "system",
+        "risk"
+      ],
+      "intervention_keywords": [
+        "违规",
+        "硬闯",
+        "不听"
+      ],
+      "base_duration": 2,
+      "min_duration": 1,
+      "max_duration": 4,
+      "default_template_pool": "investigate",
+      "goal_affinity": {
+        "goal_truth": 1.5,
+        "goal_survive": 0.8
+      },
+      "completion_effects": [
+        {
+          "type": "apply_status_effect",
+          "status": "系统反噬"
+        },
+        {
+          "type": "set_flag",
+          "key": "broke_rule",
+          "value": true
+        }
+      ]
+    }
+  }
+}

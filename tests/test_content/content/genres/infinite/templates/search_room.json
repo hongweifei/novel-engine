@@ -1,0 +1,171 @@
+{
+  "search_room_01": {
+    "template_id": "search_room_01",
+    "category": "action",
+    "tags": [
+      "investigate",
+      "search"
+    ],
+    "template": "{char}把{place}的每个房间看了一遍，找到{finding}。",
+    "variables": {
+      "char": {
+        "source": "action.params.char",
+        "required": true
+      },
+      "place": {
+        "source": "blackboard.current_character.current.location",
+        "required": true
+      },
+      "finding": {
+        "source": "lexicon:investigation_findings.default | literal:'一条线索'",
+        "required": false,
+        "fallback": "一条线索"
+      }
+    },
+    "conditions": [],
+    "weight": 1.0,
+    "cooldown_turns": 6
+  },
+  "search_room_02": {
+    "template_id": "search_room_02",
+    "category": "action",
+    "tags": [
+      "investigate",
+      "search"
+    ],
+    "template": "{char}在{place}的床底摸到{evidence}。",
+    "variables": {
+      "char": {
+        "source": "action.params.char",
+        "required": true
+      },
+      "place": {
+        "source": "blackboard.current_character.current.location",
+        "required": true
+      },
+      "evidence": {
+        "source": "lexicon:objects.default | literal:'手电'",
+        "required": false,
+        "fallback": "手电"
+      }
+    },
+    "conditions": [],
+    "weight": 1.0,
+    "cooldown_turns": 6
+  },
+  "search_room_03": {
+    "template_id": "search_room_03",
+    "category": "action",
+    "tags": [
+      "investigate",
+      "search"
+    ],
+    "template": "{char}推开{place}的柜门，里面空了一半。",
+    "variables": {
+      "char": {
+        "source": "action.params.char",
+        "required": true
+      },
+      "place": {
+        "source": "blackboard.current_character.current.location",
+        "required": true
+      }
+    },
+    "conditions": [],
+    "weight": 1.0,
+    "cooldown_turns": 6
+  },
+  "search_room_04": {
+    "template_id": "search_room_04",
+    "category": "action",
+    "tags": [
+      "investigate",
+      "search"
+    ],
+    "template": "{char}用{light}照过{place}的角落，停在一道划痕上。",
+    "variables": {
+      "char": {
+        "source": "action.params.char",
+        "required": true
+      },
+      "place": {
+        "source": "blackboard.current_character.current.location",
+        "required": true
+      },
+      "light": {
+        "source": "lexicon:light_items.default | literal:'手电'",
+        "required": false,
+        "fallback": "手电"
+      }
+    },
+    "conditions": [],
+    "weight": 1.0,
+    "cooldown_turns": 6
+  },
+  "search_room_05": {
+    "template_id": "search_room_05",
+    "category": "action",
+    "tags": [
+      "investigate",
+      "search"
+    ],
+    "template": "{char}在{place}的墙上找到一道新擦痕。",
+    "variables": {
+      "char": {
+        "source": "action.params.char",
+        "required": true
+      },
+      "place": {
+        "source": "blackboard.current_character.current.location",
+        "required": true
+      }
+    },
+    "conditions": [],
+    "weight": 1.0,
+    "cooldown_turns": 6
+  },
+  "search_room_06": {
+    "template_id": "search_room_06",
+    "category": "action",
+    "tags": [
+      "investigate",
+      "search"
+    ],
+    "template": "{char}把{place}的柜子一个个拉开。",
+    "variables": {
+      "char": {
+        "source": "action.params.char",
+        "required": true
+      },
+      "place": {
+        "source": "blackboard.current_character.current.location",
+        "required": true
+      }
+    },
+    "conditions": [],
+    "weight": 1.0,
+    "cooldown_turns": 6
+  },
+  "search_room_07": {
+    "template_id": "search_room_07",
+    "category": "action",
+    "tags": [
+      "investigate",
+      "search"
+    ],
+    "template": "{char}在{place}的墙边摸到一道裂缝。",
+    "variables": {
+      "char": {
+        "source": "action.params.char",
+        "required": true
+      },
+      "place": {
+        "source": "blackboard.current_character.current.location",
+        "required": true
+      }
+    },
+    "conditions": [],
+    "weight": 1.0,
+    "cooldown_turns": 6
+  }
+}

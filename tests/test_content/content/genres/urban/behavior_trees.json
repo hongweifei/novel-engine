@@ -1,0 +1,67 @@
+{
+  "trees": [
+    {
+      "id": "chen_mo_bt",
+      "default_root": "root_task",
+      "goal_bindings": {
+        "goal_survive": "root_survive",
+        "goal_grow": "root_grow",
+        "goal_truth": "root_truth"
+      },
+      "roots": {
+        "root_task": {
+          "type": "WeightedRandom",
+          "children": [
+            { "type": "Action", "action_id": "accept_task", "weight": 1.2 },
+            { "type": "Action", "action_id": "check_panel", "weight": 1.1 },
+            { "type": "Action", "action_id": "move_city", "weight": 1.0 },
+            { "type": "Action", "action_id": "collect_drop", "weight": 1.0 }
+          ]
+        },
+        "root_survive": {
+          "type": "Selector",
+          "children": [
+            {
+              "type": "Sequence",
+              "name": "低血量先休整",
+              "children": [
+                { "type": "Condition", "path": "characters.chen_mo.current.hp", "op": "<=", "value": 30 },
+                { "type": "Action", "action_id": "rest_recover" }
+              ]
+            },
+            {
+              "type": "WeightedRandom",
+              "children": [
+                { "type": "Action", "action_id": "hunt_target", "weight": 1.2 },
+                { "type": "Action", "action_id": "collect_drop", "weight": 1.3 },
+                { "type": "Action", "action_id": "hide_trace", "weight": 1.2 },
+                { "type": "Action", "action_id": "rest_recover", "weight": 1.1 },
+                { "type": "Action", "action_id": "accept_task", "weight": 1.0 },
+                { "type": "Action", "action_id": "move_city", "weight": 1.1 }
+              ]
+            }
+          ]
+        },
+        "root_grow": {
+          "type": "WeightedRandom",
+          "children": [
+            { "type": "Action", "action_id": "hunt_target", "weight": 1.6 },
+            { "type": "Action", "action_id": "upgrade_skill", "weight": 1.2 },
+            { "type": "Action", "action_id": "collect_drop", "weight": 1.1 },
+            { "type": "Action", "action_id": "accept_task", "weight": 1.0 }
+          ]
+        },
+        "root_truth": {
+          "type": "WeightedRandom",
+          "children": [
+            { "type": "Action", "action_id": "check_panel", "weight": 1.5 },
+            { "type": "Action", "action_id": "confront_boss", "weight": 1.3 },
+            { "type": "Action", "action_id": "chase_target", "weight": 1.1 },
+            { "type": "Action", "action_id": "negotiate", "weight": 1.0 },
+            { "type": "Action", "action_id": "break_rule", "weight": 0.9 }
+          ]
+        }
+      }
+    }
+  ]
+}

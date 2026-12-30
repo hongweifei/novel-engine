@@ -1,0 +1,117 @@
+{
+  "bribe_01": {
+    "template_id": "bribe_01",
+    "category": "action",
+    "tags": [
+      "dialogue",
+      "bribe"
+    ],
+    "template": "{char}把一叠钱压在{evidence}下面。“就当没看见。”",
+    "variables": {
+      "char": {
+        "source": "action.params.char",
+        "required": true
+      },
+      "evidence": {
+        "source": "lexicon:confront_evidence.default | literal:'一张收据'",
+        "required": false,
+        "fallback": "一张收据"
+      }
+    },
+    "conditions": [],
+    "weight": 1.0,
+    "cooldown_turns": 6
+  },
+  "bribe_02": {
+    "template_id": "bribe_02",
+    "category": "action",
+    "tags": [
+      "dialogue",
+      "bribe"
+    ],
+    "template": "{char}给{target}倒了一杯酒。“知道的人越少越好。”",
+    "variables": {
+      "char": {
+        "source": "action.params.char",
+        "required": true
+      },
+      "target": {
+        "source": "action.params.target",
+        "required": true
+      }
+    },
+    "conditions": [],
+    "weight": 1.0,
+    "cooldown_turns": 6
+  },
+  "bribe_03": {
+    "template_id": "bribe_03",
+    "category": "action",
+    "tags": [
+      "dialogue",
+      "bribe"
+    ],
+    "template": "{char}把信封塞进{target}的外套口袋。{target}没有推辞。",
+    "variables": {
+      "char": {
+        "source": "action.params.char",
+        "required": true
+      },
+      "target": {
+        "source": "action.params.target",
+        "required": true
+      }
+    },
+    "conditions": [],
+    "weight": 1.0,
+    "cooldown_turns": 6
+  },
+  "bribe_04": {
+    "template_id": "bribe_04",
+    "category": "action",
+    "tags": [
+      "dialogue",
+      "bribe"
+    ],
+    "template": "{char}在{place}的角落叫住{target}。“这点意思，换一句话。”",
+    "variables": {
+      "char": {
+        "source": "action.params.char",
+        "required": true
+      },
+      "target": {
+        "source": "action.params.target",
+        "required": true
+      },
+      "place": {
+        "source": "blackboard.current_character.current.location",
+        "required": true
+      }
+    },
+    "conditions": [],
+    "weight": 1.0,
+    "cooldown_turns": 6
+  },
+  "bribe_05": {
+    "template_id": "bribe_05",
+    "category": "action",
+    "tags": [
+      "dialogue",
+      "bribe"
+    ],
+    "template": "{target}收下钱，没有看{char}的眼睛。",
+    "variables": {
+      "char": {
+        "source": "action.params.char",
+        "required": true
+      },
+      "target": {
+        "source": "action.params.target",
+        "required": true
+      }
+    },
+    "conditions": [],
+    "weight": 1.0,
+    "cooldown_turns": 6
+  }
+}

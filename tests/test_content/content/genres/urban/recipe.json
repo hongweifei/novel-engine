@@ -1,0 +1,31 @@
+{
+  "id": "urban",
+  "name": "都市系统",
+  "audience": "偏好快速升级、任务循环与系统流的读者",
+  "pace": {
+    "words": 2000,
+    "scenes": 4,
+    "actions_per_scene": 3,
+    "dialogue_ratio": 0.32
+  },
+  "market": {
+    "retention": 0.8,
+    "flush_density": 0.45,
+    "info_gap": 0.5,
+    "relationship_tension": 0.35,
+    "growth": true,
+    "cost_actions": [
+      "combat",
+      "fire_weapon"
+    ]
+  },
+  "contract": {
+    "opening_hook": true,
+    "mid_beats": 2,
+    "closing_hook": true
+  },
+  "beats": {
+    "release_every": 1,
+    "repression_ratio": 0.6
+  }
+}

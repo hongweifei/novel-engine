@@ -1,0 +1,323 @@
+{
+  "tail_01": {
+    "template_id": "tail_01",
+    "category": "action",
+    "tags": [
+      "surveillance"
+    ],
+    "template": "{char}跟在{target}后面，隔着两辆车。{place}的雨刷坏了。",
+    "variables": {
+      "char": {
+        "source": "action.params.char",
+        "required": true
+      },
+      "target": {
+        "source": "action.params.target",
+        "required": true
+      },
+      "place": {
+        "source": "blackboard.current_character.current.location",
+        "required": true
+      }
+    },
+    "conditions": [],
+    "weight": 1.0,
+    "cooldown_turns": 3,
+    "variants": [
+      "{char}隔着一条车道跟住{target}，{place}的灯在雨里发白。"
+    ]
+  },
+  "tail_02": {
+    "template_id": "tail_02",
+    "category": "action",
+    "tags": [
+      "surveillance"
+    ],
+    "template": "{target}在{place}停下。{char}没有下车。",
+    "variables": {
+      "char": {
+        "source": "action.params.char",
+        "required": true
+      },
+      "target": {
+        "source": "action.params.target",
+        "required": true
+      },
+      "place": {
+        "source": "blackboard.current_character.current.location",
+        "required": true
+      }
+    },
+    "conditions": [
+      {
+        "any": [
+          {
+            "path": "scene.location_type",
+            "op": "==",
+            "value": "town"
+          },
+          {
+            "path": "scene.location_type",
+            "op": "==",
+            "value": "dock"
+          },
+          {
+            "path": "scene.location_type",
+            "op": "==",
+            "value": "warehouse"
+          },
+          {
+            "path": "scene.location_type",
+            "op": "==",
+            "value": "bar"
+          },
+          {
+            "path": "scene.location_type",
+            "op": "==",
+            "value": "police"
+          }
+        ]
+      }
+    ],
+    "weight": 1.0,
+    "cooldown_turns": 3,
+    "variants": [
+      "{target}拐进{place}，{char}把车停在对面。"
+    ]
+  },
+  "tail_03": {
+    "template_id": "tail_03",
+    "category": "action",
+    "tags": [
+      "surveillance"
+    ],
+    "template": "{target}在{place}停了一会儿。{char}没有下车。{beat}",
+    "variables": {
+      "char": {
+        "source": "action.params.char",
+        "required": true
+      },
+      "target": {
+        "source": "action.params.target",
+        "required": true
+      },
+      "place": {
+        "source": "blackboard.current_character.current.location",
+        "required": true
+      },
+      "beat": {
+        "source": "lexicon:surveillance_beats.default | literal:'他没有回头。'",
+        "required": false,
+        "fallback": "他没有回头。"
+      }
+    },
+    "conditions": [
+      {
+        "any": [
+          {
+            "path": "scene.location_type",
+            "op": "==",
+            "value": "town"
+          },
+          {
+            "path": "scene.location_type",
+            "op": "==",
+            "value": "dock"
+          },
+          {
+            "path": "scene.location_type",
+            "op": "==",
+            "value": "warehouse"
+          },
+          {
+            "path": "scene.location_type",
+            "op": "==",
+            "value": "bar"
+          },
+          {
+            "path": "scene.location_type",
+            "op": "==",
+            "value": "police"
+          }
+        ]
+      }
+    ],
+    "weight": 1.0,
+    "cooldown_turns": 3
+  },
+  "tail_04": {
+    "template_id": "tail_04",
+    "category": "action",
+    "tags": [
+      "surveillance"
+    ],
+    "template": "{char}隔着一条街跟着{target}。{atmosphere}",
+    "variables": {
+      "char": {
+        "source": "action.params.char",
+        "required": true
+      },
+      "target": {
+        "source": "action.params.target",
+        "required": true
+      },
+      "atmosphere": {
+        "source": "lexicon:scene_atmospheres.城市 | literal:'巷子尽头的灯忽明忽暗。'",
+        "required": false,
+        "fallback": "巷子尽头的灯忽明忽暗。"
+      }
+    },
+    "conditions": [],
+    "weight": 1.0,
+    "cooldown_turns": 3
+  },
+  "tail_05": {
+    "template_id": "tail_05",
+    "category": "action",
+    "tags": [
+      "surveillance"
+    ],
+    "template": "{target}进了{place}。{char}停在街角等。{pause}",
+    "variables": {
+      "char": {
+        "source": "action.params.char",
+        "required": true
+      },
+      "target": {
+        "source": "action.params.target",
+        "required": true
+      },
+      "place": {
+        "source": "blackboard.current_character.current.location",
+        "required": true
+      },
+      "pause": {
+        "source": "lexicon:dialogue_beats.neutral | literal:'他把烟掐灭了。'",
+        "required": false,
+        "fallback": "他把烟掐灭了。"
+      }
+    },
+    "conditions": [],
+    "weight": 1.0,
+    "cooldown_turns": 3,
+    "variants": [
+      "{target}进了{place}的门，{char}停在街角。{pause}"
+    ]
+  },
+  "tail_06": {
+    "template_id": "tail_06",
+    "category": "action",
+    "tags": [
+      "surveillance"
+    ],
+    "template": "{char}隔着两辆车，视线没有离开{target}。{beat}",
+    "variables": {
+      "char": {
+        "source": "action.params.char",
+        "required": true
+      },
+      "target": {
+        "source": "action.params.target",
+        "required": true
+      },
+      "beat": {
+        "source": "lexicon:surveillance_beats.default | literal:'他没有回头。'",
+        "required": false,
+        "fallback": "他没有回头。"
+      }
+    },
+    "conditions": [],
+    "weight": 1.0,
+    "cooldown_turns": 6,
+    "variants": [
+      "{char}保持两辆车的距离，{target}没有回头。{beat}"
+    ]
+  },
+  "tail_07": {
+    "template_id": "tail_07",
+    "category": "action",
+    "tags": [
+      "surveillance"
+    ],
+    "template": "{char}没有靠近，只记住{target}进的每一个门。",
+    "variables": {
+      "char": {
+        "source": "action.params.char",
+        "required": true
+      },
+      "target": {
+        "source": "action.params.target",
+        "required": true
+      }
+    },
+    "conditions": [],
+    "weight": 1.0,
+    "cooldown_turns": 6
+  },
+  "tail_08": {
+    "template_id": "tail_08",
+    "category": "action",
+    "tags": [
+      "surveillance"
+    ],
+    "template": "{char}从街对面看着{place}的门口，直到灯灭。",
+    "variables": {
+      "char": {
+        "source": "action.params.char",
+        "required": true
+      },
+      "place": {
+        "source": "blackboard.current_character.current.location",
+        "required": true
+      }
+    },
+    "conditions": [],
+    "weight": 1.0,
+    "cooldown_turns": 6
+  },
+  "tail_09": {
+    "template_id": "tail_09",
+    "category": "action",
+    "tags": [
+      "surveillance"
+    ],
+    "template": "{char}换了两条街，仍然没有丢掉{target}。",
+    "variables": {
+      "char": {
+        "source": "action.params.char",
+        "required": true
+      },
+      "target": {
+        "source": "action.params.target",
+        "required": true
+      }
+    },
+    "conditions": [],
+    "weight": 1.0,
+    "cooldown_turns": 6
+  },
+  "tail_10": {
+    "template_id": "tail_10",
+    "category": "action",
+    "tags": [
+      "surveillance"
+    ],
+    "template": "{target}忽然停下，{char}赶紧把帽檐压低。",
+    "variables": {
+      "char": {
+        "source": "action.params.char",
+        "required": true
+      },
+      "target": {
+        "source": "action.params.target",
+        "required": true
+      }
+    },
+    "conditions": [],
+    "weight": 1.0,
+    "cooldown_turns": 6,
+    "variants": [
+      "{target}在街角停住，{char}立刻退进阴影。"
+    ]
+  }
+}

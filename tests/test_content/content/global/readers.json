@@ -1,0 +1,25 @@
+{
+  "readers": [
+    {
+      "id": "binge",
+      "name": "追更党",
+      "preferences": ["快节奏", "强钩子", "少注水"],
+      "tolerance": {"repetition": 0.1, "pacing": 0.15, "logic": 0.4},
+      "voice": "说话短，先问下一章什么时候更。"
+    },
+    {
+      "id": "commuter",
+      "name": "通勤读者",
+      "preferences": ["轻松", "信息密度适中", "不费脑"],
+      "tolerance": {"repetition": 0.2, "pacing": 0.3, "logic": 0.25},
+      "voice": "手机上看，讨厌长段环境描写。"
+    },
+    {
+      "id": "detail",
+      "name": "细节党",
+      "preferences": ["逻辑自洽", "伏笔回收", "人物动机"],
+      "tolerance": {"repetition": 0.15, "pacing": 0.4, "logic": 0.1},
+      "voice": "会回翻，抓到矛盾就弃。"
+    }
+  ]
+}

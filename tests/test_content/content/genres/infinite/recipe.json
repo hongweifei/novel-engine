@@ -1,0 +1,28 @@
+{
+  "id": "infinite",
+  "name": "无限流",
+  "audience": "偏好规则解谜与高压生存的读者",
+  "pace": {
+    "words": 2200,
+    "scenes": 4,
+    "actions_per_scene": 3,
+    "dialogue_ratio": 0.3
+  },
+  "market": {
+    "retention": 0.75,
+    "flush_density": 0.4,
+    "info_gap": 0.55,
+    "relationship_tension": 0.3,
+    "growth": true,
+    "cost_actions": ["combat", "fire_weapon"]
+  },
+  "contract": {
+    "opening_hook": true,
+    "mid_beats": 2,
+    "closing_hook": true
+  },
+  "beats": {
+    "release_every": 1,
+    "repression_ratio": 0.7
+  }
+}

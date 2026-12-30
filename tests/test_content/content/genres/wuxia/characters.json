@@ -1,0 +1,1070 @@
+{
+  "characters": [
+    {
+      "id": "shen_luo",
+      "name": "沈落",
+      "role": "protagonist",
+      "tier": 3,
+      "persistent": {
+        "base_attributes": {
+          "observation": 17,
+          "composure": 26,
+          "swordsmanship": 24
+        },
+        "titles": [
+          "断剑门少门主"
+        ],
+        "relationships": {
+          "su_wan": {
+            "value": 58,
+            "label": "托付"
+          },
+          "iron_judge": {
+            "value": -85,
+            "label": "血仇"
+          },
+          "huo_san": {
+            "value": -50,
+            "label": "戒备"
+          },
+          "mute_master": {
+            "value": 80,
+            "label": "师恩"
+          }
+        }
+      },
+      "current": {
+        "hp": 72,
+        "location": "断剑门",
+        "items": [
+          "断剑",
+          "火折子",
+          "半张药方"
+        ],
+        "status_effects": []
+      },
+      "known": {
+        "memory": [
+          {
+            "memory_id": "mem_sect_massacre",
+            "type": "origin",
+            "tick": -17520,
+            "location": "断剑门",
+            "participants": [
+              "mute_master"
+            ],
+            "content": "七日前，山门开着，石阶上只有三滴血。师父坐在藏剑阁里，剑在手里，刃口朝着自己。",
+            "importance": 100,
+            "trigger": {
+              "scene_similarity": 0.6,
+              "keywords": [
+                "山门",
+                "藏剑阁",
+                "血"
+              ],
+              "participants": []
+            },
+            "effects": {
+              "on_trigger": [
+                "insert_flashback",
+                "raise_goal_urgency"
+              ],
+              "goal_id": "goal_revive_sect",
+              "urgency_delta": 15
+            },
+            "decay": {
+              "enabled": false
+            }
+          },
+          {
+            "memory_id": "mem_medicine",
+            "type": "episodic",
+            "tick": -72,
+            "location": "药王谷",
+            "participants": [
+              "su_wan"
+            ],
+            "content": "苏晚给我一碗药，说师父死前抓过一味断肠草。",
+            "importance": 65,
+            "trigger": {
+              "scene_similarity": 0.4,
+              "keywords": [
+                "药方",
+                "药王谷"
+              ],
+              "participants": [
+                "苏晚"
+              ]
+            },
+            "effects": {
+              "on_trigger": [
+                "raise_goal_urgency"
+              ],
+              "goal_id": "goal_revive_sect",
+              "urgency_delta": 10
+            },
+            "decay": {
+              "enabled": true
+            }
+          },
+          {
+            "memory_id": "mem_escort",
+            "type": "hearsay",
+            "tick": -168,
+            "location": "镖局",
+            "participants": [
+              "镖头"
+            ],
+            "content": "有人看见照雪剑被装进镖局的木箱，往渡口去。",
+            "importance": 60,
+            "trigger": {
+              "scene_similarity": 0.3,
+              "keywords": [
+                "镖局",
+                "照雪"
+              ],
+              "participants": [
+                "镖头"
+              ]
+            },
+            "effects": {
+              "on_trigger": [
+                "provide_dialogue"
+              ]
+            },
+            "decay": {
+              "enabled": true
+            }
+          }
+        ],
+        "rules": []
+      },
+      "goals": [
+        {
+          "id": "goal_revive_sect",
+          "priority": 10,
+          "lifetime": "persistent",
+          "statement": "查清断剑门灭门的真相，找回照雪剑。",
+          "origin": {
+            "memory_id": "mem_sect_massacre",
+            "summary": "山门被毁，师父死在剑架前。"
+          },
+          "activation": {
+            "condition": {
+              "path": "scene.has_clue",
+              "op": "==",
+              "value": true
+            },
+            "base_urgency": 82,
+            "scene_factors": [
+              {
+                "condition": {
+                  "path": "scene.has_clue",
+                  "op": "==",
+                  "value": true
+                },
+                "multiplier": 1.25
+              }
+            ],
+            "need_links": [
+              {
+                "need_id": "need_truth",
+                "delta": 20
+              }
+            ],
+            "memory_delta": 10
+          },
+          "taboo": [
+            "kill_unarmed"
+          ],
+          "completion": {
+            "condition": null,
+            "on_complete": "keep"
+          },
+          "scene_goal": "查清藏剑阁里少的是什么",
+          "scene_goals": [
+            "核对山门石阶上的血迹",
+            "确认藏剑阁少了哪一把剑",
+            "找出守门人最后看见的人"
+          ],
+          "scene_goals_by_location": {
+            "sect": [
+              "核对山门石阶上的血迹",
+              "确认藏剑阁少了哪一把剑",
+              "找出守门人最后看见的人"
+            ],
+            "town": [
+              "确认镇守府帖子上写的日期",
+              "问清当铺收走的那把剑",
+              "核对镖局路引上的名字"
+            ],
+            "inn": [
+              "问清酒楼伙计那晚见过谁",
+              "核对桌上那枚刀痕的方位",
+              "确认后门那晚有没有人出入"
+            ],
+            "escort": [
+              "核对镖局路引上的名字",
+              "确认走镖的路线少走哪一段",
+              "找出那夜押镖的银牌"
+            ],
+            "valley": [
+              "确认药方上的字迹是谁的",
+              "问清师父最后抓的是什么药",
+              "核对药田里少掉的那味药"
+            ],
+            "camp": [
+              "确认山寨里有没有断剑门的剑",
+              "找出霍三藏剑的地方",
+              "问清那面旗是谁挂上去的"
+            ],
+            "temple": [
+              "核对破庙香案上的灰",
+              "确认师父最后站的位置",
+              "找出墙上的那行字"
+            ],
+            "ferry": [
+              "确认渡口那夜的船",
+              "核对船夫的船钱",
+              "找出落在船板上的剑穗"
+            ]
+          },
+          "category": "investigate"
+        },
+        {
+          "id": "goal_protect_su",
+          "priority": 9,
+          "lifetime": "persistent",
+          "statement": "不让苏晚再为这场仇付出代价。",
+          "origin": {
+            "memory_id": "mem_medicine",
+            "summary": "苏晚替他试药，手里全是伤口。"
+          },
+          "activation": {
+            "condition": {
+              "path": "scene.ally_in_danger",
+              "op": "==",
+              "value": true
+            },
+            "base_urgency": 86,
+            "scene_factors": [],
+            "need_links": [
+              {
+                "need_id": "need_safety",
+                "delta": 15
+              }
+            ],
+            "memory_delta": 0
+          },
+          "taboo": [
+            "trade_ally"
+          ],
+          "completion": {
+            "condition": null,
+            "on_complete": "keep"
+          },
+          "scene_goal": "把苏晚送到安全的地方",
+          "scene_goals": [
+            "把苏晚送到药王谷",
+            "挡住扑向她的一剑",
+            "先确认她有没有受伤"
+          ]
+        },
+        {
+          "id": "goal_sword_oath",
+          "priority": 7,
+          "lifetime": "persistent",
+          "statement": "不拔剑杀无辜，不因私仇乱了剑理。",
+          "activation": {
+            "condition": {
+              "path": "scene.stranger_present",
+              "op": "==",
+              "value": true
+            },
+            "base_urgency": 60,
+            "scene_factors": [],
+            "need_links": [],
+            "memory_delta": 0
+          },
+          "taboo": [
+            "ambush",
+            "kill_unarmed"
+          ],
+          "completion": {
+            "condition": null,
+            "on_complete": "keep"
+          },
+          "scene_goal": "先把对方的话问清楚",
+          "scene_goals": [
+            "先问清对方的来意",
+            "把剑收回鞘里",
+            "只用一招制住对方"
+          ]
+        }
+      ],
+      "needs": [
+        {
+          "id": "need_truth",
+          "kind": "psychological",
+          "value": 22,
+          "decay": {
+            "per_tick": 0.2
+          },
+          "satisfy": [
+            "investigate",
+            "search_place",
+            "interrogate",
+            "tail"
+          ],
+          "threshold": {
+            "urgent": 30,
+            "critical": 15
+          },
+          "on_urgent": {
+            "boost_goal": "goal_revive_sect",
+            "urgency_delta": 20
+          },
+          "on_critical": {
+            "force_branch": "investigate"
+          }
+        },
+        {
+          "id": "need_qi",
+          "kind": "physiological",
+          "value": 58,
+          "decay": {
+            "per_tick": 0.3
+          },
+          "satisfy": [
+            "rest",
+            "heal"
+          ],
+          "threshold": {
+            "urgent": 35,
+            "critical": 15
+          },
+          "on_urgent": {
+            "insert_action": "rest"
+          },
+          "on_critical": {
+            "force_branch": "rest"
+          }
+        },
+        {
+          "id": "need_safety",
+          "kind": "safety",
+          "value": 45,
+          "decay": {
+            "per_tick": 0.1
+          },
+          "satisfy": [
+            "hide",
+            "rest"
+          ],
+          "threshold": {
+            "urgent": 35,
+            "critical": 15
+          },
+          "on_urgent": {
+            "boost_goal": "goal_protect_su",
+            "urgency_delta": 10
+          },
+          "on_critical": {
+            "force_branch": "hide"
+          }
+        }
+      ],
+      "language_fingerprint": {
+        "preferred_verbs": [
+          "拔剑",
+          "收剑",
+          "侧身"
+        ],
+        "avoided_verbs": [
+          "觉得",
+          "大概"
+        ],
+        "signature_phrases": [
+          "剑在人在",
+          "说剑"
+        ],
+        "sentence_preference": {
+          "favorite_patterns": [
+            "短句陈述",
+            "短句反问"
+          ],
+          "avoid_patterns": [
+            "长定语",
+            "感叹句连发"
+          ]
+        },
+        "dialogue_rhythm": {
+          "pace": "slow",
+          "interrupt_tendency": 0.15,
+          "turn_length": "short"
+        },
+        "manner": "句子短，先说事实再下判断，不解释自己的动机；提到师父时话更少"
+      },
+      "voice": {
+        "verbs": [
+          "按剑",
+          "侧身",
+          "收剑",
+          "抬眼",
+          "拂袖",
+          "沉默"
+        ],
+        "descriptors": [
+          "清冷",
+          "克制",
+          "疲惫",
+          "沉"
+        ],
+        "speech": [
+          "低声说",
+          "开口",
+          "没有回头",
+          "沉默片刻",
+          "声音很轻"
+        ]
+      },
+      "behavior_tree_id": "shen_luo_bt"
+    },
+    {
+      "id": "su_wan",
+      "name": "苏晚",
+      "role": "ally",
+      "tier": 2,
+      "persistent": {
+        "base_attributes": {
+          "observation": 14,
+          "composure": 16,
+          "medicine": 22
+        },
+        "titles": [
+          "药王谷弟子"
+        ],
+        "relationships": {
+          "shen_luo": {
+            "value": 58,
+            "label": "托付"
+          }
+        }
+      },
+      "current": {
+        "hp": 64,
+        "location": "药王谷",
+        "items": [
+          "银针",
+          "药箱"
+        ],
+        "status_effects": []
+      },
+      "known": {
+        "memory": [
+          {
+            "memory_id": "mem_su_recipe",
+            "type": "episodic",
+            "tick": -96,
+            "location": "药王谷",
+            "participants": [
+              "沈落"
+            ],
+            "content": "师父死前一天来抓过断肠草，药方上的字不是他的手。",
+            "importance": 70,
+            "trigger": {
+              "keywords": [
+                "药方",
+                "断肠草"
+              ],
+              "participants": [
+                "沈落"
+              ]
+            },
+            "effects": {
+              "on_trigger": [
+                "provide_dialogue"
+              ]
+            },
+            "decay": {
+              "enabled": true
+            }
+          }
+        ],
+        "rules": []
+      },
+      "goals": [
+        {
+          "id": "goal_heal",
+          "priority": 8,
+          "lifetime": "persistent",
+          "statement": "先让沈落活着，再谈报仇。",
+          "activation": {
+            "condition": {
+              "path": "scene.ally_in_danger",
+              "op": "==",
+              "value": true
+            },
+            "base_urgency": 75,
+            "scene_factors": [],
+            "need_links": [],
+            "memory_delta": 0
+          },
+          "taboo": [
+            "poison"
+          ],
+          "completion": {
+            "condition": null,
+            "on_complete": "keep"
+          },
+          "scene_goal": "先止住沈落的伤",
+          "scene_goals": [
+            "先止住沈落的伤",
+            "把断肠草的解药配齐",
+            "确认师父的药方是谁写的"
+          ],
+          "category": "protect"
+        }
+      ],
+      "needs": [
+        {
+          "id": "need_safety",
+          "kind": "safety",
+          "value": 38,
+          "decay": {
+            "per_tick": 0.1
+          },
+          "satisfy": [
+            "hide",
+            "rest"
+          ],
+          "threshold": {
+            "urgent": 35,
+            "critical": 15
+          },
+          "on_urgent": {
+            "boost_goal": "goal_heal",
+            "urgency_delta": 10
+          },
+          "on_critical": {
+            "force_branch": "hide"
+          }
+        }
+      ],
+      "language_fingerprint": {
+        "preferred_verbs": [
+          "把脉",
+          "皱眉"
+        ],
+        "avoided_verbs": [
+          "发誓"
+        ],
+        "signature_phrases": [
+          "这味药不对",
+          "伸手"
+        ],
+        "sentence_preference": {
+          "favorite_patterns": [
+            "问句",
+            "短句"
+          ],
+          "avoid_patterns": [
+            "长句解释"
+          ]
+        },
+        "dialogue_rhythm": {
+          "pace": "medium",
+          "interrupt_tendency": 0.25,
+          "turn_length": "short"
+        },
+        "manner": "话不多，问得直；说到药时句子变快"
+      },
+      "voice": {
+        "verbs": [
+          "把脉",
+          "皱眉",
+          "转身",
+          "蹲下",
+          "收针"
+        ],
+        "descriptors": [
+          "冷静",
+          "急促",
+          "疲惫"
+        ],
+        "speech": [
+          "低声说",
+          "打断",
+          "没有抬头",
+          "语气很硬"
+        ]
+      },
+      "pov_weight": 0.5
+    },
+    {
+      "id": "iron_judge",
+      "name": "铁面判官",
+      "role": "antagonist",
+      "tier": 3,
+      "persistent": {
+        "base_attributes": {
+          "observation": 18,
+          "composure": 25,
+          "swordsmanship": 27
+        },
+        "titles": [
+          "镇守府判官"
+        ],
+        "relationships": {
+          "shen_luo": {
+            "value": -85,
+            "label": "血仇"
+          }
+        }
+      },
+      "current": {
+        "hp": 92,
+        "location": "黑风寨",
+        "items": [
+          "铁尺",
+          "令牌"
+        ],
+        "status_effects": []
+      },
+      "known": {
+        "memory": [],
+        "rules": []
+      },
+      "goals": [
+        {
+          "id": "goal_silence",
+          "priority": 9,
+          "lifetime": "persistent",
+          "statement": "让所有见过照雪剑的人闭嘴。",
+          "activation": {
+            "condition": {
+              "path": "scene.has_clue",
+              "op": "==",
+              "value": true
+            },
+            "base_urgency": 85,
+            "scene_factors": [],
+            "need_links": [],
+            "memory_delta": 0
+          },
+          "taboo": [],
+          "completion": {
+            "condition": null,
+            "on_complete": "keep"
+          },
+          "scene_goal": "把知情的人带出山门",
+          "scene_goals": [
+            "确认沈落把药方交给了谁",
+            "在渡口收走剩下的东西",
+            "把沈落引到没有人的地方"
+          ],
+          "category": "force"
+        }
+      ],
+      "needs": [
+        {
+          "id": "need_safety",
+          "kind": "safety",
+          "value": 70,
+          "decay": {
+            "per_tick": 0.1
+          },
+          "satisfy": [
+            "hide",
+            "rest"
+          ],
+          "threshold": {
+            "urgent": 35,
+            "critical": 15
+          },
+          "on_urgent": {
+            "boost_goal": "goal_silence",
+            "urgency_delta": 10
+          },
+          "on_critical": {
+            "force_branch": "hide"
+          }
+        }
+      ],
+      "language_fingerprint": {
+        "preferred_verbs": [
+          "笑",
+          "敲尺"
+        ],
+        "avoided_verbs": [
+          "求"
+        ],
+        "signature_phrases": [
+          "沈掌门",
+          "你要是配合"
+        ],
+        "sentence_preference": {
+          "favorite_patterns": [
+            "条件句",
+            "礼貌称呼"
+          ],
+          "avoid_patterns": [
+            "感叹句",
+            "解释动机"
+          ]
+        },
+        "dialogue_rhythm": {
+          "pace": "slow",
+          "interrupt_tendency": 0.35,
+          "turn_length": "medium"
+        },
+        "manner": "用条件句施压，称呼对方沈掌门，从不出声威胁"
+      },
+      "voice": {
+        "verbs": [
+          "敲尺",
+          "逼近",
+          "压住",
+          "甩袖",
+          "冷笑"
+        ],
+        "descriptors": [
+          "冷硬",
+          "沉默",
+          "威胁",
+          "慢"
+        ],
+        "speech": [
+          "冷笑",
+          "开口",
+          "没有解释",
+          "低声说"
+        ]
+      }
+    },
+    {
+      "id": "huo_san",
+      "name": "霍三",
+      "role": "rival",
+      "tier": 2,
+      "persistent": {
+        "base_attributes": {
+          "observation": 10,
+          "composure": 14,
+          "swordsmanship": 18
+        },
+        "titles": [
+          "黑风寨寨主"
+        ],
+        "relationships": {
+          "shen_luo": {
+            "value": -50,
+            "label": "戒备"
+          }
+        }
+      },
+      "current": {
+        "hp": 74,
+        "location": "黑风寨",
+        "items": [
+          "鬼头刀"
+        ],
+        "status_effects": []
+      },
+      "known": {
+        "memory": [],
+        "rules": []
+      },
+      "goals": [
+        {
+          "id": "goal_sell_sword",
+          "priority": 8,
+          "lifetime": "persistent",
+          "statement": "把照雪剑卖给出价最高的人。",
+          "activation": {
+            "condition": {
+              "path": "scene.has_clue",
+              "op": "==",
+              "value": true
+            },
+            "base_urgency": 70,
+            "scene_factors": [],
+            "need_links": [],
+            "memory_delta": 0
+          },
+          "taboo": [],
+          "completion": {
+            "condition": null,
+            "on_complete": "keep"
+          },
+          "scene_goal": "把剑的来路说圆",
+          "scene_goals": [
+            "把剑的来路说圆",
+            "确认买家有没有到渡口",
+            "把沈落稳住，别让他拔剑"
+          ],
+          "category": "deal"
+        }
+      ],
+      "needs": [],
+      "language_fingerprint": {
+        "preferred_verbs": [
+          "吹",
+          "拍桌"
+        ],
+        "avoided_verbs": [
+          "道歉"
+        ],
+        "signature_phrases": [
+          "老子",
+          "你信不信"
+        ],
+        "sentence_preference": {
+          "favorite_patterns": [
+            "吹牛的长句",
+            "短促的命令"
+          ],
+          "avoid_patterns": [
+            "书面语"
+          ]
+        },
+        "dialogue_rhythm": {
+          "pace": "fast",
+          "interrupt_tendency": 0.5,
+          "turn_length": "medium"
+        },
+        "manner": "吹牛时句子长，遇到硬招立刻变短"
+      },
+      "voice": {
+        "verbs": [
+          "拍桌",
+          "大笑",
+          "后退",
+          "摸刀",
+          "耸肩"
+        ],
+        "descriptors": [
+          "粗豪",
+          "慌张",
+          "虚张"
+        ],
+        "speech": [
+          "大声说",
+          "笑着",
+          "话赶话",
+          "忽然压低声音"
+        ]
+      },
+      "perception": {
+        "sight_range": 2,
+        "scent_types": [
+          "smoke"
+        ]
+      }
+    },
+    {
+      "id": "mute_master",
+      "name": "哑巴师傅",
+      "role": "mentor",
+      "tier": 2,
+      "persistent": {
+        "base_attributes": {
+          "observation": 20,
+          "composure": 24,
+          "swordsmanship": 26
+        },
+        "titles": [
+          "守庙人"
+        ],
+        "relationships": {
+          "shen_luo": {
+            "value": 80,
+            "label": "师恩"
+          }
+        }
+      },
+      "current": {
+        "hp": 58,
+        "location": "破庙",
+        "items": [
+          "木剑"
+        ],
+        "status_effects": []
+      },
+      "known": {
+        "memory": [
+          {
+            "memory_id": "mem_mute_watch",
+            "type": "origin",
+            "tick": -20000,
+            "location": "破庙",
+            "participants": [
+              "沈落"
+            ],
+            "content": "我教他第一招时说过，剑是抵命的，不是抵仇的。",
+            "importance": 90,
+            "trigger": {
+              "keywords": [
+                "剑",
+                "师父"
+              ],
+              "participants": [
+                "沈落"
+              ]
+            },
+            "effects": {
+              "on_trigger": [
+                "provide_dialogue"
+              ]
+            },
+            "decay": {
+              "enabled": false
+            }
+          }
+        ],
+        "rules": []
+      },
+      "goals": [],
+      "needs": [],
+      "language_fingerprint": {
+        "preferred_verbs": [
+          "点头",
+          "摇头"
+        ],
+        "avoided_verbs": [
+          "解释"
+        ],
+        "signature_phrases": [
+          "……"
+        ],
+        "sentence_preference": {
+          "favorite_patterns": [
+            "短句",
+            "省略主语"
+          ],
+          "avoid_patterns": [
+            "长句"
+          ]
+        },
+        "dialogue_rhythm": {
+          "pace": "slow",
+          "interrupt_tendency": 0.05,
+          "turn_length": "short"
+        },
+        "manner": "极少开口，说话只用短句，说完就转身"
+      },
+      "voice": {
+        "verbs": [
+          "点头",
+          "摇头",
+          "转身",
+          "握木剑",
+          "抬手"
+        ],
+        "descriptors": [
+          "沉默",
+          "迟缓",
+          "稳"
+        ],
+        "speech": [
+          "不说话",
+          "只点头",
+          "摇了摇头",
+          "很短地开口"
+        ]
+      },
+      "perception": {
+        "hearing_range": 3,
+        "scent_range": 1,
+        "scent_types": [
+          "blood",
+          "medicine"
+        ]
+      }
+    },
+    {
+      "id": "physician",
+      "name": "药王谷主",
+      "role": "npc",
+      "tier": 1,
+      "persistent": {
+        "relationships": {}
+      },
+      "current": {
+        "hp": 70,
+        "location": "药王谷",
+        "items": [
+          "药锄"
+        ],
+        "status_effects": []
+      },
+      "known": {
+        "memory": [],
+        "rules": []
+      },
+      "goals": [],
+      "needs": [],
+      "responses": {
+        "greet": [
+          "是沈掌门。",
+          "药谷不收闲人的掌声。"
+        ],
+        "ask_about": {
+          "断肠草": [
+            "那味药毒得慢，死的人却很快。",
+            "师父来抓药时，手是稳的。"
+          ],
+          "default": [
+            "老朽只管药，不管剑。"
+          ]
+        }
+      },
+      "voice": {
+        "verbs": [],
+        "descriptors": [],
+        "speech": []
+      }
+    },
+    {
+      "id": "escort_head",
+      "name": "镖头",
+      "role": "npc",
+      "tier": 1,
+      "persistent": {
+        "relationships": {}
+      },
+      "current": {
+        "hp": 66,
+        "location": "镖局",
+        "items": [
+          "单刀"
+        ],
+        "status_effects": []
+      },
+      "known": {
+        "memory": [],
+        "rules": []
+      },
+      "goals": [],
+      "needs": [],
+      "responses": {
+        "greet": [
+          "沈掌门，走镖的规矩您懂。"
+        ],
+        "ask_about": {
+          "照雪": [
+            "那只箱子我经手过，路引上写的不是我的名字。"
+          ],
+          "default": [
+            "镖局只认牌子，不认脸。"
+          ]
+        }
+      },
+      "voice": {
+        "verbs": [],
+        "descriptors": [],
+        "speech": []
+      }
+    }
+  ]
+}

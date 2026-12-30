@@ -1,0 +1,69 @@
+{
+  "styles": {
+    "urban_fast": {
+      "description": "短句、快推进、信息密度高，像手机屏幕上一条接一条的提示；情绪压在动作下面，不解释。",
+      "sentence": {
+        "max_length": 22,
+        "prefer_period": true,
+        "prefer_exclamation": false,
+        "llm_max_length": 38
+      },
+      "lexicon": {
+        "descriptor_pool": "default",
+        "verb_pool": "default",
+        "replacements": {
+          "说道": "说",
+          "问道": "问"
+        }
+      },
+      "imagery": {
+        "domain": "城市",
+        "density": 0.28
+      },
+      "punctuation": {
+        "period_ratio": 0.72,
+        "exclamation_ratio": 0.06,
+        "ellipsis_ratio": 0.22
+      },
+      "weaver": {
+        "connector_style": "minimal",
+        "connectors": {
+          "CAUSE": [
+            "",
+            "于是",
+            "所以"
+          ],
+          "CONTRAST": [
+            "",
+            "可",
+            "然而"
+          ],
+          "PROGRESS": [
+            "",
+            "紧接着",
+            "下一秒"
+          ],
+          "REVERSAL": [
+            "",
+            "没想到",
+            "偏偏"
+          ],
+          "PARALLEL": [
+            "",
+            "同时",
+            "另一边"
+          ],
+          "CLIMAX": [
+            "",
+            "就在这一刻"
+          ]
+        }
+      },
+      "detail_chance": 0.5,
+      "samples": [
+        "电梯降到一楼，门开的一半，他看见林乔站在外面，手里捏着一张和他一模一样的工牌。",
+        "系统没有解释代价。它只把点数打进账户，然后提示他，下一位目标已经出现。"
+      ]
+    }
+  }
+}

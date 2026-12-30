@@ -1,0 +1,50 @@
+{
+  "arcs": [
+    {
+      "id": "arc_system",
+      "name": "遗迹系统",
+      "target_chapters": [1, 10],
+      "phases": {
+        "awake": [1, 2],
+        "task": [3, 5],
+        "upgrade": [6, 8],
+        "expose": [9, 10]
+      },
+      "required_characters": ["chen_mo", "lin_qiao"],
+      "key_events": [
+        "陈默第一次看到系统面板",
+        "接受第一条任务",
+        "发现点数来自记忆"
+      ],
+      "phase_intensity": {
+        "awake": 0.4,
+        "task": 0.6,
+        "upgrade": 0.8,
+        "expose": 0.95
+      }
+    },
+    {
+      "id": "arc_zhou",
+      "name": "前上司",
+      "target_chapters": [3, 14],
+      "phases": {
+        "task": [3, 6],
+        "upgrade": [7, 11],
+        "expose": [12, 13],
+        "choice": [14, 14]
+      },
+      "required_characters": ["chen_mo", "zhou_qiming"],
+      "key_events": [
+        "周启明出现在任务目标名单上",
+        "陈默在废弃工厂堵到他",
+        "周启明承认自己也是宿主"
+      ],
+      "phase_intensity": {
+        "task": 0.5,
+        "upgrade": 0.7,
+        "expose": 0.9,
+        "choice": 1.0
+      }
+    }
+  ]
+}

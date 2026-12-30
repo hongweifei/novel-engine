@@ -1,0 +1,116 @@
+{
+  "confront_information_01": {
+    "template_id": "confront_information_01",
+    "category": "action",
+    "tags": ["confront", "information"],
+    "template": "{char}看着{target}的眼睛，{spoke}。",
+    "variables": {
+      "char": { "source": "action.params.char", "required": true },
+      "target": { "source": "action.params.target", "required": true },
+      "spoke": { "source": "lexicon:confront_speech.calm | literal:'开口'", "required": false, "fallback": "开口" }
+    },
+    "conditions": [],
+    "weight": 1.0,
+    "cooldown_turns": 4
+  },
+  "confront_information_02": {
+    "template_id": "confront_information_02",
+    "category": "action",
+    "tags": ["confront", "information"],
+    "template": "{char}把{evidence}放在桌上。{target}没有碰。{pause}",
+    "variables": {
+      "char": { "source": "action.params.char", "required": true },
+      "target": { "source": "action.params.target", "required": true },
+      "evidence": { "source": "lexicon:confront_evidence.default | literal:'一张照片'", "required": false, "fallback": "一张照片" },
+      "pause": { "source": "lexicon:dialogue_beats.pause | literal:'沉默持续了两秒。'", "required": false, "fallback": "沉默持续了两秒。" }
+    },
+    "conditions": [],
+    "weight": 1.0,
+    "cooldown_turns": 4
+  },
+  "confront_information_03": {
+    "template_id": "confront_information_03",
+    "category": "action",
+    "tags": ["confront", "information"],
+    "template": "“{line}”{char}说。{target}的笑停了一下。",
+    "variables": {
+      "char": { "source": "action.params.char", "required": true },
+      "target": { "source": "action.params.target", "required": true },
+      "line": { "source": "lexicon:confront_lines.calm | literal:'把你知道的说出来。'", "required": false, "fallback": "把你知道的说出来。" }
+    },
+    "conditions": [],
+    "weight": 1.0,
+    "cooldown_turns": 4
+  },
+  "confront_information_04": {
+    "template_id": "confront_information_04",
+    "category": "action",
+    "tags": ["confront", "information"],
+    "template": "{char}把{evidence}推到{target}面前。{pause}",
+    "variables": {
+      "char": { "source": "action.params.char", "required": true },
+      "target": { "source": "action.params.target", "required": true },
+      "evidence": { "source": "lexicon:confront_evidence.default | literal:'一张收据'", "required": false, "fallback": "一张收据" },
+      "pause": { "source": "lexicon:dialogue_beats.pause | literal:'他没有立刻回答。'", "required": false, "fallback": "他没有立刻回答。" }
+    },
+    "conditions": [],
+    "weight": 1.0,
+    "cooldown_turns": 4
+  },
+  "confront_information_05": {
+    "template_id": "confront_information_05",
+    "category": "action",
+    "tags": ["confront", "information"],
+    "template": "“{line}”{char}说。{target}没有回答。",
+    "variables": {
+      "char": { "source": "action.params.char", "required": true },
+      "target": { "source": "action.params.target", "required": true },
+      "line": { "source": "lexicon:confront_lines.cold | literal:'我不重复第二次。'", "required": false, "fallback": "我不重复第二次。" }
+    },
+    "conditions": [],
+    "weight": 1.0,
+    "cooldown_turns": 4
+  },
+  "confront_information_06": {
+    "template_id": "confront_information_06",
+    "category": "action",
+    "tags": ["confront", "information"],
+    "template": "{target}后退了一步。{char}没有追。{beat}",
+    "variables": {
+      "char": { "source": "action.params.char", "required": true },
+      "target": { "source": "action.params.target", "required": true },
+      "beat": { "source": "lexicon:dialogue_beats.neutral | literal:'雨声填满了那段空白。'", "required": false, "fallback": "雨声填满了那段空白。" }
+    },
+    "conditions": [],
+    "weight": 1.0,
+    "cooldown_turns": 4
+  },
+  "confront_information_07": {
+    "template_id": "confront_information_07",
+    "category": "action",
+    "tags": ["confront", "information"],
+    "template": "{char}看着{target}，{spoke}。窗外有人经过。",
+    "variables": {
+      "char": { "source": "action.params.char", "required": true },
+      "target": { "source": "action.params.target", "required": true },
+      "spoke": { "source": "lexicon:confront_speech.cold | literal:'低声说'", "required": false, "fallback": "低声说" }
+    },
+    "conditions": [],
+    "weight": 1.0,
+    "cooldown_turns": 4
+  },
+  "confront_information_08": {
+    "template_id": "confront_information_08",
+    "category": "action",
+    "tags": ["confront", "information"],
+    "template": "{char}把{evidence}收回去。{target}的眼神松了一下。",
+    "variables": {
+      "char": { "source": "action.params.char", "required": true },
+      "target": { "source": "action.params.target", "required": true },
+      "evidence": { "source": "lexicon:confront_evidence.default | literal:'那张照片'", "required": false, "fallback": "那张照片" }
+    },
+    "conditions": [],
+    "weight": 1.0,
+    "cooldown_turns": 4
+  }
+}

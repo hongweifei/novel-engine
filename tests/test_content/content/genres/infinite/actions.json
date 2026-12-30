@@ -1,0 +1,371 @@
+{
+  "action_profiles": {
+    "investigate": {
+      "label": "调查",
+      "category": "investigation",
+      "tags": [
+        "investigate",
+        "clue"
+      ],
+      "intervention_keywords": [
+        "调查",
+        "探索",
+        "搜寻",
+        "线索"
+      ],
+      "base_duration": 2,
+      "min_duration": 1,
+      "max_duration": 4,
+      "render_mode": "narrative",
+      "triggers_dialogue_manager": false,
+      "triggers_rule_check": true,
+      "default_template_pool": "investigate",
+      "goal_affinity": {
+        "goal_find_exit": 1.5
+      },
+      "completion_effects": [],
+      "scene_effects": [
+        {
+          "target": "scene",
+          "key": "has_clue",
+          "value": true
+        }
+      ]
+    },
+    "confront": {
+      "label": "面对",
+      "category": "verbal_confrontation",
+      "tags": [
+        "confront",
+        "information"
+      ],
+      "target_role": "antagonist",
+      "intervention_keywords": [
+        "面对",
+        "对峙",
+        "摊牌"
+      ],
+      "base_duration": 3,
+      "min_duration": 1,
+      "max_duration": 5,
+      "render_mode": "narrative",
+      "triggers_dialogue_manager": true,
+      "triggers_rule_check": true,
+      "default_template_pool": "confront",
+      "goal_affinity": {
+        "goal_find_exit": 1.6
+      },
+      "completion_effects": [
+        {
+          "type": "set_flag",
+          "key": "core_destroyed",
+          "value": true
+        }
+      ],
+      "scene_effects": [
+        {
+          "target": "scene",
+          "key": "ally_in_danger",
+          "value": false
+        }
+      ]
+    },
+    "travel": {
+      "label": "移动",
+      "category": "movement",
+      "tags": [
+        "travel"
+      ],
+      "intervention_keywords": [
+        "移动",
+        "前往",
+        "赶路"
+      ],
+      "base_duration": 2,
+      "min_duration": 1,
+      "max_duration": 4,
+      "render_mode": "montage",
+      "triggers_dialogue_manager": false,
+      "triggers_rule_check": false,
+      "default_template_pool": "travel",
+      "goal_affinity": {},
+      "completion_effects": [
+        {
+          "type": "move_character",
+          "target": "self",
+          "to": "{destination}"
+        }
+      ],
+      "scene_effects": []
+    },
+    "rest": {
+      "label": "休息",
+      "category": "rest",
+      "tags": [
+        "rest"
+      ],
+      "intervention_keywords": [
+        "休息",
+        "休整",
+        "疗伤"
+      ],
+      "base_duration": 4,
+      "min_duration": 2,
+      "max_duration": 6,
+      "render_mode": "montage",
+      "triggers_dialogue_manager": false,
+      "triggers_rule_check": false,
+      "default_template_pool": "rest",
+      "goal_affinity": {},
+      "completion_effects": [],
+      "scene_effects": []
+    },
+    "hide": {
+      "label": "躲藏",
+      "category": "stealth",
+      "tags": [
+        "hide",
+        "stealth"
+      ],
+      "intervention_keywords": [
+        "躲",
+        "隐藏",
+        "隐蔽"
+      ],
+      "base_duration": 2,
+      "min_duration": 1,
+      "max_duration": 4,
+      "render_mode": "narrative",
+      "triggers_dialogue_manager": false,
+      "triggers_rule_check": false,
+      "default_template_pool": "hide",
+      "goal_affinity": {
+        "goal_survive": 1.8
+      },
+      "completion_effects": [],
+      "scene_effects": []
+    },
+    "flee": {
+      "label": "逃跑",
+      "category": "movement",
+      "tags": [
+        "flee",
+        "movement"
+      ],
+      "intervention_keywords": [
+        "逃跑",
+        "撤离",
+        "离开"
+      ],
+      "base_duration": 2,
+      "min_duration": 1,
+      "max_duration": 4,
+      "render_mode": "montage",
+      "triggers_dialogue_manager": false,
+      "triggers_rule_check": false,
+      "default_template_pool": "flee",
+      "goal_affinity": {
+        "goal_survive": 1.4
+      },
+      "completion_effects": [
+        {
+          "type": "move_character",
+          "target": "self",
+          "to": "{destination}"
+        }
+      ],
+      "scene_effects": []
+    },
+    "listen": {
+      "label": "听声辨位",
+      "category": "investigation",
+      "tags": [
+        "investigate",
+        "listen"
+      ],
+      "intervention_keywords": [
+        "听",
+        "辨位",
+        "安静"
+      ],
+      "base_duration": 1,
+      "min_duration": 1,
+      "max_duration": 2,
+      "render_mode": "narrative",
+      "triggers_dialogue_manager": false,
+      "triggers_rule_check": true,
+      "default_template_pool": "listen",
+      "goal_affinity": {
+        "goal_find_exit": 1.3,
+        "goal_survive": 1.2
+      },
+      "completion_effects": [
+        {
+          "type": "set_flag",
+          "key": "listened",
+          "value": true
+        }
+      ],
+      "scene_effects": [
+        {
+          "target": "scene",
+          "key": "has_clue",
+          "value": true
+        }
+      ]
+    },
+    "barricade": {
+      "label": "封门",
+      "category": "stealth",
+      "tags": [
+        "stealth",
+        "barricade"
+      ],
+      "intervention_keywords": [
+        "封门",
+        "堵门",
+        "挡住"
+      ],
+      "base_duration": 2,
+      "min_duration": 1,
+      "max_duration": 4,
+      "render_mode": "narrative",
+      "triggers_dialogue_manager": false,
+      "triggers_rule_check": false,
+      "default_template_pool": "barricade",
+      "goal_affinity": {
+        "goal_survive": 1.6
+      },
+      "completion_effects": [
+        {
+          "type": "set_flag",
+          "key": "barricaded",
+          "value": true
+        },
+        {
+          "type": "apply_status_effect",
+          "status": "barricaded"
+        }
+      ],
+      "scene_effects": [
+        {
+          "target": "scene",
+          "key": "safe_room",
+          "value": true
+        }
+      ]
+    },
+    "use_item": {
+      "label": "使用物品",
+      "category": "preparation",
+      "tags": [
+        "preparation",
+        "item"
+      ],
+      "intervention_keywords": [
+        "使用",
+        "物品",
+        "药"
+      ],
+      "base_duration": 1,
+      "min_duration": 1,
+      "max_duration": 2,
+      "render_mode": "narrative",
+      "triggers_dialogue_manager": false,
+      "triggers_rule_check": false,
+      "default_template_pool": "use_item",
+      "goal_affinity": {
+        "goal_survive": 1.4
+      },
+      "completion_effects": [
+        {
+          "type": "satisfy_need",
+          "need_id": "need_safety",
+          "amount": 12
+        },
+        {
+          "type": "set_flag",
+          "key": "item_used",
+          "value": true
+        }
+      ],
+      "scene_effects": []
+    },
+    "search_room": {
+      "label": "搜索房间",
+      "category": "investigation",
+      "tags": [
+        "investigate",
+        "search"
+      ],
+      "intervention_keywords": [
+        "搜索",
+        "房间",
+        "翻找"
+      ],
+      "base_duration": 2,
+      "min_duration": 1,
+      "max_duration": 4,
+      "render_mode": "narrative",
+      "triggers_dialogue_manager": false,
+      "triggers_rule_check": true,
+      "default_template_pool": "search_room",
+      "goal_affinity": {
+        "goal_find_exit": 1.6
+      },
+      "completion_effects": [
+        {
+          "type": "set_flag",
+          "key": "searched",
+          "value": true
+        }
+      ],
+      "scene_effects": [
+        {
+          "target": "scene",
+          "key": "has_clue",
+          "value": true
+        }
+      ]
+    },
+    "call_out": {
+      "label": "喊话",
+      "category": "dialogue",
+      "tags": [
+        "dialogue",
+        "call"
+      ],
+      "target_role": "antagonist",
+      "intervention_keywords": [
+        "喊",
+        "叫",
+        "说话"
+      ],
+      "base_duration": 1,
+      "min_duration": 1,
+      "max_duration": 2,
+      "render_mode": "narrative",
+      "triggers_dialogue_manager": true,
+      "triggers_rule_check": true,
+      "default_template_pool": "call_out",
+      "goal_affinity": {
+        "goal_find_exit": 1.2,
+        "goal_survive": 0.9
+      },
+      "completion_effects": [
+        {
+          "type": "set_flag",
+          "key": "called_out",
+          "value": true
+        }
+      ],
+      "scene_effects": [
+        {
+          "target": "scene",
+          "key": "has_clue",
+          "value": true
+        }
+      ]
+    }
+  }
+}

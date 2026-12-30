@@ -1,0 +1,233 @@
+{
+  "dialogue_01": {
+    "template_id": "dialogue_01",
+    "category": "action",
+    "tags": [
+      "talk",
+      "confront"
+    ],
+    "template": "{char}看着{target}，开口：“{line}”",
+    "variables": {
+      "char": {
+        "source": "action.params.char",
+        "required": true
+      },
+      "target": {
+        "source": "action.params.target",
+        "required": false,
+        "fallback": "对方"
+      },
+      "line": {
+        "source": "lexicon:dialogue_lines.default | literal:'这事跟我没关系。'",
+        "required": false,
+        "fallback": "这事跟我没关系。"
+      }
+    },
+    "conditions": [],
+    "weight": 1.0,
+    "cooldown_turns": 2,
+    "variants": [
+      "{char}看着{target}，开口：“{line}”"
+    ]
+  },
+  "dialogue_02": {
+    "template_id": "dialogue_02",
+    "category": "action",
+    "tags": [
+      "talk"
+    ],
+    "template": "{target}没有立刻回答，{char}也没有催。{detail}",
+    "variables": {
+      "char": {
+        "source": "action.params.char",
+        "required": true
+      },
+      "target": {
+        "source": "action.params.target",
+        "required": false,
+        "fallback": "对方"
+      },
+      "detail": {
+        "source": "lexicon_by_type:details | literal:'沉默持续了两秒。'",
+        "required": false,
+        "fallback": "沉默持续了两秒。"
+      }
+    },
+    "conditions": [],
+    "weight": 1.0,
+    "cooldown_turns": 2
+  },
+  "dialogue_03": {
+    "template_id": "dialogue_03",
+    "category": "action",
+    "tags": [
+      "talk",
+      "deal"
+    ],
+    "template": "{char}把{evidence}推到{target}面前，{target}的目光停在那上面。",
+    "variables": {
+      "char": {
+        "source": "action.params.char",
+        "required": true
+      },
+      "target": {
+        "source": "action.params.target",
+        "required": false,
+        "fallback": "对方"
+      },
+      "evidence": {
+        "source": "lexicon:objects.default | literal:'一张旧工牌'",
+        "required": false,
+        "fallback": "一张旧工牌"
+      }
+    },
+    "conditions": [],
+    "weight": 1.0,
+    "cooldown_turns": 2,
+    "variants": [
+      "{char}把{evidence}放到{target}面前，{target}的目光停在那上面。"
+    ]
+  },
+  "dialogue_04": {
+    "template_id": "dialogue_04",
+    "category": "action",
+    "tags": [
+      "confront"
+    ],
+    "template": "“{line}”{char}说，声音不大，{target}却愣了一下。",
+    "variables": {
+      "char": {
+        "source": "action.params.char",
+        "required": true
+      },
+      "target": {
+        "source": "action.params.target",
+        "required": false,
+        "fallback": "对方"
+      },
+      "line": {
+        "source": "lexicon:dialogue_lines.default | literal:'你确定要现在问？'",
+        "required": false,
+        "fallback": "你确定要现在问？"
+      }
+    },
+    "conditions": [],
+    "weight": 1.0,
+    "cooldown_turns": 2
+  },
+  "dialogue_05": {
+    "template_id": "dialogue_05",
+    "category": "action",
+    "tags": [
+      "talk"
+    ],
+    "template": "{char}问完就转身，{target}在他背后说了一句什么，被{place}的噪音盖住。",
+    "variables": {
+      "char": {
+        "source": "action.params.char",
+        "required": true
+      },
+      "target": {
+        "source": "action.params.target",
+        "required": false,
+        "fallback": "对方"
+      },
+      "place": {
+        "source": "blackboard.current_character.current.location",
+        "required": true
+      }
+    },
+    "conditions": [],
+    "weight": 1.0,
+    "cooldown_turns": 2,
+    "variants": [
+      "{char}问完就转身，{target}在他背后说了一句什么，被{place}的噪音盖住。"
+    ]
+  },
+  "dialogue_06": {
+    "template_id": "dialogue_06",
+    "category": "action",
+    "tags": [
+      "talk",
+      "deal"
+    ],
+    "template": "{char}把{evidence}推到{target}面前，{target}看了很久，才说：“{line}”",
+    "variables": {
+      "char": {
+        "source": "action.params.char",
+        "required": true
+      },
+      "target": {
+        "source": "action.params.target",
+        "required": false,
+        "fallback": "对方"
+      },
+      "evidence": {
+        "source": "lexicon:objects.default",
+        "required": false,
+        "fallback": "一张旧工牌"
+      },
+      "line": {
+        "source": "literal:'这事跟我没关系。'",
+        "required": false,
+        "fallback": "这事跟我没关系。"
+      }
+    },
+    "conditions": [],
+    "weight": 1.6,
+    "cooldown_turns": 2
+  },
+  "dialogue_07": {
+    "template_id": "dialogue_07",
+    "category": "action",
+    "tags": [
+      "talk"
+    ],
+    "template": "{target}没有立刻回答，{char}把烟盒推过去，{target}抽出一支，点上。沉默持续了两秒。",
+    "variables": {
+      "char": {
+        "source": "action.params.char",
+        "required": true
+      },
+      "target": {
+        "source": "action.params.target",
+        "required": false,
+        "fallback": "对方"
+      }
+    },
+    "conditions": [],
+    "weight": 1.6,
+    "cooldown_turns": 2
+  },
+  "dialogue_08": {
+    "template_id": "dialogue_08",
+    "category": "action",
+    "tags": [
+      "talk"
+    ],
+    "template": "{char}没有逼{target}回答，只把{evidence}留在桌上，转身走向{place}的门口。",
+    "variables": {
+      "char": {
+        "source": "action.params.char",
+        "required": true
+      },
+      "target": {
+        "source": "action.params.target",
+        "required": false,
+        "fallback": "对方"
+      },
+      "evidence": {
+        "source": "lexicon:objects.default",
+        "required": false,
+        "fallback": "一张旧工牌"
+      },
+      "place": {
+        "source": "blackboard.current_character.current.location",
+        "required": true
+      }
+    },
+    "conditions": [],
+    "weight": 1.6,
+    "cooldown_turns": 2
+  }
+}

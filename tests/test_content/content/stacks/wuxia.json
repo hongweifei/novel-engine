@@ -1,0 +1,22 @@
+{
+  "name": "武侠 · 断剑门",
+  "config_stack": {
+    "layers": [
+      {
+        "name": "global",
+        "path": "../global",
+        "required": true
+      },
+      {
+        "name": "genre",
+        "path": "../genres/wuxia",
+        "required": true
+      }
+    ],
+    "merge_strategy": {
+      "arrays": "append",
+      "objects": "deep_merge",
+      "scalars": "override"
+    }
+  }
+}

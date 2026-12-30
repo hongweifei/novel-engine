@@ -1,0 +1,135 @@
+{
+  "confront_01": {
+    "template_id": "confront_01",
+    "category": "action",
+    "tags": [
+      "confront"
+    ],
+    "template": "{char}把{evidence}拍在桌上：“{line}”",
+    "variables": {
+      "char": {
+        "source": "action.params.char",
+        "required": true
+      },
+      "evidence": {
+        "source": "lexicon:confront_evidence.default",
+        "required": false,
+        "fallback": "一件东西"
+      },
+      "line": {
+        "source": "lexicon:confront_lines.cold | literal:'你的剑路，我认得。'",
+        "required": false,
+        "fallback": "你的剑路，我认得。"
+      }
+    },
+    "conditions": [],
+    "weight": 1.0,
+    "cooldown_turns": 2,
+    "variants": []
+  },
+  "confront_02": {
+    "template_id": "confront_02",
+    "category": "action",
+    "tags": [
+      "confront"
+    ],
+    "template": "{char}向前一步，剑尖指着{target}：“{line}”",
+    "variables": {
+      "char": {
+        "source": "action.params.char",
+        "required": true
+      },
+      "target": {
+        "source": "action.params.target",
+        "required": true
+      },
+      "line": {
+        "source": "lexicon:confront_lines.cold | literal:'你的剑路，我认得。'",
+        "required": false,
+        "fallback": "你的剑路，我认得。"
+      }
+    },
+    "conditions": [],
+    "weight": 1.0,
+    "cooldown_turns": 2,
+    "variants": []
+  },
+  "confront_03": {
+    "template_id": "confront_03",
+    "category": "action",
+    "tags": [
+      "confront"
+    ],
+    "template": "{char}没有拔剑，只把{evidence}摊开：“{line}”",
+    "variables": {
+      "char": {
+        "source": "action.params.char",
+        "required": true
+      },
+      "evidence": {
+        "source": "lexicon:confront_evidence.default",
+        "required": false,
+        "fallback": "一件东西"
+      },
+      "line": {
+        "source": "lexicon:confront_lines.cold | literal:'你的剑路，我认得。'",
+        "required": false,
+        "fallback": "你的剑路，我认得。"
+      }
+    },
+    "conditions": [],
+    "weight": 1.0,
+    "cooldown_turns": 2,
+    "variants": []
+  },
+  "confront_04": {
+    "template_id": "confront_04",
+    "category": "action",
+    "tags": [
+      "confront"
+    ],
+    "template": "{target}后退半步。{char}说：“{line}”",
+    "variables": {
+      "char": {
+        "source": "action.params.char",
+        "required": true
+      },
+      "target": {
+        "source": "action.params.target",
+        "required": true
+      },
+      "line": {
+        "source": "lexicon:confront_lines.cold | literal:'你的剑路，我认得。'",
+        "required": false,
+        "fallback": "你的剑路，我认得。"
+      }
+    },
+    "conditions": [],
+    "weight": 1.0,
+    "cooldown_turns": 2,
+    "variants": []
+  },
+  "confront_05": {
+    "template_id": "confront_05",
+    "category": "action",
+    "tags": [
+      "confront"
+    ],
+    "template": "{char}收剑入鞘，语气更冷：“{line}”",
+    "variables": {
+      "char": {
+        "source": "action.params.char",
+        "required": true
+      },
+      "line": {
+        "source": "lexicon:confront_lines.cold | literal:'你的剑路，我认得。'",
+        "required": false,
+        "fallback": "你的剑路，我认得。"
+      }
+    },
+    "conditions": [],
+    "weight": 1.0,
+    "cooldown_turns": 2,
+    "variants": []
+  }
+}

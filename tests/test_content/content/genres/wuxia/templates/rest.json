@@ -1,0 +1,68 @@
+{
+  "rest_01": {
+    "template_id": "rest_01",
+    "category": "action",
+    "tags": [
+      "rest"
+    ],
+    "template": "{char}在{place}角落坐下，闭目调息。",
+    "variables": {
+      "char": {
+        "source": "action.params.char",
+        "required": true
+      },
+      "place": {
+        "source": "blackboard.current_character.current.location",
+        "required": true
+      }
+    },
+    "conditions": [],
+    "weight": 1.0,
+    "cooldown_turns": 3,
+    "variants": []
+  },
+  "rest_02": {
+    "template_id": "rest_02",
+    "category": "action",
+    "tags": [
+      "rest"
+    ],
+    "template": "{char}解开衣襟，靠住{place}的墙，慢慢运气。",
+    "variables": {
+      "char": {
+        "source": "action.params.char",
+        "required": true
+      },
+      "place": {
+        "source": "blackboard.current_character.current.location",
+        "required": true
+      }
+    },
+    "conditions": [],
+    "weight": 1.0,
+    "cooldown_turns": 3,
+    "variants": []
+  },
+  "rest_03": {
+    "template_id": "rest_03",
+    "category": "action",
+    "tags": [
+      "rest"
+    ],
+    "template": "{char}喝了口冷水，靠着{place}的墙歇了一会儿。",
+    "variables": {
+      "char": {
+        "source": "action.params.char",
+        "required": true
+      },
+      "place": {
+        "source": "blackboard.current_character.current.location",
+        "required": true
+      }
+    },
+    "conditions": [],
+    "weight": 1.0,
+    "cooldown_turns": 3,
+    "variants": []
+  }
+}

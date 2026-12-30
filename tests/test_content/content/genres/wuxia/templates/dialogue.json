@@ -1,0 +1,123 @@
+{
+  "dialogue_01": {
+    "template_id": "dialogue_01",
+    "category": "action",
+    "tags": [
+      "dialogue"
+    ],
+    "template": "{char}开口：“{line}”",
+    "variables": {
+      "char": {
+        "source": "action.params.char",
+        "required": true
+      },
+      "line": {
+        "source": "lexicon:confront_lines.calm | literal:'把剑放下。'",
+        "required": false,
+        "fallback": "把剑放下。"
+      }
+    },
+    "conditions": [],
+    "weight": 1.0,
+    "cooldown_turns": 2,
+    "variants": []
+  },
+  "dialogue_02": {
+    "template_id": "dialogue_02",
+    "category": "action",
+    "tags": [
+      "dialogue",
+      "clue"
+    ],
+    "template": "{char}把{evidence}推到对方面前：“{line}”",
+    "variables": {
+      "char": {
+        "source": "action.params.char",
+        "required": true
+      },
+      "evidence": {
+        "source": "lexicon:confront_evidence.default",
+        "required": false,
+        "fallback": "一件东西"
+      },
+      "line": {
+        "source": "lexicon:confront_lines.calm | literal:'把剑放下。'",
+        "required": false,
+        "fallback": "把剑放下。"
+      }
+    },
+    "conditions": [],
+    "weight": 1.0,
+    "cooldown_turns": 2,
+    "variants": []
+  },
+  "dialogue_03": {
+    "template_id": "dialogue_03",
+    "category": "action",
+    "tags": [
+      "dialogue"
+    ],
+    "template": "{char}喝了口酒，问：“{line}”",
+    "variables": {
+      "char": {
+        "source": "action.params.char",
+        "required": true
+      },
+      "line": {
+        "source": "lexicon:confront_lines.calm | literal:'把剑放下。'",
+        "required": false,
+        "fallback": "把剑放下。"
+      }
+    },
+    "conditions": [],
+    "weight": 1.0,
+    "cooldown_turns": 2,
+    "variants": []
+  },
+  "dialogue_04": {
+    "template_id": "dialogue_04",
+    "category": "action",
+    "tags": [
+      "dialogue"
+    ],
+    "template": "{char}看着对方的眼睛：“{line}”",
+    "variables": {
+      "char": {
+        "source": "action.params.char",
+        "required": true
+      },
+      "line": {
+        "source": "lexicon:confront_lines.calm | literal:'把剑放下。'",
+        "required": false,
+        "fallback": "把剑放下。"
+      }
+    },
+    "conditions": [],
+    "weight": 1.0,
+    "cooldown_turns": 2,
+    "variants": []
+  },
+  "dialogue_05": {
+    "template_id": "dialogue_05",
+    "category": "action",
+    "tags": [
+      "dialogue"
+    ],
+    "template": "{char}没有绕弯，直接问：“{line}”",
+    "variables": {
+      "char": {
+        "source": "action.params.char",
+        "required": true
+      },
+      "line": {
+        "source": "lexicon:confront_lines.calm | literal:'把剑放下。'",
+        "required": false,
+        "fallback": "把剑放下。"
+      }
+    },
+    "conditions": [],
+    "weight": 1.0,
+    "cooldown_turns": 2,
+    "variants": []
+  }
+}

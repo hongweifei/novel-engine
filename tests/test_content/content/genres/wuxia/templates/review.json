@@ -1,0 +1,95 @@
+{
+  "review_01": {
+    "template_id": "review_01",
+    "category": "action",
+    "tags": [
+      "review",
+      "clue"
+    ],
+    "template": "{char}把{finding}和{evidence}并排放在桌上，反复对照。",
+    "variables": {
+      "char": {
+        "source": "action.params.char",
+        "required": true
+      },
+      "finding": {
+        "source": "lexicon:investigation_findings.default",
+        "required": false,
+        "fallback": "一条线索"
+      },
+      "evidence": {
+        "source": "lexicon:confront_evidence.default",
+        "required": false,
+        "fallback": "一件东西"
+      }
+    },
+    "conditions": [],
+    "weight": 1.0,
+    "cooldown_turns": 4,
+    "variants": []
+  },
+  "review_02": {
+    "template_id": "review_02",
+    "category": "action",
+    "tags": [
+      "review"
+    ],
+    "template": "{char}闭目回想{place}的每一个细节，忽然停住。",
+    "variables": {
+      "char": {
+        "source": "action.params.char",
+        "required": true
+      },
+      "place": {
+        "source": "blackboard.current_character.current.location",
+        "required": true
+      }
+    },
+    "conditions": [],
+    "weight": 1.0,
+    "cooldown_turns": 4,
+    "variants": []
+  },
+  "review_03": {
+    "template_id": "review_03",
+    "category": "action",
+    "tags": [
+      "review",
+      "clue"
+    ],
+    "template": "{char}把{evidence}翻到背面，发现一行小字。",
+    "variables": {
+      "char": {
+        "source": "action.params.char",
+        "required": true
+      },
+      "evidence": {
+        "source": "lexicon:confront_evidence.default",
+        "required": false,
+        "fallback": "一件东西"
+      }
+    },
+    "conditions": [],
+    "weight": 1.0,
+    "cooldown_turns": 4,
+    "variants": []
+  },
+  "review_04": {
+    "template_id": "review_04",
+    "category": "action",
+    "tags": [
+      "review"
+    ],
+    "template": "{char}把几条线索在心里排了一遍，顺序不对。",
+    "variables": {
+      "char": {
+        "source": "action.params.char",
+        "required": true
+      }
+    },
+    "conditions": [],
+    "weight": 1.0,
+    "cooldown_turns": 4,
+    "variants": []
+  }
+}

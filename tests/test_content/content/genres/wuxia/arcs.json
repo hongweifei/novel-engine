@@ -1,0 +1,62 @@
+{
+  "arcs": [
+    {
+      "id": "arc_sword",
+      "name": "照雪",
+      "target_chapters": [
+        1,
+        12
+      ],
+      "phases": {
+        "setup": [
+          1,
+          2
+        ],
+        "development": [
+          3,
+          5
+        ],
+        "climax": [
+          9,
+          10
+        ],
+        "resolution": [
+          11,
+          12
+        ]
+      },
+      "required_characters": [
+        "shen_luo",
+        "su_wan"
+      ],
+      "key_events": [
+        "发现藏剑阁的空位",
+        "确认药方字迹",
+        "在渡口取回照雪剑"
+      ],
+      "foreshadowing": {
+        "plants": [
+          "fs_sword_tassel",
+          "fs_medicine_hand",
+          "fs_escort_name"
+        ],
+        "reaps": []
+      },
+      "convergence": {
+        "required": [
+          "shen_luo",
+          "su_wan"
+        ],
+        "by_chapter": 8,
+        "mechanism": "natural"
+      },
+      "phase_intensity": {
+        "setup": 0.3,
+        "development": 0.5,
+        "escalation": 0.7,
+        "climax": 0.85,
+        "resolution": 0.4
+      }
+    }
+  ]
+}

@@ -1,0 +1,136 @@
+{
+  "id": "wuxia",
+  "name": "武侠 · 断剑门",
+  "tagline": "山门开着，石阶上只有三滴血。",
+  "description": "沈落从药王谷回到断剑门，藏剑阁的门从里面闩着，师父死在剑架前，镇派宝剑照雪不翼而飞。所有证据都指向一个不可能的人：一个穿着断剑门服饰、使着断剑门剑路的杀手。",
+  "protagonist": "shen_luo",
+  "target_words": 2400,
+  "min_words": 1600,
+  "max_words": 3200,
+  "seed": 20261230,
+  "phases": [
+    {
+      "id": "setup",
+      "name": "铺垫期",
+      "description": "山门、尸体与失踪的剑。",
+      "goal_factor": 0.9
+    },
+    {
+      "id": "development",
+      "name": "发展期",
+      "description": "旧识与旧债同时出现，线索开始咬合。",
+      "goal_factor": 1.0
+    },
+    {
+      "id": "escalation",
+      "name": "冲突升级",
+      "description": "黑风寨与铁面判官都伸出手。",
+      "goal_factor": 1.1
+    },
+    {
+      "id": "climax",
+      "name": "高潮期",
+      "description": "照雪剑的真相摆到明处。",
+      "goal_factor": 1.2
+    },
+    {
+      "id": "resolution",
+      "name": "结局",
+      "description": "剑归鞘，代价留下。",
+      "goal_factor": 0.9
+    }
+  ],
+  "phase_transitions": [
+    {
+      "from": "setup",
+      "to": "development",
+      "condition": {
+        "all": [
+          {
+            "path": "current_chapter",
+            "op": ">=",
+            "value": 3
+          }
+        ]
+      },
+      "priority": 10
+    },
+    {
+      "from": "development",
+      "to": "escalation",
+      "condition": {
+        "any": [
+          {
+            "path": "flags.knows_sect",
+            "op": "==",
+            "value": true
+          },
+          {
+            "path": "current_chapter",
+            "op": ">=",
+            "value": 6
+          }
+        ]
+      },
+      "priority": 10
+    },
+    {
+      "from": "escalation",
+      "to": "climax",
+      "condition": {
+        "any": [
+          {
+            "path": "flags.knows_sword",
+            "op": "==",
+            "value": true
+          },
+          {
+            "path": "current_chapter",
+            "op": ">=",
+            "value": 9
+          }
+        ]
+      },
+      "priority": 10
+    },
+    {
+      "from": "climax",
+      "to": "resolution",
+      "condition": {
+        "all": [
+          {
+            "path": "flags.case_closed",
+            "op": "==",
+            "value": true
+          }
+        ]
+      },
+      "priority": 10
+    }
+  ],
+  "chapter_modes": {
+    "mode": "single",
+    "min_pov_paragraphs": 3,
+    "pov_switch_marker": "***"
+  },
+  "cover_glyph": "剑",
+  "palette": [
+    "#12161b",
+    "#7d2a2a",
+    "#c8b273"
+  ],
+  "initial_flags": {
+    "knows_sect": false,
+    "knows_sword": false,
+    "confronted_judge": false,
+    "case_closed": false
+  },
+  "initial_scene": {
+    "ally_in_danger": true,
+    "has_clue": true,
+    "stranger_present": true,
+    "ally_safe": false,
+    "tension": 0.78,
+    "target": "iron_judge"
+  }
+}

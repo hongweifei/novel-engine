@@ -1,0 +1,59 @@
+{
+  "arcs": [
+    {
+      "id": "arc_daughter",
+      "name": "第三码头",
+      "target_chapters": [
+        1,
+        8
+      ],
+      "phases": {
+        "setup": [
+          1,
+          2
+        ],
+        "development": [
+          3,
+          5
+        ],
+        "climax": [
+          6,
+          7
+        ],
+        "resolution": [
+          8
+        ]
+      },
+      "required_characters": [
+        "lin_mo",
+        "lao_zhou"
+      ],
+      "key_events": [
+        "发现女儿被带走",
+        "找到集装箱号 K-7742",
+        "与黑夹克对峙"
+      ],
+      "foreshadowing": {
+        "plants": [
+          "fs_daughter_location"
+        ],
+        "reaps": []
+      },
+      "convergence": {
+        "required": [
+          "lin_mo",
+          "lao_zhou"
+        ],
+        "by_chapter": 6,
+        "mechanism": "natural"
+      },
+      "phase_intensity": {
+        "setup": 0.3,
+        "development": 0.5,
+        "escalation": 0.7,
+        "climax": 0.8,
+        "resolution": 0.4
+      }
+    }
+  ]
+}

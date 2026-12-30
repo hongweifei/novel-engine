@@ -1,0 +1,156 @@
+{
+  "instances": [
+    {
+      "instance_id": "inst_hospital",
+      "instance_name": "废弃仁济医院",
+      "difficulty": 1,
+      "world_rules": {
+        "setting": "1998 年，一所废弃二十年的医院。凌晨三点。",
+        "physics": "normal",
+        "power_restriction": "all_powers_sealed",
+        "map": {
+          "locations": {
+            "急诊大厅": { "type": "hospital", "connections": { "走廊甲": 1, "走廊乙": 1 } },
+            "走廊甲": { "type": "corridor", "connections": { "急诊大厅": 1, "手术室": 1 } },
+            "走廊乙": { "type": "corridor", "connections": { "急诊大厅": 1, "太平间": 1 } },
+            "手术室": { "type": "operating_room", "connections": { "走廊甲": 1 } },
+            "太平间": { "type": "morgue", "connections": { "走廊乙": 1, "地下通道": 1 }, "danger_level": "high" },
+            "地下通道": { "type": "tunnel", "connections": { "太平间": 1 }, "hidden": true }
+          }
+        },
+        "surface_rule": "存活六小时，或在六小时内找到出口",
+        "hidden_rules": [
+          {
+            "id": "hr_core_destruction",
+            "actual_rule": "出口不存在，必须摧毁地下室的结界核心",
+            "discovery_action": "investigate",
+            "min_clues_for_discovery": 2
+          }
+        ],
+        "twist_events": [],
+        "npcs": [
+          { "id": "survivor_01", "name": "被困护士", "tier": 1, "role": "clue_giver" },
+          { "id": "ghost_mother", "name": "产妇的鬼魂", "tier": 2, "role": "ambiguous" }
+        ],
+        "boss": {
+          "id": "core_guardian",
+          "name": "缝合者",
+          "tier": 3,
+          "trigger": { "path": "characters.survivor.current.location", "op": "==", "value": "地下通道" },
+          "defeat_condition": {
+            "all": [
+              { "path": "flags.core_destroyed", "op": "==", "value": true },
+              { "path": "characters.survivor.current.hp", "op": ">", "value": 0 }
+            ]
+          }
+        }
+      },
+      "entry_condition": null,
+      "reward": {
+        "base": { "points": 500 },
+        "hidden_rule_discovered": { "points_multiplier": 2, "title": "真相追寻者" },
+        "all_npcs_saved": { "points_multiplier": 3 }
+      },
+      "failure_consequence": { "death": "扣除 50% 积分", "timeout": "扣除 30% 积分" }
+    },
+    {
+      "instance_id": "inst_school",
+      "instance_name": "午夜教学楼",
+      "difficulty": 2,
+      "world_rules": {
+        "setting": "一所封校多年的中学，走廊尽头的钟停在十一点。",
+        "physics": "normal",
+        "power_restriction": "none",
+        "map": {
+          "locations": {
+            "教学楼门厅": { "type": "school", "connections": { "一楼走廊": 1 } },
+            "一楼走廊": { "type": "corridor", "connections": { "教学楼门厅": 1, "教室": 1, "楼梯间": 1 } },
+            "教室": { "type": "classroom", "connections": { "一楼走廊": 1 } },
+            "楼梯间": { "type": "stairwell", "connections": { "一楼走廊": 1, "钟楼": 1 } },
+            "钟楼": { "type": "tower", "connections": { "楼梯间": 1 } }
+          }
+        },
+        "surface_rule": "在天亮前离开教学楼",
+        "hidden_rules": [
+          {
+            "id": "hr_clock",
+            "actual_rule": "钟楼里的钟每走一次，就会多出一间教室",
+            "discovery_action": "investigate",
+            "min_clues_for_discovery": 2
+          }
+        ],
+        "twist_events": [],
+        "npcs": [
+          { "id": "student_01", "name": "校服女生", "tier": 1, "role": "clue_giver" }
+        ],
+        "boss": {
+          "id": "clock_keeper",
+          "name": "守钟人",
+          "tier": 2,
+          "trigger": { "path": "characters.survivor.current.location", "op": "==", "value": "钟楼" },
+          "defeat_condition": {
+            "all": [
+              { "path": "flags.core_destroyed", "op": "==", "value": true },
+              { "path": "characters.survivor.current.hp", "op": ">", "value": 0 }
+            ]
+          }
+        }
+      },
+      "entry_condition": null,
+      "reward": {
+        "base": { "points": 700 },
+        "hidden_rule_discovered": { "points_multiplier": 2, "title": "时间观测者" }
+      },
+      "failure_consequence": { "death": "扣除 50% 积分", "timeout": "扣除 30% 积分" }
+    },
+    {
+      "instance_id": "inst_subway",
+      "instance_name": "末班地铁",
+      "difficulty": 3,
+      "world_rules": {
+        "setting": "末班地铁驶入一座不存在的站台，车门打开后没有风。",
+        "physics": "normal",
+        "power_restriction": "all_powers_sealed",
+        "map": {
+          "locations": {
+            "车厢": { "type": "train", "connections": { "驾驶室": 1, "站台": 1 } },
+            "驾驶室": { "type": "cab", "connections": { "车厢": 1 } },
+            "站台": { "type": "platform", "connections": { "车厢": 1, "隧道": 1 } },
+            "隧道": { "type": "tunnel", "connections": { "站台": 1 } }
+          }
+        },
+        "surface_rule": "在终点站前下车",
+        "hidden_rules": [
+          {
+            "id": "hr_loop",
+            "actual_rule": "列车没有终点站，必须在隧道里切断供电",
+            "discovery_action": "investigate",
+            "min_clues_for_discovery": 2
+          }
+        ],
+        "twist_events": [],
+        "npcs": [
+          { "id": "conductor", "name": "列车员", "tier": 2, "role": "ambiguous" }
+        ],
+        "boss": {
+          "id": "last_passenger",
+          "name": "最后的乘客",
+          "tier": 3,
+          "trigger": { "path": "characters.survivor.current.location", "op": "==", "value": "隧道" },
+          "defeat_condition": {
+            "all": [
+              { "path": "flags.core_destroyed", "op": "==", "value": true },
+              { "path": "characters.survivor.current.hp", "op": ">", "value": 0 }
+            ]
+          }
+        }
+      },
+      "entry_condition": null,
+      "reward": {
+        "base": { "points": 900 },
+        "hidden_rule_discovered": { "points_multiplier": 2, "title": "末班乘客" }
+      },
+      "failure_consequence": { "death": "扣除 50% 积分", "timeout": "扣除 30% 积分" }
+    }
+  ]
+}

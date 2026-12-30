@@ -1,0 +1,43 @@
+{
+  "foreshadowing": [
+    {
+      "id": "fs_sword_tassel",
+      "content": "照雪剑的剑穗结法是沈落自己的手法",
+      "planted_chapter": 1,
+      "planted_by": "investigate",
+      "reap_in_arc": "arc_sword",
+      "deadline_chapter": 8,
+      "candidate_actions": [
+        "duel",
+        "investigate"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "fs_medicine_hand",
+      "content": "药方上的字迹不是师父的",
+      "planted_chapter": 2,
+      "planted_by": "review_clues",
+      "reap_in_arc": "arc_sword",
+      "deadline_chapter": 9,
+      "candidate_actions": [
+        "review_clues",
+        "interrogate"
+      ],
+      "status": "pending"
+    },
+    {
+      "id": "fs_escort_name",
+      "content": "镖局路引上写着沈落自己的名字",
+      "planted_chapter": 1,
+      "planted_by": "search_place",
+      "reap_in_arc": "arc_sword",
+      "deadline_chapter": 10,
+      "candidate_actions": [
+        "search_place",
+        "confront_with_information"
+      ],
+      "status": "pending"
+    }
+  ]
+}

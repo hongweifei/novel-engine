@@ -1,0 +1,94 @@
+{
+  "tail_01": {
+    "template_id": "tail_01",
+    "category": "action",
+    "tags": [
+      "tail"
+    ],
+    "template": "{char}隔着三条街跟着{target}，脚步落在对方的盲区。",
+    "variables": {
+      "char": {
+        "source": "action.params.char",
+        "required": true
+      },
+      "target": {
+        "source": "action.params.target",
+        "required": true
+      }
+    },
+    "conditions": [],
+    "weight": 1.0,
+    "cooldown_turns": 3,
+    "variants": []
+  },
+  "tail_02": {
+    "template_id": "tail_02",
+    "category": "action",
+    "tags": [
+      "tail"
+    ],
+    "template": "{char}在{place}的檐角停下，看见{target}进了侧门。",
+    "variables": {
+      "char": {
+        "source": "action.params.char",
+        "required": true
+      },
+      "place": {
+        "source": "blackboard.current_character.current.location",
+        "required": true
+      },
+      "target": {
+        "source": "action.params.target",
+        "required": true
+      }
+    },
+    "conditions": [],
+    "weight": 1.0,
+    "cooldown_turns": 3,
+    "variants": []
+  },
+  "tail_03": {
+    "template_id": "tail_03",
+    "category": "action",
+    "tags": [
+      "tail"
+    ],
+    "template": "{char}换了条巷子，仍然没有跟丢{target}。",
+    "variables": {
+      "char": {
+        "source": "action.params.char",
+        "required": true
+      },
+      "target": {
+        "source": "action.params.target",
+        "required": true
+      }
+    },
+    "conditions": [],
+    "weight": 1.0,
+    "cooldown_turns": 3,
+    "variants": []
+  },
+  "tail_04": {
+    "template_id": "tail_04",
+    "category": "action",
+    "tags": [
+      "tail"
+    ],
+    "template": "{char}数着{target}的脚步声，数到第七步，对方停下了。",
+    "variables": {
+      "char": {
+        "source": "action.params.char",
+        "required": true
+      },
+      "target": {
+        "source": "action.params.target",
+        "required": true
+      }
+    },
+    "conditions": [],
+    "weight": 1.0,
+    "cooldown_turns": 3,
+    "variants": []
+  }
+}

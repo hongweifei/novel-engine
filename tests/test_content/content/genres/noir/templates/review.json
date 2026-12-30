@@ -1,0 +1,185 @@
+{
+  "review_01": {
+    "template_id": "review_01",
+    "category": "action",
+    "tags": [
+      "investigate",
+      "review"
+    ],
+    "template": "{char}把{evidence}摊在桌上，按时间排开。",
+    "variables": {
+      "char": {
+        "source": "action.params.char",
+        "required": true
+      },
+      "evidence": {
+        "source": "lexicon:clue_items.default | literal:'一张收据'",
+        "required": false,
+        "fallback": "一张收据"
+      }
+    },
+    "conditions": [],
+    "weight": 1.0,
+    "cooldown_turns": 6
+  },
+  "review_02": {
+    "template_id": "review_02",
+    "category": "action",
+    "tags": [
+      "investigate",
+      "review"
+    ],
+    "template": "{char}在笔记本上画了一条线，把{finding}接在另一头。",
+    "variables": {
+      "char": {
+        "source": "action.params.char",
+        "required": true
+      },
+      "finding": {
+        "source": "lexicon:investigation_findings.default | literal:'一条线索'",
+        "required": false,
+        "fallback": "一条线索"
+      }
+    },
+    "conditions": [],
+    "weight": 1.0,
+    "cooldown_turns": 6
+  },
+  "review_03": {
+    "template_id": "review_03",
+    "category": "action",
+    "tags": [
+      "investigate",
+      "review"
+    ],
+    "template": "{char}反复看{evidence}，直到它的边缘发软。",
+    "variables": {
+      "char": {
+        "source": "action.params.char",
+        "required": true
+      },
+      "evidence": {
+        "source": "lexicon:clue_items.default | literal:'一张收据'",
+        "required": false,
+        "fallback": "一张收据"
+      }
+    },
+    "conditions": [],
+    "weight": 1.0,
+    "cooldown_turns": 6
+  },
+  "review_04": {
+    "template_id": "review_04",
+    "category": "action",
+    "tags": [
+      "investigate",
+      "review"
+    ],
+    "template": "{char}在{place}清出一块地方，把{evidence}摊开。{beat}",
+    "variables": {
+      "char": {
+        "source": "action.params.char",
+        "required": true
+      },
+      "place": {
+        "source": "blackboard.current_character.current.location",
+        "required": true
+      },
+      "beat": {
+        "source": "lexicon:dialogue_beats.pause | literal:'沉默持续了两秒。'",
+        "required": false,
+        "fallback": "沉默持续了两秒。"
+      },
+      "evidence": {
+        "source": "lexicon:clue_items.default | literal:'一张收据'",
+        "required": false,
+        "fallback": "一张收据"
+      }
+    },
+    "conditions": [],
+    "weight": 1.0,
+    "cooldown_turns": 6
+  },
+  "review_05": {
+    "template_id": "review_05",
+    "category": "action",
+    "tags": [
+      "investigate",
+      "review"
+    ],
+    "template": "{char}发现两条线索指向同一个名字。",
+    "variables": {
+      "char": {
+        "source": "action.params.char",
+        "required": true
+      }
+    },
+    "conditions": [],
+    "weight": 1.0,
+    "cooldown_turns": 6
+  },
+  "review_06": {
+    "template_id": "review_06",
+    "category": "action",
+    "tags": [
+      "investigate",
+      "review"
+    ],
+    "template": "{char}把{clue}上的编号记在笔记本上。",
+    "variables": {
+      "char": {
+        "source": "action.params.char",
+        "required": true
+      },
+      "clue": {
+        "source": "lexicon:clue_items.default | literal:'一张收据'",
+        "required": false,
+        "fallback": "一张收据"
+      }
+    },
+    "conditions": [],
+    "weight": 1.0,
+    "cooldown_turns": 6
+  },
+  "review_07": {
+    "template_id": "review_07",
+    "category": "action",
+    "tags": [
+      "investigate",
+      "review"
+    ],
+    "template": "{char}把{evidence}按时间排开，发现中间缺了一天。",
+    "variables": {
+      "char": {
+        "source": "action.params.char",
+        "required": true
+      },
+      "evidence": {
+        "source": "lexicon:clue_items.default | literal:'一张收据'",
+        "required": false,
+        "fallback": "一张收据"
+      }
+    },
+    "conditions": [],
+    "weight": 1.0,
+    "cooldown_turns": 6
+  },
+  "review_08": {
+    "template_id": "review_08",
+    "category": "action",
+    "tags": [
+      "investigate",
+      "review"
+    ],
+    "template": "{char}合上笔记本，记住了那个名字。",
+    "variables": {
+      "char": {
+        "source": "action.params.char",
+        "required": true
+      }
+    },
+    "conditions": [],
+    "weight": 1.0,
+    "cooldown_turns": 6
+  }
+}

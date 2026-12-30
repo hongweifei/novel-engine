@@ -1,0 +1,190 @@
+{
+  "move_01": {
+    "template_id": "move_01",
+    "category": "action",
+    "tags": [
+      "move",
+      "travel"
+    ],
+    "template": "{char}从{place}出来，沿着街边走。{detail}",
+    "variables": {
+      "char": {
+        "source": "action.params.char",
+        "required": true
+      },
+      "place": {
+        "source": "blackboard.current_character.current.location",
+        "required": true
+      },
+      "surface": {
+        "source": "lexicon_by_type:place_props",
+        "required": true
+      },
+      "detail": {
+        "source": "lexicon_by_type:details | literal:'雨比刚才小了。'",
+        "required": false,
+        "fallback": "雨比刚才小了。"
+      }
+    },
+    "conditions": [],
+    "weight": 1.0,
+    "cooldown_turns": 2
+  },
+  "move_02": {
+    "template_id": "move_02",
+    "category": "action",
+    "tags": [
+      "move"
+    ],
+    "template": "{char}穿过{place}，脚步没有停。",
+    "variables": {
+      "char": {
+        "source": "action.params.char",
+        "required": true
+      },
+      "place": {
+        "source": "blackboard.current_character.current.location",
+        "required": true
+      }
+    },
+    "conditions": [],
+    "weight": 1.0,
+    "cooldown_turns": 2,
+    "variants": [
+      "{char}穿过{place}，脚步没有停。"
+    ]
+  },
+  "move_03": {
+    "template_id": "move_03",
+    "category": "action",
+    "tags": [
+      "move",
+      "chase"
+    ],
+    "template": "{char}在{place}换了两次路线，确认没人跟上来。",
+    "variables": {
+      "char": {
+        "source": "action.params.char",
+        "required": true
+      },
+      "place": {
+        "source": "blackboard.current_character.current.location",
+        "required": true
+      }
+    },
+    "conditions": [],
+    "weight": 1.0,
+    "cooldown_turns": 2,
+    "variants": [
+      "{char}在{place}换了两次路线，确认没人跟上来。"
+    ]
+  },
+  "move_04": {
+    "template_id": "move_04",
+    "category": "action",
+    "tags": [
+      "move"
+    ],
+    "template": "{char}把{evidence}塞进内袋，往{place}的另一头走。",
+    "variables": {
+      "char": {
+        "source": "action.params.char",
+        "required": true
+      },
+      "place": {
+        "source": "blackboard.current_character.current.location",
+        "required": true
+      },
+      "evidence": {
+        "source": "lexicon:objects.default | literal:'那张工牌'",
+        "required": false,
+        "fallback": "那张工牌"
+      }
+    },
+    "conditions": [],
+    "weight": 1.0,
+    "cooldown_turns": 2
+  },
+  "move_05": {
+    "template_id": "move_05",
+    "category": "action",
+    "tags": [
+      "move",
+      "chase"
+    ],
+    "template": "{char}从{place}出来，沿着街边走了一段，又折回{surface}旁边，确认没有跟丢。{detail}",
+    "variables": {
+      "char": {
+        "source": "action.params.char",
+        "required": true
+      },
+      "place": {
+        "source": "blackboard.current_character.current.location",
+        "required": true
+      },
+      "surface": {
+        "source": "lexicon_by_type:place_props",
+        "required": true
+      },
+      "detail": {
+        "source": "lexicon_by_type:details | literal:'空气里没有新的动静。'",
+        "required": false,
+        "fallback": "空气里没有新的动静。"
+      }
+    },
+    "conditions": [],
+    "weight": 1.6,
+    "cooldown_turns": 2
+  },
+  "move_06": {
+    "template_id": "move_06",
+    "category": "action",
+    "tags": [
+      "move"
+    ],
+    "template": "{char}穿过{place}，在路口停下来等灯，{target}的身影已经拐进另一条街。",
+    "variables": {
+      "char": {
+        "source": "action.params.char",
+        "required": true
+      },
+      "place": {
+        "source": "blackboard.current_character.current.location",
+        "required": true
+      },
+      "target": {
+        "source": "action.params.target",
+        "required": false,
+        "fallback": "对方"
+      }
+    },
+    "conditions": [],
+    "weight": 1.6,
+    "cooldown_turns": 2
+  },
+  "move_07": {
+    "template_id": "move_07",
+    "category": "action",
+    "tags": [
+      "move"
+    ],
+    "template": "{char}沿着{place}的街边走，经过{surface}时停了一下，确认身后没有脚步声。",
+    "variables": {
+      "char": {
+        "source": "action.params.char",
+        "required": true
+      },
+      "place": {
+        "source": "blackboard.current_character.current.location",
+        "required": true
+      },
+      "surface": {
+        "source": "lexicon_by_type:place_props",
+        "required": true
+      }
+    },
+    "conditions": [],
+    "weight": 1.6,
+    "cooldown_turns": 2
+  }
+}

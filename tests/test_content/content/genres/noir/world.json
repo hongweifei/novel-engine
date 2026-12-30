@@ -1,0 +1,247 @@
+{
+  "name": "临海省城",
+  "tagline": "雨从没停过，城市的霓虹在积水里碎成很多个版本。",
+  "power_system": {
+    "type": "none",
+    "config": {}
+  },
+  "world_map": {
+    "locations": {
+      "老周修车铺": {
+        "type": "workshop",
+        "connections": {
+          "第三码头": 3,
+          "醉生酒馆": 2,
+          "林墨公寓": 2
+        }
+      },
+      "第三码头": {
+        "type": "dock",
+        "connections": {
+          "老周修车铺": 3,
+          "废弃仓库": 2
+        }
+      },
+      "醉生酒馆": {
+        "type": "bar",
+        "connections": {
+          "老周修车铺": 2,
+          "警局": 3
+        }
+      },
+      "警局": {
+        "type": "police",
+        "connections": {
+          "醉生酒馆": 3,
+          "林墨公寓": 4
+        }
+      },
+      "林墨公寓": {
+        "type": "apartment",
+        "connections": {
+          "老周修车铺": 2,
+          "警局": 4
+        }
+      },
+      "废弃仓库": {
+        "type": "warehouse",
+        "connections": {
+          "第三码头": 2
+        }
+      },
+      "码头仓库": {
+        "type": "warehouse",
+        "connections": {
+          "第三码头": 1,
+          "废弃仓库": 2
+        }
+      },
+      "老街": {
+        "type": "town",
+        "connections": {
+          "醉生酒馆": 1,
+          "林墨公寓": 2,
+          "警局": 3
+        }
+      },
+      "医院": {
+        "type": "hospital",
+        "connections": {
+          "警局": 2,
+          "林墨公寓": 3
+        }
+      }
+    }
+  },
+  "time": {
+    "start_tick": 2,
+    "periods": [
+      "子时",
+      "丑时",
+      "寅时",
+      "卯时",
+      "辰时",
+      "巳时",
+      "午时",
+      "未时",
+      "申时",
+      "酉时",
+      "戌时",
+      "亥时"
+    ],
+    "ticks_per_period": 2
+  },
+  "npc_schedules": {
+    "lao_zhou": {
+      "daily": [
+        {
+          "tick_range": [
+            0,
+            4
+          ],
+          "location": "老周修车铺",
+          "action": "rest"
+        },
+        {
+          "tick_range": [
+            4,
+            12
+          ],
+          "location": "老周修车铺",
+          "action": "repair"
+        },
+        {
+          "tick_range": [
+            12,
+            18
+          ],
+          "location": "醉生酒馆",
+          "action": "drink"
+        },
+        {
+          "tick_range": [
+            18,
+            24
+          ],
+          "location": "老周修车铺",
+          "action": "repair"
+        }
+      ],
+      "overrides": [
+        {
+          "condition": {
+            "path": "characters.lao_zhou.current.hp",
+            "op": "<",
+            "value": 30
+          },
+          "action": "hide"
+        }
+      ]
+    },
+    "heijiake": {
+      "daily": [
+        {
+          "tick_range": [
+            0,
+            8
+          ],
+          "location": "第三码头",
+          "action": "wait"
+        },
+        {
+          "tick_range": [
+            8,
+            16
+          ],
+          "location": "废弃仓库",
+          "action": "guard"
+        },
+        {
+          "tick_range": [
+            16,
+            24
+          ],
+          "location": "第三码头",
+          "action": "patrol"
+        }
+      ],
+      "overrides": []
+    }
+  },
+  "rumor_settings": {
+    "base_mutation_rate": 0.15,
+    "reliability_decay": [
+      1.0,
+      0.9,
+      0.8,
+      0.6,
+      0.4,
+      0.2
+    ],
+    "spread_probabilities": {
+      "bar": 0.8,
+      "town": 0.6,
+      "police": 0.4,
+      "workshop": 0.3,
+      "dock": 0.2,
+      "warehouse": 0.1,
+      "apartment": 0.1
+    }
+  },
+  "event_settings": {
+    "adjacent_delay_ticks": 1,
+    "same_location_delay_ticks": 0
+  },
+  "status_duration_modifiers": {
+    "中毒": 1.5,
+    "受伤": 1.2
+  },
+  "location_lexicon": {
+    "workshop": "修车铺",
+    "dock": "码头"
+  },
+  "default_location_lexicon": "城市",
+  "simulation_frequency": {
+    "near_distance": 1,
+    "near": 1,
+    "mid_distance": 3,
+    "mid": 3,
+    "far": 6
+  },
+  "perception": {
+    "sight_range": 1,
+    "hearing_range": 2,
+    "scent_range": 0,
+    "night_penalty": 1,
+    "scent_types": [
+      "blood",
+      "medicine",
+      "horse",
+      "smoke"
+    ],
+    "custom_scent_types": []
+  },
+  "goal_categories": [
+    {
+      "id": "force",
+      "keywords": {
+        "封口": 3,
+        "收网": 2
+      }
+    },
+    {
+      "id": "deal",
+      "keywords": {
+        "赎": 2,
+        "抵押": 2
+      }
+    },
+    {
+      "id": "investigate",
+      "keywords": {
+        "验伤": 3,
+        "比对": 2
+      }
+    }
+  ]
+}

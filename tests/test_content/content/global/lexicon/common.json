@@ -1,0 +1,11 @@
+{
+  "transitions": ["半晌，", "片刻后，", "与此同时，", "话音落下，"],
+  "connectors": {
+    "CAUSE": ["于是", "因而"],
+    "CONTRAST": ["然而", "但是"],
+    "PROGRESS": ["紧接着"],
+    "REVERSAL": ["没想到", "下一秒"],
+    "PARALLEL": ["与此同时"],
+    "CLIMAX": [""]
+  }
+}

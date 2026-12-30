@@ -1,0 +1,27 @@
+{
+  "id": "wuxia",
+  "name": "武侠",
+  "audience": "偏好江湖恩怨、剑理与慢火的读者",
+  "pace": {
+    "words": 2400,
+    "scenes": 4,
+    "actions_per_scene": 3,
+    "dialogue_ratio": 0.4
+  },
+  "market": {
+    "retention": 0.7,
+    "flush_density": 0.35,
+    "info_gap": 0.6,
+    "relationship_tension": 0.3,
+    "growth": false
+  },
+  "contract": {
+    "opening_hook": true,
+    "mid_beats": 2,
+    "closing_hook": true
+  },
+  "beats": {
+    "release_every": 1,
+    "repression_ratio": 0.6
+  }
+}

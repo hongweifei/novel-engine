@@ -1,0 +1,90 @@
+{
+  "stakeout_01": {
+    "template_id": "stakeout_01",
+    "category": "action",
+    "tags": [
+      "stakeout"
+    ],
+    "template": "{char}在{place}对面坐下，一壶茶喝到凉。",
+    "variables": {
+      "char": {
+        "source": "action.params.char",
+        "required": true
+      },
+      "place": {
+        "source": "blackboard.current_character.current.location",
+        "required": true
+      }
+    },
+    "conditions": [],
+    "weight": 1.0,
+    "cooldown_turns": 3,
+    "variants": []
+  },
+  "stakeout_02": {
+    "template_id": "stakeout_02",
+    "category": "action",
+    "tags": [
+      "stakeout"
+    ],
+    "template": "{char}守着{place}的门，等一个不该出现的人。",
+    "variables": {
+      "char": {
+        "source": "action.params.char",
+        "required": true
+      },
+      "place": {
+        "source": "blackboard.current_character.current.location",
+        "required": true
+      }
+    },
+    "conditions": [],
+    "weight": 1.0,
+    "cooldown_turns": 3,
+    "variants": []
+  },
+  "stakeout_03": {
+    "template_id": "stakeout_03",
+    "category": "action",
+    "tags": [
+      "stakeout"
+    ],
+    "template": "{char}把马拴在{place}后巷，自己坐在暗处。",
+    "variables": {
+      "char": {
+        "source": "action.params.char",
+        "required": true
+      },
+      "place": {
+        "source": "blackboard.current_character.current.location",
+        "required": true
+      }
+    },
+    "conditions": [],
+    "weight": 1.0,
+    "cooldown_turns": 3,
+    "variants": []
+  },
+  "stakeout_04": {
+    "template_id": "stakeout_04",
+    "category": "action",
+    "tags": [
+      "stakeout"
+    ],
+    "template": "{char}在{place}的梁上伏了半个时辰。",
+    "variables": {
+      "char": {
+        "source": "action.params.char",
+        "required": true
+      },
+      "place": {
+        "source": "blackboard.current_character.current.location",
+        "required": true
+      }
+    },
+    "conditions": [],
+    "weight": 1.0,
+    "cooldown_turns": 3,
+    "variants": []
+  }
+}

@@ -1,0 +1,177 @@
+{
+  "hide_01": {
+    "template_id": "hide_01",
+    "category": "action",
+    "tags": [
+      "hide"
+    ],
+    "template": "{char}躲进{place}的阴影里。{detail}",
+    "variables": {
+      "char": {
+        "source": "action.params.char",
+        "required": true
+      },
+      "place": {
+        "source": "blackboard.current_character.current.location",
+        "required": true
+      },
+      "detail": {
+        "source": "lexicon:scene_atmospheres.城市 | literal:'雨声盖住了脚步声。'",
+        "required": false,
+        "fallback": "雨声盖住了脚步声。"
+      }
+    },
+    "conditions": [],
+    "weight": 1.0,
+    "cooldown_turns": 3
+  },
+  "hide_02": {
+    "template_id": "hide_02",
+    "category": "action",
+    "tags": [
+      "hide"
+    ],
+    "template": "{char}把呼吸压到最轻。门外的脚步声从走廊尽头过去。",
+    "variables": {
+      "char": {
+        "source": "action.params.char",
+        "required": true
+      }
+    },
+    "conditions": [],
+    "weight": 1.0,
+    "cooldown_turns": 3
+  },
+  "hide_03": {
+    "template_id": "hide_03",
+    "category": "action",
+    "tags": [
+      "hide"
+    ],
+    "template": "{char}贴着{place}的墙站了一会儿。{beat}",
+    "variables": {
+      "char": {
+        "source": "action.params.char",
+        "required": true
+      },
+      "place": {
+        "source": "blackboard.current_character.current.location",
+        "required": true
+      },
+      "beat": {
+        "source": "lexicon:dialogue_beats.neutral | literal:'有人在外面的走廊上走过。'",
+        "required": false,
+        "fallback": "有人在外面的走廊上走过。"
+      }
+    },
+    "conditions": [],
+    "weight": 1.0,
+    "cooldown_turns": 3
+  },
+  "hide_04": {
+    "template_id": "hide_04",
+    "category": "action",
+    "tags": [
+      "hide"
+    ],
+    "template": "{char}把帽檐压低，走进{place}的阴影里。",
+    "variables": {
+      "char": {
+        "source": "action.params.char",
+        "required": true
+      },
+      "place": {
+        "source": "blackboard.current_character.current.location",
+        "required": true
+      }
+    },
+    "conditions": [],
+    "weight": 1.0,
+    "cooldown_turns": 3
+  },
+  "hide_05": {
+    "template_id": "hide_05",
+    "category": "action",
+    "tags": [
+      "hide"
+    ],
+    "template": "{char}在{place}停住，听外面的脚步。{pause}",
+    "variables": {
+      "char": {
+        "source": "action.params.char",
+        "required": true
+      },
+      "place": {
+        "source": "blackboard.current_character.current.location",
+        "required": true
+      },
+      "pause": {
+        "source": "lexicon:dialogue_beats.neutral | literal:'两个人都没有先开口。'",
+        "required": false,
+        "fallback": "两个人都没有先开口。"
+      }
+    },
+    "conditions": [],
+    "weight": 1.0,
+    "cooldown_turns": 3
+  },
+  "hide_06": {
+    "template_id": "hide_06",
+    "category": "action",
+    "tags": [
+      "stealth"
+    ],
+    "template": "{char}退到{place}的柱子后面，控制住呼吸。",
+    "variables": {
+      "char": {
+        "source": "action.params.char",
+        "required": true
+      },
+      "place": {
+        "source": "blackboard.current_character.current.location",
+        "required": true
+      }
+    },
+    "conditions": [],
+    "weight": 1.0,
+    "cooldown_turns": 6
+  },
+  "hide_07": {
+    "template_id": "hide_07",
+    "category": "action",
+    "tags": [
+      "stealth"
+    ],
+    "template": "{char}把灯关掉，坐在黑暗里等脚步过去。",
+    "variables": {
+      "char": {
+        "source": "action.params.char",
+        "required": true
+      }
+    },
+    "conditions": [],
+    "weight": 1.0,
+    "cooldown_turns": 6
+  },
+  "hide_08": {
+    "template_id": "hide_08",
+    "category": "action",
+    "tags": [
+      "stealth"
+    ],
+    "template": "{char}贴着{place}的墙根，把自己缩进阴影里。",
+    "variables": {
+      "char": {
+        "source": "action.params.char",
+        "required": true
+      },
+      "place": {
+        "source": "blackboard.current_character.current.location",
+        "required": true
+      }
+    },
+    "conditions": [],
+    "weight": 1.0,
+    "cooldown_turns": 6
+  }
+}

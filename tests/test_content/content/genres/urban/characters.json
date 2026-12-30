@@ -1,0 +1,363 @@
+{
+  "characters": [
+    {
+      "id": "chen_mo",
+      "name": "陈默",
+      "role": "protagonist",
+      "tier": 2,
+      "behavior_tree_id": "chen_mo_bt",
+      "persistent": {
+        "level": 1,
+        "resources": {
+          "points": 0,
+          "credits": 320
+        },
+        "relationships": {
+          "lin_qiao": {
+            "value": 40,
+            "label": "前同事"
+          },
+          "zhou_qiming": {
+            "value": -60,
+            "label": "前上司"
+          }
+        },
+        "abilities": [
+          "scan"
+        ],
+        "titles": [
+          "被裁的人"
+        ]
+      },
+      "current": {
+        "hp": 92,
+        "location": "出租屋",
+        "items": [
+          "旧手机",
+          "工牌",
+          "充电宝"
+        ],
+        "status_effects": []
+      },
+      "known": {
+        "memory": [
+          {
+            "memory_id": "mem_layoff",
+            "type": "origin",
+            "tick": -72,
+            "location": "创业园",
+            "participants": [
+              "周启明"
+            ],
+            "content": "周启明把工牌推回我面前，说公司不需要我了。",
+            "importance": 90,
+            "trigger": {
+              "keywords": [
+                "工牌",
+                "创业园",
+                "裁员"
+              ],
+              "participants": [
+                "周启明"
+              ]
+            },
+            "effects": {
+              "on_trigger": [
+                "insert_flashback",
+                "raise_goal_urgency"
+              ],
+              "goal_id": "goal_survive",
+              "urgency_delta": 10
+            },
+            "decay": {
+              "enabled": false
+            }
+          }
+        ]
+      },
+      "voice": {
+        "speech": [
+          "说",
+          "问",
+          "低声回",
+          "顶回去"
+        ],
+        "verbs": [
+          "按",
+          "抓",
+          "压",
+          "退"
+        ],
+        "descriptors": [
+          "冷",
+          "硬",
+          "急"
+        ]
+      },
+      "goals": [
+        {
+          "id": "goal_survive",
+          "priority": 10,
+          "lifetime": "persistent",
+          "statement": "在这个城市里活下去，不再被人随时扔掉。",
+          "origin": {
+            "memory_id": "mem_layoff",
+            "summary": "被裁员后失去收入。"
+          },
+          "activation": {
+            "condition": {
+              "path": "current_chapter",
+              "op": ">=",
+              "value": 1
+            },
+            "base_urgency": 80,
+            "need_links": [
+              {
+                "need_id": "need_resource",
+                "delta": 15
+              }
+            ]
+          },
+          "taboo": [
+            "hesitate"
+          ],
+          "completion": {
+            "condition": {
+              "path": "current_chapter",
+              "op": ">=",
+              "value": 20
+            },
+            "on_complete": "keep"
+          },
+          "scene_goal": "撑过这一轮",
+          "scene_goals": [
+            "撑过这一轮",
+            "拿到下一次的点数",
+            "别让系统发现自己在犹豫"
+          ]
+        },
+        {
+          "id": "goal_grow",
+          "priority": 8,
+          "lifetime": "persistent",
+          "statement": "变强，强到可以拒绝任何人的施舍。",
+          "activation": {
+            "condition": {
+              "path": "characters.chen_mo.persistent.level",
+              "op": ">=",
+              "value": 1
+            },
+            "base_urgency": 60
+          },
+          "taboo": [],
+          "completion": {
+            "condition": {
+              "path": "characters.chen_mo.persistent.level",
+              "op": ">=",
+              "value": 6
+            },
+            "on_complete": "keep"
+          },
+          "scene_goal": "把点数换成实打实的能力",
+          "scene_goals": [
+            "把点数换成实打实的能力",
+            "在任务里活下来并升级",
+            "逼自己再往前一步"
+          ]
+        },
+        {
+          "id": "goal_truth",
+          "priority": 6,
+          "lifetime": "persistent",
+          "statement": "查清遗迹系统到底要什么。",
+          "activation": {
+            "condition": {
+              "path": "current_chapter",
+              "op": ">=",
+              "value": 2
+            },
+            "base_urgency": 45
+          },
+          "taboo": [
+            "combat"
+          ],
+          "completion": {
+            "condition": {
+              "path": "flags.knows_system_source",
+              "op": "==",
+              "value": true
+            },
+            "on_complete": "keep"
+          },
+          "scene_goal": "从系统的缝隙里找答案",
+          "scene_goals": [
+            "从系统的缝隙里找答案",
+            "确认谁在发布任务",
+            "问出上一个宿主的下落"
+          ]
+        }
+      ],
+      "needs": [
+        {
+          "id": "need_resource",
+          "kind": "physiological",
+          "value": 18,
+          "decay": {
+            "per_tick": 0.3
+          },
+          "satisfy": [
+            "collect_drop",
+            "accept_task",
+            "hunt_target"
+          ],
+          "threshold": {
+            "urgent": 30,
+            "critical": 15
+          },
+          "on_urgent": {
+            "boost_goal": "goal_survive",
+            "urgency_delta": 20
+          },
+          "on_critical": {
+            "force_branch": "hunt_target"
+          }
+        },
+        {
+          "id": "need_safety",
+          "kind": "psychological",
+          "value": 55,
+          "decay": {
+            "per_tick": 0.2
+          },
+          "satisfy": [
+            "hide_trace",
+            "rest_recover"
+          ],
+          "threshold": {
+            "urgent": 30,
+            "critical": 15
+          },
+          "on_urgent": {
+            "boost_goal": "goal_survive",
+            "urgency_delta": 15
+          },
+          "on_critical": {
+            "force_branch": "hide_trace"
+          }
+        },
+        {
+          "id": "need_truth",
+          "kind": "psychological",
+          "value": 40,
+          "decay": {
+            "per_tick": 0.25
+          },
+          "satisfy": [
+            "check_panel",
+            "confront_boss",
+            "negotiate"
+          ],
+          "threshold": {
+            "urgent": 30,
+            "critical": 15
+          },
+          "on_urgent": {
+            "boost_goal": "goal_truth",
+            "urgency_delta": 20
+          },
+          "on_critical": {
+            "force_branch": "check_panel"
+          }
+        }
+      ]
+    },
+    {
+      "id": "lin_qiao",
+      "name": "林乔",
+      "role": "ally",
+      "tier": 2,
+      "persistent": {
+        "level": 2,
+        "relationships": {
+          "chen_mo": {
+            "value": 40,
+            "label": "前同事"
+          }
+        }
+      },
+      "current": {
+        "hp": 100,
+        "location": "便利店",
+        "items": [
+          "店员制服"
+        ],
+        "status_effects": []
+      },
+      "known": {
+        "memory": []
+      },
+      "voice": {
+        "speech": [
+          "说",
+          "笑",
+          "压低声音"
+        ],
+        "verbs": [
+          "递",
+          "拉",
+          "挡"
+        ],
+        "descriptors": [
+          "快",
+          "准"
+        ]
+      },
+      "goals": [],
+      "needs": []
+    },
+    {
+      "id": "zhou_qiming",
+      "name": "周启明",
+      "role": "antagonist",
+      "tier": 3,
+      "persistent": {
+        "level": 3,
+        "relationships": {
+          "chen_mo": {
+            "value": -60,
+            "label": "前上司"
+          }
+        }
+      },
+      "current": {
+        "hp": 100,
+        "location": "出租屋",
+        "items": [
+          "车钥匙"
+        ],
+        "status_effects": []
+      },
+      "known": {
+        "memory": []
+      },
+      "voice": {
+        "speech": [
+          "说",
+          "笑",
+          "提醒"
+        ],
+        "verbs": [
+          "推",
+          "按",
+          "敲"
+        ],
+        "descriptors": [
+          "慢",
+          "稳"
+        ]
+      },
+      "goals": [],
+      "needs": []
+    }
+  ]
+}

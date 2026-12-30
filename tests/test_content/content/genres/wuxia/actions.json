@@ -1,0 +1,554 @@
+{
+  "action_profiles": {
+    "investigate": {
+      "label": "查探",
+      "category": "investigation",
+      "tags": [
+        "investigate",
+        "clue"
+      ],
+      "intervention_keywords": [
+        "查探",
+        "调查",
+        "线索"
+      ],
+      "base_duration": 1,
+      "min_duration": 1,
+      "max_duration": 3,
+      "render_mode": "narrative",
+      "triggers_rule_check": true,
+      "default_template_pool": "investigate",
+      "goal_affinity": {
+        "goal_revive_sect": 1.6,
+        "goal_sword_oath": 0.8,
+        "goal_silence": 1.6,
+        "goal_heal": 1.2
+      },
+      "completion_effects": [
+        {
+          "type": "add_memory",
+          "owner": "shen_luo",
+          "content": "山门石阶上的血只流到第三级，像是被人擦断。",
+          "importance": 70
+        },
+        {
+          "type": "raise_goal_urgency",
+          "goal_id": "goal_revive_sect",
+          "amount": 8
+        },
+        {
+          "type": "set_flag",
+          "key": "knows_sect",
+          "value": true
+        }
+      ],
+      "scene_effects": [
+        {
+          "target": "scene",
+          "key": "has_clue",
+          "value": true
+        }
+      ]
+    },
+    "search_place": {
+      "label": "翻找",
+      "category": "investigation",
+      "tags": [
+        "search",
+        "clue"
+      ],
+      "intervention_keywords": [
+        "翻找",
+        "搜寻",
+        "搜"
+      ],
+      "base_duration": 1,
+      "min_duration": 1,
+      "max_duration": 3,
+      "render_mode": "narrative",
+      "triggers_rule_check": true,
+      "default_template_pool": "search",
+      "goal_affinity": {
+        "goal_revive_sect": 1.4
+      },
+      "completion_effects": [
+        {
+          "type": "add_memory",
+          "owner": "shen_luo",
+          "content": "藏剑阁的第三名空着，剑架上却多了一把断剑。",
+          "importance": 75
+        },
+        {
+          "type": "raise_goal_urgency",
+          "goal_id": "goal_revive_sect",
+          "amount": 6
+        }
+      ],
+      "scene_effects": [
+        {
+          "target": "scene",
+          "key": "has_clue",
+          "value": true
+        }
+      ]
+    },
+    "review_clues": {
+      "label": "复盘",
+      "category": "investigation",
+      "tags": [
+        "review",
+        "clue"
+      ],
+      "intervention_keywords": [
+        "复盘",
+        "对照",
+        "推理"
+      ],
+      "base_duration": 2,
+      "min_duration": 1,
+      "max_duration": 4,
+      "render_mode": "narrative",
+      "triggers_rule_check": true,
+      "default_template_pool": "review",
+      "goal_affinity": {
+        "goal_revive_sect": 1.3
+      },
+      "completion_effects": [
+        {
+          "type": "add_memory",
+          "owner": "shen_luo",
+          "content": "药方上的字迹不是师父的，起笔处有一个回锋。",
+          "importance": 80
+        },
+        {
+          "type": "lower_goal_urgency",
+          "goal_id": "goal_revive_sect",
+          "amount": 8
+        }
+      ],
+      "scene_effects": []
+    },
+    "interrogate": {
+      "label": "询问",
+      "category": "dialogue",
+      "tags": [
+        "dialogue",
+        "question"
+      ],
+      "intervention_keywords": [
+        "询问",
+        "问",
+        "对话"
+      ],
+      "base_duration": 1,
+      "min_duration": 1,
+      "max_duration": 3,
+      "render_mode": "narrative",
+      "triggers_dialogue_manager": true,
+      "triggers_rule_check": true,
+      "default_template_pool": "dialogue",
+      "goal_affinity": {
+        "goal_revive_sect": 1.2,
+        "goal_protect_su": 1.1,
+        "goal_sell_sword": 1.2
+      },
+      "completion_effects": [
+        {
+          "type": "add_memory",
+          "owner": "shen_luo",
+          "content": "对方说话时一直看着门，不像在说谎，像在等什么人。",
+          "importance": 55
+        }
+      ],
+      "scene_effects": []
+    },
+    "confront_with_information": {
+      "label": "说剑",
+      "category": "verbal_confrontation",
+      "tags": [
+        "confront",
+        "information",
+        "calm"
+      ],
+      "intervention_keywords": [
+        "对峙",
+        "摊牌",
+        "说剑"
+      ],
+      "target": "iron_judge",
+      "base_duration": 1,
+      "min_duration": 1,
+      "max_duration": 3,
+      "render_mode": "narrative",
+      "triggers_dialogue_manager": true,
+      "triggers_rule_check": true,
+      "default_template_pool": "confront",
+      "goal_affinity": {
+        "goal_protect_su": 1.5,
+        "goal_revive_sect": 1.3,
+        "goal_silence": 1.3
+      },
+      "completion_effects": [
+        {
+          "type": "lower_goal_urgency",
+          "goal_id": "goal_revive_sect",
+          "amount": 10
+        },
+        {
+          "type": "add_memory",
+          "owner": "iron_judge",
+          "content": "沈落知道照雪剑在渡口",
+          "importance": 70
+        }
+      ],
+      "scene_effects": [
+        {
+          "target": "scene",
+          "key": "ally_in_danger",
+          "value": false
+        },
+        {
+          "target": "scene",
+          "key": "ally_safe",
+          "value": true
+        },
+        {
+          "target": "flags",
+          "key": "confronted_judge",
+          "value": true
+        }
+      ]
+    },
+    "bluff": {
+      "label": "虚张声势",
+      "category": "verbal_confrontation",
+      "tags": [
+        "bluff",
+        "calm"
+      ],
+      "intervention_keywords": [
+        "虚张声势",
+        "骗",
+        "激将"
+      ],
+      "target": "huo_san",
+      "base_duration": 1,
+      "min_duration": 1,
+      "max_duration": 2,
+      "render_mode": "narrative",
+      "triggers_dialogue_manager": true,
+      "default_template_pool": "bluff",
+      "goal_affinity": {
+        "goal_revive_sect": 1.1,
+        "goal_sell_sword": 1.6
+      },
+      "completion_effects": [
+        {
+          "type": "add_memory",
+          "owner": "huo_san",
+          "content": "沈落身后还有人",
+          "importance": 50
+        }
+      ],
+      "scene_effects": []
+    },
+    "tail": {
+      "label": "跟踪",
+      "category": "surveillance",
+      "tags": [
+        "tail",
+        "surveillance"
+      ],
+      "intervention_keywords": [
+        "跟踪",
+        "盯梢"
+      ],
+      "target": "iron_judge",
+      "base_duration": 2,
+      "min_duration": 1,
+      "max_duration": 4,
+      "render_mode": "narrative",
+      "default_template_pool": "tail",
+      "goal_affinity": {
+        "goal_revive_sect": 1.3,
+        "goal_silence": 1.5
+      },
+      "completion_effects": [
+        {
+          "type": "add_memory",
+          "owner": "shen_luo",
+          "content": "铁面判官在渡口等一条船，船钱付的是双倍。",
+          "importance": 60
+        }
+      ],
+      "scene_effects": []
+    },
+    "observe": {
+      "label": "观察",
+      "category": "surveillance",
+      "tags": [
+        "observe",
+        "surveillance"
+      ],
+      "intervention_keywords": [
+        "观察",
+        "看",
+        "盯"
+      ],
+      "target": "huo_san",
+      "base_duration": 1,
+      "min_duration": 1,
+      "max_duration": 3,
+      "render_mode": "narrative",
+      "default_template_pool": "tail",
+      "goal_affinity": {
+        "goal_revive_sect": 1.1,
+        "goal_silence": 1.4
+      },
+      "completion_effects": [],
+      "scene_effects": []
+    },
+    "stake_out": {
+      "label": "守候",
+      "category": "surveillance",
+      "tags": [
+        "stakeout",
+        "surveillance"
+      ],
+      "intervention_keywords": [
+        "守候",
+        "蹲守",
+        "埋伏"
+      ],
+      "base_duration": 2,
+      "min_duration": 1,
+      "max_duration": 4,
+      "render_mode": "narrative",
+      "default_template_pool": "stakeout",
+      "goal_affinity": {
+        "goal_revive_sect": 1.2
+      },
+      "completion_effects": [
+        {
+          "type": "add_memory",
+          "owner": "shen_luo",
+          "content": "更鼓响到第三通时，后巷才有人影。",
+          "importance": 55
+        }
+      ],
+      "scene_effects": []
+    },
+    "travel": {
+      "label": "赶路",
+      "category": "movement",
+      "tags": [
+        "travel"
+      ],
+      "intervention_keywords": [
+        "赶路",
+        "去",
+        "移动"
+      ],
+      "base_duration": 2,
+      "min_duration": 1,
+      "max_duration": 4,
+      "render_mode": "montage",
+      "default_template_pool": "travel",
+      "goal_affinity": {
+        "goal_sell_sword": 1.4
+      },
+      "completion_effects": [
+        {
+          "type": "move_character",
+          "target": "self",
+          "to": "{destination}"
+        }
+      ],
+      "scene_effects": [],
+      "state_transition": {
+        "clear": [
+          "current.status_effects"
+        ],
+        "keep": [
+          "persistent",
+          "known",
+          "goals",
+          "needs"
+        ],
+        "migrate": []
+      }
+    },
+    "hide": {
+      "label": "潜伏",
+      "category": "stealth",
+      "tags": [
+        "hide",
+        "stealth"
+      ],
+      "intervention_keywords": [
+        "藏",
+        "潜伏",
+        "躲"
+      ],
+      "base_duration": 1,
+      "min_duration": 1,
+      "max_duration": 3,
+      "render_mode": "montage",
+      "default_template_pool": "hide",
+      "goal_affinity": {
+        "goal_protect_su": 1.2,
+        "goal_silence": 0.8
+      },
+      "completion_effects": [
+        {
+          "type": "satisfy_need",
+          "need_id": "need_safety",
+          "amount": 20
+        }
+      ],
+      "scene_effects": []
+    },
+    "rest": {
+      "label": "调息",
+      "category": "rest",
+      "tags": [
+        "rest"
+      ],
+      "intervention_keywords": [
+        "休息",
+        "调息",
+        "歇"
+      ],
+      "base_duration": 3,
+      "min_duration": 1,
+      "max_duration": 6,
+      "render_mode": "montage",
+      "default_template_pool": "rest",
+      "goal_affinity": {
+        "goal_heal": 1.4
+      },
+      "completion_effects": [
+        {
+          "type": "satisfy_need",
+          "need_id": "need_qi",
+          "amount": 20
+        }
+      ],
+      "scene_effects": []
+    },
+    "heal": {
+      "label": "疗伤",
+      "category": "rest",
+      "tags": [
+        "heal",
+        "medicine"
+      ],
+      "intervention_keywords": [
+        "疗伤",
+        "上药",
+        "包扎"
+      ],
+      "base_duration": 2,
+      "min_duration": 1,
+      "max_duration": 4,
+      "render_mode": "narrative",
+      "default_template_pool": "heal",
+      "goal_affinity": {
+        "goal_protect_su": 1.3,
+        "goal_heal": 1.8
+      },
+      "completion_effects": [
+        {
+          "type": "satisfy_need",
+          "need_id": "need_qi",
+          "amount": 15
+        }
+      ],
+      "scene_effects": [
+        {
+          "target": "scene",
+          "key": "ally_safe",
+          "value": true
+        }
+      ]
+    },
+    "duel": {
+      "label": "动手",
+      "category": "combat",
+      "tags": [
+        "combat",
+        "sword"
+      ],
+      "intervention_keywords": [
+        "动手",
+        "打",
+        "比试"
+      ],
+      "target": "huo_san",
+      "base_duration": 1,
+      "min_duration": 1,
+      "max_duration": 3,
+      "render_mode": "narrative",
+      "triggers_rule_check": true,
+      "default_template_pool": "combat",
+      "goal_affinity": {
+        "goal_protect_su": 1.6,
+        "goal_revive_sect": 1.4,
+        "goal_silence": 1.3,
+        "goal_sell_sword": 1.1
+      },
+      "completion_effects": [
+        {
+          "type": "add_memory",
+          "owner": "shen_luo",
+          "content": "霍三腰间挂着照雪剑的剑穗，结法是我自己的手法。",
+          "importance": 85
+        },
+        {
+          "type": "set_flag",
+          "key": "knows_sword",
+          "value": true
+        }
+      ],
+      "scene_effects": [
+        {
+          "target": "scene",
+          "key": "tension",
+          "value": 0.9
+        }
+      ]
+    },
+    "use_hidden_weapon": {
+      "label": "暗器",
+      "category": "fire_weapon",
+      "tags": [
+        "combat",
+        "hidden_weapon"
+      ],
+      "intervention_keywords": [
+        "暗器",
+        "袖箭",
+        "针"
+      ],
+      "target": "iron_judge",
+      "base_duration": 1,
+      "min_duration": 1,
+      "max_duration": 2,
+      "render_mode": "narrative",
+      "triggers_rule_check": true,
+      "default_template_pool": "combat",
+      "goal_affinity": {
+        "goal_revive_sect": 1.2
+      },
+      "completion_effects": [
+        {
+          "type": "add_memory",
+          "owner": "shen_luo",
+          "content": "铁面判官的袖口有一处旧针眼，他躲暗器比躲剑快。",
+          "importance": 65
+        }
+      ],
+      "scene_effects": []
+    }
+  }
+}

@@ -1,0 +1,189 @@
+{
+  "rest_01": {
+    "template_id": "rest_01",
+    "category": "action",
+    "tags": [
+      "rest"
+    ],
+    "template": "{char}在{place}坐下。{detail}",
+    "variables": {
+      "char": {
+        "source": "action.params.char",
+        "required": true
+      },
+      "place": {
+        "source": "blackboard.current_character.current.location",
+        "required": true
+      },
+      "detail": {
+        "source": "lexicon:scene_atmospheres.城市 | literal:'雨声盖住了别的声音。'",
+        "required": false,
+        "fallback": "雨声盖住了别的声音。"
+      }
+    },
+    "conditions": [],
+    "weight": 1.0,
+    "cooldown_turns": 3
+  },
+  "rest_02": {
+    "template_id": "rest_02",
+    "category": "action",
+    "tags": [
+      "rest"
+    ],
+    "template": "{time}，{char}闭了一会儿眼。{pause}",
+    "variables": {
+      "char": {
+        "source": "action.params.char",
+        "required": true
+      },
+      "time": {
+        "source": "context.time_period",
+        "required": false,
+        "fallback": "深夜"
+      },
+      "pause": {
+        "source": "lexicon:dialogue_beats.pause | literal:'沉默持续了两秒。'",
+        "required": false,
+        "fallback": "沉默持续了两秒。"
+      }
+    },
+    "conditions": [],
+    "weight": 1.0,
+    "cooldown_turns": 3
+  },
+  "rest_03": {
+    "template_id": "rest_03",
+    "category": "action",
+    "tags": [
+      "rest"
+    ],
+    "template": "{char}靠在{place}的墙上，闭了一会儿眼。{atmosphere}",
+    "variables": {
+      "char": {
+        "source": "action.params.char",
+        "required": true
+      },
+      "place": {
+        "source": "blackboard.current_character.current.location",
+        "required": true
+      },
+      "atmosphere": {
+        "source": "lexicon:scene_atmospheres.城市 | literal:'远处的车声像潮水。'",
+        "required": false,
+        "fallback": "远处的车声像潮水。"
+      }
+    },
+    "conditions": [],
+    "weight": 1.0,
+    "cooldown_turns": 3
+  },
+  "rest_04": {
+    "template_id": "rest_04",
+    "category": "action",
+    "tags": [
+      "rest"
+    ],
+    "template": "{char}给自己倒了一杯水。{detail}",
+    "variables": {
+      "char": {
+        "source": "action.params.char",
+        "required": true
+      },
+      "detail": {
+        "source": "lexicon:scene_atmospheres.修车铺 | literal:'收音机沙沙地响着交通台。'",
+        "required": false,
+        "fallback": "收音机沙沙地响着交通台。"
+      }
+    },
+    "conditions": [],
+    "weight": 1.0,
+    "cooldown_turns": 3
+  },
+  "rest_05": {
+    "template_id": "rest_05",
+    "category": "action",
+    "tags": [
+      "rest"
+    ],
+    "template": "{time}，{char}在{place}坐着。{beat}",
+    "variables": {
+      "char": {
+        "source": "action.params.char",
+        "required": true
+      },
+      "place": {
+        "source": "blackboard.current_character.current.location",
+        "required": true
+      },
+      "time": {
+        "source": "context.time_period",
+        "required": false,
+        "fallback": "深夜"
+      },
+      "beat": {
+        "source": "lexicon:dialogue_beats.neutral | literal:'他把烟掐灭了。'",
+        "required": false,
+        "fallback": "他把烟掐灭了。"
+      }
+    },
+    "conditions": [],
+    "weight": 1.0,
+    "cooldown_turns": 3
+  },
+  "rest_06": {
+    "template_id": "rest_06",
+    "category": "action",
+    "tags": [
+      "rest"
+    ],
+    "template": "{char}在{place}坐下，把疼痛一点一点压下去。",
+    "variables": {
+      "char": {
+        "source": "action.params.char",
+        "required": true
+      },
+      "place": {
+        "source": "blackboard.current_character.current.location",
+        "required": true
+      }
+    },
+    "conditions": [],
+    "weight": 1.0,
+    "cooldown_turns": 6
+  },
+  "rest_07": {
+    "template_id": "rest_07",
+    "category": "action",
+    "tags": [
+      "rest"
+    ],
+    "template": "{char}喝了口水，没有解渴，只把喉咙压住。",
+    "variables": {
+      "char": {
+        "source": "action.params.char",
+        "required": true
+      }
+    },
+    "conditions": [],
+    "weight": 1.0,
+    "cooldown_turns": 6
+  },
+  "rest_08": {
+    "template_id": "rest_08",
+    "category": "action",
+    "tags": [
+      "rest"
+    ],
+    "template": "{char}闭上眼睛，听了一会儿远处的车声。",
+    "variables": {
+      "char": {
+        "source": "action.params.char",
+        "required": true
+      }
+    },
+    "conditions": [],
+    "weight": 1.0,
+    "cooldown_turns": 6
+  }
+}
