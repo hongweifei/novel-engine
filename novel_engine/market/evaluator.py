@@ -43,7 +43,7 @@ class MarketEvaluator:
         self._recipe = recipe
         self._tuning = tuning
         self._contract = ChapterContract(tuning.market, recipe)
-        self._beats = BeatLedger(blackboard, recipe)
+        self._beats = BeatLedger(blackboard)
         self._growth = growth
         self._feedback = feedback or EmptyFeedbackSource()
         self._entities = self._known_entities()

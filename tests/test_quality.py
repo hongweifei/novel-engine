@@ -19,17 +19,6 @@ def _engine(tmp_path: Path, stack: str) -> Engine:
     return engine
 
 
-def test_outline_has_three_beats(tmp_path: Path) -> None:
-    engine = _engine(tmp_path, "wuxia")
-    engine.bundle.narrative.chapter_source = "outline"
-    chapter = engine.generate_chapter()
-    assert chapter is not None
-    assert chapter.outline is not None
-    assert len(chapter.outline["beats"]) >= 3
-    assert chapter.scenes
-    assert all(scene["beat_goal"] for scene in chapter.scenes)
-
-
 def test_chapter_report_has_scene_sources(tmp_path: Path) -> None:
     engine = _engine(tmp_path, "noir")
     chapter = engine.generate_chapter()
@@ -90,19 +79,13 @@ def test_scene_brief_prompt_block() -> None:
         time_marker="夜，断剑门。",
         props=["半张药方：持有人 su_wan，所在地 青石镇"],
         names=["沈落", "苏晚"],
-        beat_goal="核对山门石阶上的血迹",
-        beat_decision="在复仇与剑理之间选一个",
-        beat_cost="暴露自己的行踪",
-        beat_evidence="拿到一件能对上时间的物证",
         previous_tail="他低头看了一眼剑穗。",
-        remaining_beats=["确认藏剑阁少了哪一把剑"],
         world_events=["铁面判官在青石镇潜伏"],
         emotion="压抑",
     )
     block = brief.prompt_block()
     assert "场景时钟" in block
     assert "道具状态" in block
-    assert "当前节拍" in block
     assert "上一场结尾" in block
     assert "世界动态" in block
     assert "铁面判官在青石镇潜伏" in block

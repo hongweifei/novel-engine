@@ -421,8 +421,6 @@ class BehaviorTreeEngine:
         weight *= self._relation_factor(node, profile, context)
         if not context.npc:
             weight *= self._adjustment_factor(node.action_id, profile)
-            if str(self._blackboard.get("current_beat_action", "") or "") == node.action_id:
-                weight *= 2.2
             if self._bandit is not None:
                 weight *= self._bandit.factor(node.action_id, self._bandit_features(node, profile, context))
             if self._narrative:

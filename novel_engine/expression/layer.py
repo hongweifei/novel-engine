@@ -164,10 +164,6 @@ class ExpressionLayer:
             result.append(scene.turn)
         if scene.exit and scene.exit != scene.turn:
             result.append(scene.exit)
-        if scene.release:
-            pool = self._bundle.narrative.scene_text.release_closes
-            if pool:
-                result.append(pool[_stable_index(scene.scene_id, len(pool))])
         return result
 
     def opening_hook(self, chapter: int, goal: str = "", obstacle: str = "") -> str:

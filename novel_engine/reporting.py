@@ -15,12 +15,10 @@ def build_chapter_report(
     scenes: list[dict[str, Any]],
     actions: list[dict[str, Any]],
     props: list[dict[str, Any]],
-    outline: dict[str, Any] | None,
 ) -> dict[str, Any]:
     return {
         "chapter": int(getattr(chapter, "number", 0) or 0),
         "words": int(getattr(chapter, "word_count", 0) or 0),
-        "outline": outline,
         "scenes": scenes,
         "actions": action_counts(actions),
         "props": props,

@@ -5,7 +5,6 @@ from __future__ import annotations
 from novel_engine.core.blackboard import Blackboard
 from novel_engine.core.models import Scene
 from novel_engine.expression.brief import SceneBrief, build_brief
-from novel_engine.narrative.outline import Beat, ChapterOutline
 from novel_engine.orchestration.context import EngineContext
 from novel_engine.world.layer import WorldLayer
 
@@ -23,20 +22,12 @@ class BriefingBuilder:
         self._world = world
         self.world_start_tick = world_start_tick
 
-    def build(
-        self,
-        scene: Scene,
-        beat: Beat | None,
-        outline: ChapterOutline | None,
-        recent_phrases: list[str],
-    ) -> SceneBrief:
+    def build(self, scene: Scene, recent_phrases: list[str]) -> SceneBrief:
         return build_brief(
             scene,
-            beat,
             self._context.props.prompt_lines(),
             self._context.names.all_names(),
             recent_phrases[-1] if recent_phrases else "",
-            [item.goal for item in outline.beats if not item.completed] if outline else [],
             self._world_events(scene.protagonist),
             [
                 voice.prompt_line()

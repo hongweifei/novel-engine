@@ -775,7 +775,6 @@ class SceneSettingsConfig(FlexibleModel):
     situation_scan_ticks: int = Field(default=8, ge=1, le=48)
     simulated_min_ratio: float = Field(default=0.6, ge=0.2, le=1.0)
     simulated_scene_actions: int = Field(default=8, ge=2, le=40)
-    beats: bool = False
 
 
 class ObstacleRuleConfig(FlexibleModel):
@@ -790,9 +789,6 @@ class SceneTextConfig(FlexibleModel):
     default_goals: list[str] = Field(default_factory=list)
     opening_hooks: list[str] = Field(default_factory=list)
     closing_hooks: list[str] = Field(default_factory=list)
-    release_goals: list[str] = Field(default_factory=list)
-    release_obstacles: list[str] = Field(default_factory=list)
-    release_closes: list[str] = Field(default_factory=list)
     frame_template: str = "{time}，{location}。{protagonist}要{goal}，{obstacle}。"
     frame_templates: list[str] = Field(default_factory=list)
     revisit_frame_templates: list[str] = Field(default_factory=list)
@@ -813,7 +809,6 @@ class SceneTextConfig(FlexibleModel):
 class NarrativeConfig(FlexibleModel):
     phases: list[PhaseConfig] = Field(default_factory=list)
     phase_transitions: list[PhaseTransition] = Field(default_factory=list)
-    chapter_source: Literal["outline", "simulated"] = "simulated"
     chapter_modes: ChapterMode = Field(default_factory=ChapterMode)
     authorial_intent: AuthorialIntentConfig | None = None
     emotion_curves: list[EmotionCurveConfig] = Field(default_factory=list)

@@ -49,30 +49,6 @@ def test_market_result_recorded(engine: Engine) -> None:
     assert market["chapter"] == 1
 
 
-def test_outline_adds_beats_below_floor(engine: Engine) -> None:
-    from novel_engine.narrative.outline import OutlinePlanner
-
-    planner = OutlinePlanner(engine.bundle, engine.blackboard)
-    base = len(planner.plan(1, "lin_mo", None).beats)
-    engine.blackboard.set(
-        "market.last",
-        {"retention": 40.0, "floor": 70.0, "mid_beats": 2.0, "required_beats": 5.0, "closing": True},
-    )
-    assert len(planner.plan(2, "lin_mo", None).beats) == base + 2
-
-
-def test_outline_forces_release_when_closing_missing(engine: Engine) -> None:
-    from novel_engine.narrative.outline import OutlinePlanner
-
-    planner = OutlinePlanner(engine.bundle, engine.blackboard)
-    engine.blackboard.set(
-        "market.last",
-        {"retention": 40.0, "floor": 70.0, "mid_beats": 5.0, "required_beats": 5.0, "closing": False},
-    )
-    outline = planner.plan(3, "lin_mo", None)
-    assert outline.beats[2].release is True
-
-
 def test_batch_stops_when_chapter_unshippable(engine: Engine) -> None:
     engine._tuning.market.retention_floor = 100.0
     chapters = engine.generate_batch(3)

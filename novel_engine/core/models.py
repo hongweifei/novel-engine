@@ -248,7 +248,6 @@ class Chapter:
     market: dict[str, Any] = field(default_factory=dict)
     scenes: list[dict[str, Any]] = field(default_factory=list)
     images: list[dict[str, Any]] = field(default_factory=list)
-    outline: dict[str, Any] | None = None
     report: dict[str, Any] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -359,9 +358,6 @@ class Scene:
     status: str = "planned"
     goal_id: str = ""
     action_ids: list[str] = field(default_factory=list)
-    release: bool = False
-    beat_index: int = 0
-    primary_action: str = ""
     situation: dict[str, Any] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
