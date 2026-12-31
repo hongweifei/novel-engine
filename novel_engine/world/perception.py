@@ -19,6 +19,7 @@ BASE_SCENT_TYPES = (
 )
 
 AWARENESS = "world.awareness"
+SHARING = "world.sharing"
 
 
 def _key(observer: str, target: str) -> str:
@@ -32,6 +33,7 @@ DEFAULTS = {
     "night_penalty": 1,
     "cover_hide_above": 0.8,
     "search_ticks": 3,
+    "share_ticks": 2,
     "body_height": 1.8,
     "body_width": 0.6,
     "medium_thresholds": {"sight": 0.2, "sound": 0.05, "scent": 0.01},
@@ -160,8 +162,12 @@ class PerceptionSystem:
         return float(self._config.get("cover_hide_above", DEFAULTS["cover_hide_above"]))
 
     def search_ticks(self) -> float:
-        """搜索得到的知悉能维持多少刻。"""
+        """亲眼搜索得到的知悉能维持多少刻。"""
         return float(self._config.get("search_ticks", DEFAULTS["search_ticks"]))
+
+    def share_ticks(self) -> float:
+        """他人告知的知悉能维持多少刻，比亲眼搜索短。"""
+        return float(self._config.get("share_ticks", DEFAULTS["share_ticks"]))
 
     def remember(self, observer: str, target: str, tick: float) -> None:
         """搜索到掩体后的目标，记下方位与时刻。"""
@@ -171,18 +177,47 @@ class PerceptionSystem:
         awareness[_key(observer, target)] = float(tick)
         self._board.set(AWARENESS, awareness)
 
-    def aware(self, observer: str, target: str) -> bool:
-        """知悉仍在有效期内时，即使看不见也能锁定。"""
+    def share(self, speaker: str, listener: str, tick: float) -> list[str]:
+        """把说得出方位的目标告诉听者，返回共享成功的目标编号。"""
+        if not speaker or not listener or speaker == listener:
+            return []
         awareness = self._board.get(AWARENESS, {}) or {}
-        moment = awareness.get(_key(observer, target))
-        if moment is None:
+        sharing = dict(self._board.get(SHARING, {}) or {})
+        told: list[str] = []
+        for key, moment in awareness.items():
+            owner, separator, target = key.partition(">")
+            if not separator or owner != speaker or target == listener:
+                continue
+            if not self.aware(speaker, target):
+                continue
+            sharing[_key(listener, target)] = {"source": speaker, "tick": float(tick)}
+            told.append(target)
+        if told:
+            self._board.set(SHARING, sharing)
+        return sorted(told)
+
+    def aware(self, observer: str, target: str) -> bool:
+        """亲眼搜索或他人告知的知悉仍在有效期内时，即使看不见也能锁定。"""
+        moment = self._tick(AWARENESS, observer, target)
+        if moment is not None:
+            return self._within(moment, self.search_ticks())
+        entry = (self._board.get(SHARING, {}) or {}).get(_key(observer, target))
+        if entry is None:
             return False
-        return float(self._board.sim_tick()) - float(moment) <= self.search_ticks()
+        return self._within(float(entry["tick"]), self.share_ticks())
 
     def forget(self, observer: str, target: str) -> None:
-        awareness = dict(self._board.get(AWARENESS, {}) or {})
-        if awareness.pop(_key(observer, target), None) is not None:
-            self._board.set(AWARENESS, awareness)
+        for path in (AWARENESS, SHARING):
+            items = dict(self._board.get(path, {}) or {})
+            if items.pop(_key(observer, target), None) is not None:
+                self._board.set(path, items)
+
+    def _tick(self, path: str, observer: str, target: str) -> float | None:
+        value = (self._board.get(path, {}) or {}).get(_key(observer, target))
+        return None if value is None else float(value)
+
+    def _within(self, moment: float, span: float) -> bool:
+        return float(self._board.sim_tick()) - moment <= span
 
     def _sight_hops(self) -> int:
         return int(getattr(self._bundle.world, "sight_hops", 1) or 1)

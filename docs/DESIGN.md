@@ -1454,6 +1454,15 @@ flowchart LR
 { "perception": { "search_ticks": 3, "cover_hide_above": 0.8 } }
 ```
 
+**知悉传递**：同地把已知的方位告诉对方，写入黑板 `world.sharing`，来源标为告知者。告知的知悉比亲眼搜索短，由 `perception.share_ticks` 决定。听者同时获得 `location:{目标}` 信念，置信度取 `belief_settings.indirect_confidence`，于是能自己走向目标，也能对看不见的位置动手。
+
+| 知悉 | 来源 | 有效期 | 用途 |
+|:--|:--|:--|:--|
+| 亲眼搜索 | `world.awareness` | `search_ticks` | 锁定与方位 |
+| 他人告知 | `world.sharing` | `share_ticks` | 锁定与方位 |
+
+传递只对同地的说话者与听者生效，告知者必须仍在知悉有效期内，听者自己就是目标时不写。
+
 **中断叙述**：每次推进记录被中断的行动，含角色、动作、目标、理由、地点与时刻。执行主角行动时取走这些记录，只保留主角所在地点的那些，用全局词库 `common.interruption` 的句式写成一句叙述，作为注释块进入章节。视角外的中断不写。
 
 | 词库 | 用途 |

@@ -132,6 +132,21 @@ class WorldSimulation:
         self._relations.close()
         self._intents.close()
 
+    def _share_awareness(self, speaker: str, listener: str) -> None:
+        """同地把已知的方位告诉对方，并写成方位信念，让听者能自己走过去。"""
+        if self._board.location(speaker) != self._board.location(listener):
+            return
+        told = self._perception.share(speaker, listener, self._board.sim_tick())
+        for target in told:
+            self._beliefs.hold(
+                listener,
+                f"location:{target}",
+                self._board.location(target),
+                self._bundle.world.belief_settings.get("indirect_confidence", 0.6),
+                source=speaker,
+                tick=self._board.sim_tick(),
+            )
+
     def _record_interruptions(self, turns: list[PlannedTurn]) -> None:
         tick = self._board.sim_tick()
         for turn in turns:
@@ -444,6 +459,7 @@ class WorldSimulation:
                 )
                 if dialogue is not None:
                     self._broadcast_dialogue(dialogue, protagonist)
+                self._share_awareness(turn.character_id, turn.action.target_id)
             turn.plan.advance(turn.action.action_id)
             if turn.plan.status == "completed":
                 category = self._record_outcome(turn.character_id, turn.plan)

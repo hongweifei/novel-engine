@@ -1131,3 +1131,79 @@ def test_interruption_sentence_reaches_chapter(engine: Engine) -> None:
     chapter = engine.generate_chapter()
     assert chapter is not None
     assert "没能动手" in chapter.text or "停住了" in chapter.text
+
+
+def _witness(engine: Engine) -> None:
+    """老周看见黑夹克藏在墙后，林墨在同地等着听。"""
+    _duel(engine)
+    engine.blackboard.set("characters.lin_mo.current.location", "第三码头")
+    engine.blackboard.set("characters.lin_mo.current.x", -10.0)
+    engine.blackboard.set("characters.lin_mo.current.y", 0.0)
+    engine._perception.remember("lao_zhou", "heijiake", 0.0)
+
+
+def test_share_tells_listener(engine: Engine) -> None:
+    _witness(engine)
+    assert engine._perception.share("lao_zhou", "lin_mo", 0.0) == ["heijiake"]
+    assert engine._perception.aware("lin_mo", "heijiake") is True
+
+
+def test_shared_awareness_lets_listener_lock(engine: Engine) -> None:
+    _witness(engine)
+    engine._world.place_occluder(
+        "wall",
+        x=0.0,
+        y=0.0,
+        length=8.0,
+        width=4.0,
+        height=2.0,
+        base=0.0,
+        opacity={"sight": 1.0},
+    )
+    assert engine._world.map.cover("lin_mo", "heijiake") == 1.0
+    assert engine._simulation._acquire(_hostile_turn(engine, "lin_mo", "heijiake")) == "目标被遮蔽，无法锁定"
+    engine._perception.share("lao_zhou", "lin_mo", 0.0)
+    assert engine._simulation._acquire(_hostile_turn(engine, "lin_mo", "heijiake")) is None
+
+
+def test_shared_awareness_expires_sooner(engine: Engine) -> None:
+    _witness(engine)
+    engine._perception.share("lao_zhou", "lin_mo", 0.0)
+    engine.blackboard.set("sim_tick", 1.0)
+    assert engine._perception.aware("lin_mo", "heijiake") is True
+    engine.blackboard.set("sim_tick", 3.0)
+    assert engine._perception.aware("lin_mo", "heijiake") is False
+    assert engine._perception.aware("lao_zhou", "heijiake") is True
+
+
+def test_share_ignores_unknown_targets(engine: Engine) -> None:
+    assert engine._perception.share("lao_zhou", "lin_mo", 0.0) == []
+
+
+def test_share_skips_self(engine: Engine) -> None:
+    engine._perception.remember("lao_zhou", "heijiake", 0.0)
+    assert engine._perception.share("lao_zhou", "lao_zhou", 0.0) == []
+
+
+def test_share_skips_listener_as_target(engine: Engine) -> None:
+    _duel(engine)
+    engine._perception.remember("lao_zhou", "heijiake", 0.0)
+    assert engine._perception.share("lao_zhou", "heijiake", 0.0) == []
+    assert engine._perception.aware("heijiake", "heijiake") is False
+
+
+def test_share_writes_location_belief(engine: Engine) -> None:
+    _witness(engine)
+    engine._simulation._share_awareness("lao_zhou", "lin_mo")
+    belief = engine._context.beliefs.query("lin_mo", "location:heijiake")
+    assert belief is not None
+    assert belief.value == "第三码头"
+    assert belief.source == "lao_zhou"
+
+
+def test_share_requires_same_location(engine: Engine) -> None:
+    _witness(engine)
+    engine.blackboard.set("characters.lin_mo.current.location", "废弃仓库")
+    engine._simulation._share_awareness("lao_zhou", "lin_mo")
+    assert engine._perception.aware("lin_mo", "heijiake") is False
+    assert engine._context.beliefs.query("lin_mo", "location:heijiake") is None
