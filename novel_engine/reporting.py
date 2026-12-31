@@ -42,5 +42,5 @@ def enrich_report(
     report["dialogue_budget"] = (budget.get("usage") or {}).get("dialogue")
     report["render"] = render_stats
     report["ship_ready"] = bool(getattr(review, "ship_ready", False))
-    report["gates"] = dict(getattr(review, "gates", {}) or {})
+    report["meets_floor"] = dict(getattr(review, "meets_floor", {}) or {})
     return report

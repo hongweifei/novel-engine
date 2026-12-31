@@ -114,7 +114,7 @@ def test_repair_planner_respects_chapter_repair() -> None:
     assert disabled.plan(report) == []
 
 
-def test_review_guidance_includes_online_readers() -> None:
+def test_review_guidance_omits_market() -> None:
     report = ReviewReport(
         chapter=1,
         perspectives={
@@ -125,9 +125,9 @@ def test_review_guidance_includes_online_readers() -> None:
     )
     tuning = TuningConfig()
     notes = review_guidance(report, tuning, include_readers=False)
-    assert [note["type"] for note in notes] == ["market_note", "editorial_note"]
+    assert [note["type"] for note in notes] == ["editorial_note"]
     online = review_guidance(report, tuning, include_readers=True)
-    assert "reader_note" in [note["type"] for note in online]
+    assert [note["type"] for note in online] == ["editorial_note", "reader_note"]
 
 
 def test_chapter_repair_rewrites_scene() -> None:

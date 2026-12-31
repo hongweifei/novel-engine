@@ -82,7 +82,7 @@ class ReviewReport:
     issues: list[ReviewIssue] = field(default_factory=list)
     repairs: list[dict[str, Any]] = field(default_factory=list)
     summary: str = ""
-    gates: dict[str, bool] = field(default_factory=dict)
+    meets_floor: dict[str, bool] = field(default_factory=dict)
     ship_ready: bool = False
 
     @property
@@ -101,6 +101,6 @@ class ReviewReport:
             "issues": [issue.to_dict() for issue in self.issues],
             "repairs": self.repairs,
             "summary": self.summary,
-            "gates": self.gates,
+            "meets_floor": self.meets_floor,
             "ship_ready": self.ship_ready,
         }

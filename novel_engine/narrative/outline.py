@@ -68,10 +68,22 @@ CONSEQUENCE_GOALS = [
 
 
 class OutlinePlanner:
-    def __init__(self, bundle: ConfigBundle, blackboard: Blackboard, market: Any) -> None:
+    def __init__(self, bundle: ConfigBundle, blackboard: Blackboard) -> None:
         self._bundle = bundle
         self._blackboard = blackboard
-        self._market = market
+
+    def _directive(self) -> tuple[int, bool]:
+        """读上一章的市场结果，决定本章增加几个节拍与是否提前释放伏笔。"""
+        last = self._blackboard.get("market.last")
+        if not isinstance(last, dict) or not last:
+            return 0, False
+        floor = float(last.get("floor", 0) or 0)
+        retention = float(last.get("retention", 0) or 0)
+        if retention >= floor:
+            return 0, False
+        shortfall = float(last.get("required_beats", 0) or 0) - float(last.get("mid_beats", 0) or 0)
+        extra = 0 if shortfall <= 0 else min(2, max(1, int(shortfall)))
+        return extra, not bool(last.get("closing", False))
 
     def plan(
         self,
@@ -86,8 +98,10 @@ class OutlinePlanner:
         costs = self._costs()
         evidence = self._evidence()
         actions = self._primary_actions(dominant)
+        extra, forced = self._directive()
+        release = release or forced
         beats: list[Beat] = []
-        for index in range(max(4, int(self._bundle.recipe.pace.scenes))):
+        for index in range(max(4, int(self._bundle.recipe.pace.scenes)) + extra):
             beats.append(
                 Beat(
                     index=index,

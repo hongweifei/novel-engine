@@ -36,7 +36,6 @@ class ChapterRunner:
         self._behavior = context.behavior
         self._expression = context.expression
         self._pov = context.pov
-        self._market = context.market
         self._beats = context.beats
         self._growth = context.growth
         self._diagnosis = context.diagnosis
@@ -145,7 +144,7 @@ class ChapterRunner:
         self._goals.activate(protagonist, scene_state)
         arbitration = self._goals.arbitrate(protagonist)
         self._board.set("arbitration", arbitration.to_dict())
-        self._planner = OutlinePlanner(self._bundle, self._board, self._market)
+        self._planner = OutlinePlanner(self._bundle, self._board)
         self._dominant = arbitration.dominant
         self._outline = self._planner.plan(
             chapter_no,
@@ -382,7 +381,7 @@ class ChapterRunner:
         self._goals.activate(protagonist, self._board.scene())
         arbitration = self._goals.arbitrate(protagonist)
         self._board.set("arbitration", arbitration.to_dict())
-        self._active_outline = OutlinePlanner(self._bundle, self._board, self._market).plan(
+        self._active_outline = OutlinePlanner(self._bundle, self._board).plan(
             chapter_no,
             protagonist,
             arbitration.dominant,

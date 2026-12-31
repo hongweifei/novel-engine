@@ -159,7 +159,7 @@ def _review_summary(engine: Engine) -> dict[str, Any]:
         "repairs": latest.get("repairs"),
         "budget": latest.get("budget"),
         "ship_ready": bool(review.get("ship_ready")),
-        "gates": review.get("gates") or {},
+        "meets_floor": review.get("meets_floor") or {},
         "llm_stats": {
             "latest": latest.get("llm_stats"),
             "trend": llm_trend,

@@ -104,9 +104,10 @@ class MarketTuning(TuningModel):
     growth_max_jump: int = Field(default=1, ge=0, le=10)
     growth_cost_required: bool = True
     feedback_weight: float = Field(default=0.3, ge=0, le=1)
-    gate_market: float = Field(default=70.0, ge=0, le=100)
-    gate_editorial: float = Field(default=55.0, ge=0, le=100)
-    gate_readers: float = Field(default=55.0, ge=0, le=100)
+    retention_floor: float = Field(default=70.0, ge=0, le=100)
+    editorial_floor: float = Field(default=55.0, ge=0, le=100)
+    readers_floor: float = Field(default=55.0, ge=0, le=100)
+    stop_when_unshippable: bool = True
 
 
 class DiagnosisTuning(TuningModel):

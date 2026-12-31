@@ -151,9 +151,10 @@
     "growth_max_jump": 1,
     "growth_cost_required": true,
     "feedback_weight": 0.3,
-    "gate_market": 70.0,
-    "gate_editorial": 55.0,
-    "gate_readers": 55.0
+    "retention_floor": 70.0,
+    "editorial_floor": 55.0,
+    "readers_floor": 55.0,
+    "stop_when_unshippable": true
   },
   "diagnosis": {
     "enabled": true,

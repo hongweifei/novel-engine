@@ -51,17 +51,17 @@ class ReviewPipeline:
             for review in perspectives.values()
             if review.comment
         )
-        gates = {
-            name: review.score >= float(getattr(self._tuning.market, f"gate_{name}", 0) or 0)
+        meets_floor = {
+            name: review.score >= float(getattr(self._tuning.market, f"{name}_floor", 0) or 0)
             for name, review in perspectives.items()
         }
-        ship_ready = all(gates.values()) and not any(issue.severity >= 80 for issue in issues)
+        ship_ready = all(meets_floor.values()) and not any(issue.severity >= 80 for issue in issues)
         return ReviewReport(
             chapter=chapter.number,
             perspectives=perspectives,
             issues=issues,
             summary=summary[:400],
-            gates=gates,
+            meets_floor=meets_floor,
             ship_ready=ship_ready,
         )
 

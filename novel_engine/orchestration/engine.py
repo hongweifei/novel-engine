@@ -51,6 +51,7 @@ from novel_engine.orchestration.status import build_status
 from novel_engine.reporting import enrich_report
 from novel_engine.review.budget import BudgetLimits, BudgetTracker
 from novel_engine.review.calibration import FeedbackCalibrator
+from novel_engine.review.models import ReviewReport
 from novel_engine.review.pipeline import ReviewPipeline
 from novel_engine.review.repair import ChapterRepairer, RepairPlanner, review_guidance
 from novel_engine.state.clock import SceneClock
@@ -85,6 +86,7 @@ class Engine:
         self._tuning_override = tuning
         self._tuning = tuning or TuningConfig()
         self._policy = EvaluationPolicy()
+        self._blocked: dict[str, Any] = {}
         self._lock = threading.RLock()
         self._stop = threading.Event()
         self._phase = "idle"
@@ -326,6 +328,31 @@ class Engine:
                 if self._phase == "generating":
                     self._phase = "ready"
 
+    def _record_market(self, chapter: Chapter, review: ReviewReport) -> None:
+        """把市场结果写入黑板，供下一章的大纲读取。"""
+        assert self._blackboard is not None and self._bundle is not None
+        market = review.perspectives.get("market")
+        result = getattr(market, "raw", None) if market is not None else None
+        if result is None:
+            return
+        metrics = dict(getattr(result, "metrics", {}) or {})
+        scores = dict(getattr(result, "scores", {}) or {})
+        self._blackboard.set(
+            "market.last",
+            {
+                "chapter": chapter.number,
+                "retention": float(scores.get("retention", {}).get("value", 0) or 0),
+                "market_fit": float(scores.get("market_fit", {}).get("value", 0) or 0),
+                "floor": float(self._tuning.market.retention_floor),
+                "opening": bool(metrics.get("opening_hook")),
+                "closing": bool(metrics.get("closing_hook")),
+                "mid_beats": float(metrics.get("mid_beats", 0) or 0),
+                "required_beats": float(self._bundle.recipe.contract.mid_beats),
+                "scenes": float(metrics.get("scenes", 0) or 0),
+                "required_scenes": float(self._bundle.recipe.pace.scenes),
+            },
+        )
+
     def generate_batch(self, count: int) -> list[Chapter]:
         if count < 1:
             raise EngineStateError("批量生成数量必须大于零")
@@ -340,6 +367,15 @@ class Engine:
                 break
             chapters.append(chapter)
             self._emit("batch.progress", {"index": index + 1, "count": count, "chapter": chapter.number})
+            if self._tuning.market.stop_when_unshippable and not chapter.market.get("ship_ready", True):
+                self._blocked = {
+                    "chapter": chapter.number,
+                    "meets_floor": dict(chapter.market.get("meets_floor", {}) or {}),
+                }
+                if self._meta is not None:
+                    self._meta["blocked"] = self._blocked
+                self._emit("batch.blocked", self._blocked)
+                break
         self._emit("batch.completed", {"count": len(chapters)})
         return chapters
 
@@ -912,7 +948,8 @@ class Engine:
         record["editorial"] = result.editorial
         record["review"] = review.to_dict()
         chapter.market["ship_ready"] = review.ship_ready
-        chapter.market["gates"] = review.gates
+        chapter.market["meets_floor"] = review.meets_floor
+        self._record_market(chapter, review)
         record["diagnosis"] = self._blackboard.get(f"diagnoses.{chapter.number}", [])
         readers = review.perspectives.get("readers")
         if readers is not None and readers.raw is not None:

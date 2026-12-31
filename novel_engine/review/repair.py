@@ -13,7 +13,6 @@ from novel_engine.review.models import ReviewReport
 from novel_engine.tuning.schemas import TuningConfig
 
 NOTE_TYPES = {
-    "market": "market_note",
     "editorial": "editorial_note",
     "readers": "reader_note",
 }
@@ -63,7 +62,7 @@ class RepairPlanner:
 def review_guidance(report: ReviewReport, tuning: TuningConfig, include_readers: bool = False) -> list[dict]:
     notes: list[dict] = []
     seen: set[str] = set()
-    for perspective in ("market", "editorial", "readers"):
+    for perspective in ("editorial", "readers"):
         review = report.perspectives.get(perspective)
         if review is None:
             continue
