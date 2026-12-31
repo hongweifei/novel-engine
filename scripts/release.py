@@ -18,6 +18,7 @@ from __future__ import annotations
 import argparse
 import re
 import subprocess
+import sys
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
@@ -200,6 +201,8 @@ def run_checks() -> None:
 
 
 def main() -> None:
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description="创建发布提交与标签")
     parser.add_argument("choice", nargs="?", default="auto", choices=["auto", "patch", "minor", "major"])
     parser.add_argument("--dry-run", action="store_true", help="只显示结果，不修改仓库")

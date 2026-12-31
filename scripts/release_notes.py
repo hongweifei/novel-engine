@@ -24,6 +24,8 @@ def section(version: str) -> str:
 
 
 def main() -> None:
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description="输出某个版本的变更日志段落")
     parser.add_argument("version", help="版本号，例如 0.1.53")
     args = parser.parse_args()
