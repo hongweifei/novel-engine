@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import math
 from collections import deque
 from typing import Any
@@ -15,6 +16,13 @@ from novel_engine.world.occlusion import DEFAULT_EXTENT, CoverProfile, Occlusion
 
 DEFAULT_BODY_HEIGHT = 1.8
 DEFAULT_BODY_WIDTH = 0.6
+DEFAULT_PLACEMENT_RADIUS = 3.0
+
+
+def _slot(character_id: str) -> float:
+    """编号的稳定散列，映射到零到三百六十度。跨进程一致。"""
+    digest = hashlib.sha256(character_id.encode("utf-8")).digest()
+    return (int.from_bytes(digest[:4], "big") % 36000) / 100.0
 
 
 class WorldMap:
@@ -80,15 +88,30 @@ class WorldMap:
         return (float(item.x), float(item.y))
 
     def point(self, entity: str) -> tuple[float, float] | None:
-        """角色或地点的平面坐标。角色未声明坐标时取所在地点。"""
+        """角色或地点的平面坐标。角色未声明坐标时按地点半径与编号求出站位。"""
         current = self._blackboard.get(f"characters.{entity}.current")
         if isinstance(current, dict):
             x = current.get("x")
             y = current.get("y")
             if x is not None and y is not None:
                 return (float(x), float(y))
-            return self.coordinates(str(current.get("location", "")))
+            return self._placement(entity, str(current.get("location", "")))
         return self.coordinates(entity)
+
+    def placement(self, character_id: str, location: str) -> tuple[float, float] | None:
+        """角色在地点内的站位。方位由编号的摘要决定，因此同一角色每次得到同一位置。"""
+        return self._placement(character_id, location)
+
+    def _placement(self, character_id: str, location: str) -> tuple[float, float] | None:
+        center = self.coordinates(location)
+        if center is None:
+            return None
+        item = self._location(location)
+        radius = item.placement_radius if item is not None else DEFAULT_PLACEMENT_RADIUS
+        if radius <= 0.0:
+            return center
+        angle = math.radians(_slot(character_id))
+        return (center[0] + math.sin(angle) * radius, center[1] + math.cos(angle) * radius)
 
     def entity_location(self, entity: str) -> str:
         current = self._blackboard.get(f"characters.{entity}.current")

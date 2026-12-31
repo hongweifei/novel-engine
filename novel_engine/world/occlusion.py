@@ -26,8 +26,26 @@ class CoverProfile:
     width: float = 0.6
 
 
-def _overlap(first: tuple[float, float], second: tuple[float, float]) -> float:
-    return max(0.0, min(first[1], second[1]) - max(first[0], second[0]))
+def _union(base: tuple[float, float], spans: list[tuple[float, float]]) -> float:
+    """把若干区间裁到基准区间内，取并集的总长度。"""
+    clipped: list[tuple[float, float]] = []
+    for low, high in spans:
+        start = max(low, base[0])
+        end = min(high, base[1])
+        if end > start:
+            clipped.append((start, end))
+    if not clipped:
+        return 0.0
+    clipped.sort()
+    total = 0.0
+    start, end = clipped[0]
+    for low, high in clipped[1:]:
+        if low <= end:
+            end = max(end, high)
+            continue
+        total += end - start
+        start, end = low, high
+    return total + end - start
 
 
 COVER_EPSILON = 1e-9
@@ -172,6 +190,20 @@ def _corner(occluder: Occluder, across: float, along: float) -> tuple[float, flo
 
 def _inside(value: float, half: float) -> bool:
     return abs(value) <= half
+
+
+def _contains(occluder: Occluder, point: tuple[float, float]) -> bool:
+    across, along = _local(occluder, point)
+    return _inside(across, occluder.width * 0.5) and _inside(along, occluder.length * 0.5)
+
+
+def _surface(occluder: Occluder, point: tuple[float, float]) -> float:
+    """观察者到矩形表面的距离。"""
+    across, along = _local(occluder, point)
+    across = max(-occluder.width * 0.5, min(across, occluder.width * 0.5))
+    along = max(-occluder.length * 0.5, min(along, occluder.length * 0.5))
+    nearest = _corner(occluder, across, along)
+    return math.hypot(nearest[0] - point[0], nearest[1] - point[1])
 
 
 def _crossing(
@@ -454,8 +486,9 @@ class OcclusionField:
     ) -> float:
         """目标轮廓被遮蔽体遮住的比例，范围零到一。
 
-        目标按身高与肩宽张成角矩形，遮蔽体按朝向、长宽与高度张成角矩形，两者在水平与垂直两个
-        方向求交集占目标轮廓的比例，多个遮蔽体按补集累乘。
+        目标按身高与肩宽张成角矩形。每个遮蔽体在水平与垂直两个方向各给出一个区间，
+        只统计落在目标前方并且与目标轮廓相交的部分，多个遮蔽体的区间取并集，
+        并集占目标轮廓的比例即为覆盖率。
         """
         body = profile or CoverProfile()
         delta_x = second[0] - first[0]
@@ -473,25 +506,27 @@ class OcclusionField:
             return 0.0
         target_width = (bearing - half_width, bearing + half_width)
         target_height = (height_bottom, height_top)
-        remaining = 1.0
+        width_spans: list[tuple[float, float]] = []
+        height_spans: list[tuple[float, float]] = []
         for occluder in self.all(tick):
             if occluder.opacity_for("sight") <= 0.0:
                 continue
-            crossing = _crossing(occluder, first, second)
-            if crossing is None:
+            if _contains(occluder, first) or _contains(occluder, second):
                 continue
-            entry = crossing[0]
-            height = first_z + (second_z - first_z) * entry
-            if height >= occluder.base + occluder.height:
+            gap = _surface(occluder, first)
+            if gap <= 0.0 or gap >= distance:
                 continue
-            gap = entry * distance
-            if gap <= 0.0:
-                continue
-            occluder_span = _span(occluder, first, bearing)
             occluder_top = math.atan((occluder.base + occluder.height - first_z) / gap)
             occluder_bottom = math.atan((occluder.base - first_z) / gap)
-            width_share = _overlap(target_width, occluder_span)
-            height_share = _overlap(target_height, (occluder_bottom, occluder_top))
-            share = width_share / width_span * height_share / height_span
-            remaining *= 1.0 - max(0.0, min(1.0, share))
-        return _snap(1.0 - remaining)
+            if occluder_top <= height_bottom or occluder_bottom >= height_top:
+                continue
+            occluder_span = _span(occluder, first, bearing)
+            if occluder_span[1] <= target_width[0] or occluder_span[0] >= target_width[1]:
+                continue
+            width_spans.append(occluder_span)
+            height_spans.append((occluder_bottom, occluder_top))
+        if not width_spans:
+            return 0.0
+        width_share = _union(target_width, width_spans) / width_span
+        height_share = _union(target_height, height_spans) / height_span
+        return _snap(width_share * height_share)

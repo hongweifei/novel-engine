@@ -95,6 +95,7 @@ class WorldMapLocation(FlexibleModel):
     elevation: float = 0.0
     ceiling: float | None = None
     obstructions: dict[str, float] = Field(default_factory=dict)
+    placement_radius: float = Field(default=3.0, ge=0.0)
 
 
 class WorldMapConfig(FlexibleModel):

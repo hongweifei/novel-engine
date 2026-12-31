@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import math
+
 import pytest
 
 from novel_engine.config.schemas import EffectConfig, OccluderConfig
@@ -433,27 +435,46 @@ def test_cover_combines_several_occluders(engine: Engine) -> None:
     _duel(engine)
     engine._world.place_occluder(
         "banner",
-        x=3.0,
-        y=0.0,
+        x=5.0,
+        y=-0.06,
         length=0.1,
         width=0.1,
-        height=0.7,
-        base=1.0,
+        height=2.0,
+        base=0.0,
         opacity={"sight": 1.0},
     )
     single = engine._world.map.cover("lao_zhou", "heijiake")
     engine._world.place_occluder(
         "awning",
-        x=7.0,
-        y=0.0,
+        x=5.0,
+        y=0.06,
         length=0.1,
         width=0.1,
-        height=0.7,
-        base=1.0,
+        height=2.0,
+        base=0.0,
         opacity={"sight": 1.0},
     )
     combined = engine._world.map.cover("lao_zhou", "heijiake")
-    assert combined > single
+    assert 0.0 < single < combined < 1.0
+
+
+def test_overlapping_occluders_do_not_double_count(engine: Engine) -> None:
+    _duel(engine)
+    for occluder_id, distance in (("near", 3.0), ("far", 7.0)):
+        engine._world.place_occluder(
+            occluder_id,
+            x=distance,
+            y=0.0,
+            length=0.1,
+            width=0.1,
+            height=2.0,
+            base=0.0,
+            opacity={"sight": 1.0},
+        )
+        single = engine._world.map.cover("lao_zhou", "heijiake")
+        assert 0.0 < single < 1.0
+    both = engine._world.map.cover("lao_zhou", "heijiake")
+    assert both == pytest.approx(single, abs=1e-6)
 
 
 def test_cover_uses_character_coordinates(engine: Engine) -> None:
@@ -477,6 +498,8 @@ def test_cover_uses_character_coordinates(engine: Engine) -> None:
 def test_cover_report_includes_coverage(engine: Engine) -> None:
     _layout(engine)
     engine.blackboard.set("characters.lao_zhou.current.location", "第三码头")
+    engine.blackboard.set("characters.lao_zhou.current.x", 0.0)
+    engine.blackboard.set("characters.lao_zhou.current.y", 0.0)
     engine.blackboard.set("in_game_time.phase", "昼")
     engine._world.place_occluder(
         "crowd",
@@ -503,7 +526,11 @@ def _sight_only(engine: Engine, cover_weight: float) -> None:
     )
     engine.bundle.characters["lao_zhou"].perception = {}
     engine.blackboard.set("characters.lao_zhou.current.location", "第三码头")
+    engine.blackboard.set("characters.lao_zhou.current.x", 0.0)
+    engine.blackboard.set("characters.lao_zhou.current.y", 0.0)
     engine.blackboard.set("characters.heijiake.current.location", "废弃仓库")
+    engine.blackboard.set("characters.heijiake.current.x", 10.0)
+    engine.blackboard.set("characters.heijiake.current.y", 0.0)
     engine.blackboard.set("characters.lao_zhou.current.alertness", 1.0)
     engine.blackboard.set("in_game_time.phase", "昼")
     engine._perception.reload()
@@ -760,3 +787,68 @@ def test_place_occluder_effect_sets_orientation(engine: Engine) -> None:
     assert occluder.orientation == 90.0
     assert occluder.length == 8.0
     assert occluder.width == 0.4
+
+
+def test_placement_is_stable(engine: Engine) -> None:
+    _layout(engine)
+    engine.blackboard.set("characters.lao_zhou.current.location", "第三码头")
+    first = engine._world.map.point("lao_zhou")
+    assert engine._world.map.point("lao_zhou") == first
+    assert engine._world.map.placement("lao_zhou", "第三码头") == first
+
+
+def test_placement_differs_between_characters(engine: Engine) -> None:
+    _layout(engine)
+    for character_id in ("lao_zhou", "heijiake"):
+        engine.blackboard.set(f"characters.{character_id}.current.location", "第三码头")
+    assert engine._world.map.point("lao_zhou") != engine._world.map.point("heijiake")
+
+
+def test_placement_uses_location_radius(engine: Engine) -> None:
+    _layout(engine)
+    engine.blackboard.set("characters.lao_zhou.current.location", "第三码头")
+    point = engine._world.map.point("lao_zhou")
+    assert point is not None
+    assert math.hypot(point[0], point[1]) == pytest.approx(3.0)
+
+
+def test_zero_placement_radius_sits_at_center(engine: Engine) -> None:
+    _layout(engine)
+    engine.bundle.world.world_map.locations["第三码头"].placement_radius = 0.0
+    engine._world.map.reload()
+    engine.blackboard.set("characters.lao_zhou.current.location", "第三码头")
+    assert engine._world.map.point("lao_zhou") == (0.0, 0.0)
+
+
+def test_explicit_coordinates_win(engine: Engine) -> None:
+    _layout(engine)
+    engine.blackboard.set("characters.lao_zhou.current.location", "第三码头")
+    engine.blackboard.set("characters.lao_zhou.current.x", 7.0)
+    engine.blackboard.set("characters.lao_zhou.current.y", -2.0)
+    assert engine._world.map.point("lao_zhou") == (7.0, -2.0)
+
+
+def test_placement_enables_same_location_cover(engine: Engine) -> None:
+    _layout(engine)
+    for character_id in ("lao_zhou", "heijiake"):
+        engine.blackboard.set(f"characters.{character_id}.current.location", "第三码头")
+        engine.blackboard.delete(f"characters.{character_id}.current.x")
+        engine.blackboard.delete(f"characters.{character_id}.current.y")
+    first = engine._world.map.point("lao_zhou")
+    second = engine._world.map.point("heijiake")
+    assert first is not None and second is not None
+    distance = math.hypot(second[0] - first[0], second[1] - first[1])
+    assert distance > 0.0
+    orientation = math.degrees(math.atan2(second[0] - first[0], second[1] - first[1])) % 360.0
+    engine._world.place_occluder(
+        "wall",
+        x=(first[0] + second[0]) * 0.5,
+        y=(first[1] + second[1]) * 0.5,
+        length=0.2,
+        width=distance * 2.0,
+        orientation=orientation,
+        height=2.0,
+        base=0.0,
+        opacity={"sight": 1.0},
+    )
+    assert engine._world.map.cover("lao_zhou", "heijiake") == 1.0
