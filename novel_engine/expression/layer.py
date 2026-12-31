@@ -77,6 +77,17 @@ class ExpressionLayer:
         self._recent_details: list[str] = []
         self._recent_transitions: list[str] = []
 
+    def render_interruption(self, character: str, reason: str) -> str:
+        """把一次中断写成一句叙述，句式来自全局词库。"""
+        pattern = self._lexicon.get("common.interruption")
+        return pattern.format(character=self._blackboard.name(character), reason=reason)
+
+    def render_fallback(self, location: str) -> str:
+        """整章没有任何块时的兜底句，句式来自全局词库。"""
+        protagonist = self._bundle.meta.protagonist
+        pattern = self._lexicon.get("common.fallback")
+        return pattern.format(character=self._blackboard.name(protagonist), location=location)
+
     def set_emotion(self, modifier: float) -> None:
         self._emotion_modifier = max(0.5, min(1.4, float(modifier)))
 

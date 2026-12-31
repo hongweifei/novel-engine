@@ -1027,3 +1027,107 @@ def test_cross_location_target_skips_lock(engine: Engine) -> None:
         opacity={"sight": 1.0},
     )
     assert engine._simulation._acquire(_hostile_turn(engine, "lao_zhou", "heijiake")) is None
+
+
+def test_search_grants_awareness(engine: Engine) -> None:
+    _duel(engine)
+    engine._world.place_occluder(
+        "wall",
+        x=5.0,
+        y=0.0,
+        length=8.0,
+        width=8.0,
+        height=2.0,
+        base=0.0,
+        opacity={"sight": 1.0},
+    )
+    turn = _hostile_turn(engine, "lao_zhou", "heijiake")
+    resolved = engine._simulation._resolver.resolve([turn])
+    assert resolved[0].locked is True
+    assert engine._perception.aware("lao_zhou", "heijiake") is False
+    engine._simulation._register_searches(resolved)
+    assert engine._perception.aware("lao_zhou", "heijiake") is True
+    assert engine._simulation._acquire(_hostile_turn(engine, "lao_zhou", "heijiake")) is None
+
+
+def test_awareness_expires(engine: Engine) -> None:
+    _duel(engine)
+    engine.blackboard.set("sim_tick", 0.0)
+    engine._perception.remember("lao_zhou", "heijiake", 0.0)
+    assert engine._perception.aware("lao_zhou", "heijiake") is True
+    engine.blackboard.set("sim_tick", 4.0)
+    assert engine._perception.aware("lao_zhou", "heijiake") is False
+
+
+def test_forget_clears_awareness(engine: Engine) -> None:
+    engine._perception.remember("lao_zhou", "heijiake", 0.0)
+    engine._perception.forget("lao_zhou", "heijiake")
+    assert engine._perception.aware("lao_zhou", "heijiake") is False
+
+
+def test_interruptions_are_drained(engine: Engine) -> None:
+    _duel(engine)
+    engine._world.place_occluder(
+        "wall",
+        x=5.0,
+        y=0.0,
+        length=8.0,
+        width=8.0,
+        height=2.0,
+        base=0.0,
+        opacity={"sight": 1.0},
+    )
+    turn = _hostile_turn(engine, "lao_zhou", "heijiake")
+    resolved = engine._simulation._resolver.resolve([turn])
+    engine._simulation._record_interruptions(resolved)
+    first = engine._simulation.drain_interruptions()
+    assert [item["reason"] for item in first] == ["目标被遮蔽，无法锁定"]
+    assert engine._simulation.drain_interruptions() == []
+
+
+def test_interruption_renders_sentence(engine: Engine) -> None:
+    sentence = engine._expression.render_interruption("lao_zhou", "目标被遮蔽，无法锁定")
+    assert "老周" in sentence
+    assert sentence.endswith("。")
+
+
+def test_interruption_note_only_for_witnessed(engine: Engine) -> None:
+    _duel(engine)
+    engine._simulation._interruptions = [
+        {
+            "character": "heijiake",
+            "action": "shoot",
+            "target": "lao_zhou",
+            "reason": "目标被遮蔽，无法锁定",
+            "location": "第三码头",
+            "tick": 0.0,
+        },
+        {
+            "character": "heijiake",
+            "action": "shoot",
+            "target": "lao_zhou",
+            "reason": "目标被遮蔽，无法锁定",
+            "location": "废弃仓库",
+            "tick": 0.0,
+        },
+    ]
+    notes = engine._simulation._executor._interruption_notes("lao_zhou")
+    assert len(notes) == 1
+    assert "老周" not in notes[0]
+
+
+def test_interruption_sentence_reaches_chapter(engine: Engine) -> None:
+    location = engine.blackboard.location("lin_mo")
+    engine._simulation._interruptions = [
+        {
+            "character": "heijiake",
+            "action": "shoot",
+            "target": "lin_mo",
+            "reason": "目标被遮蔽，无法锁定",
+            "location": location,
+            "tick": 0.0,
+        }
+    ]
+    chapter = engine.generate_chapter()
+    assert chapter is not None
+    assert "没能动手" in chapter.text or "停住了" in chapter.text

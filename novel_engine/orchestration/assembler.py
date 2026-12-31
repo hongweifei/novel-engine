@@ -20,9 +20,8 @@ class ChapterAssembler:
     def assemble(self, chapter_no: int, draft: ChapterDraft) -> Chapter:
         paragraphs = group_blocks(draft.blocks, self._context.tuning.assembly.max_group)
         if not paragraphs:
-            protagonist = self._bundle.meta.protagonist
             location = next(iter(self._bundle.world.world_map.locations), "")
-            paragraphs = [f"{self._bundle.character(protagonist).name}在{location}停下脚步。"]
+            paragraphs = [self._expression.render_fallback(location)]
         paragraphs = [clean_text(item) for item in paragraphs]
         paragraphs = [
             chunk

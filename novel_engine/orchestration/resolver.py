@@ -25,6 +25,7 @@ class PlannedTurn:
     start_tick: float = 0.0
     end_tick: float = 0.0
     interrupted: bool = False
+    locked: bool = False
     reason: str = ""
     notes: list[str] = field(default_factory=list)
 
@@ -53,6 +54,7 @@ class TurnResolver:
                 reason = self._acquire(turn)
                 if reason:
                     turn.interrupted = True
+                    turn.locked = True
                     turn.reason = reason
                     continue
             action = turn.action

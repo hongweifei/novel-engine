@@ -78,9 +78,11 @@ class ActionExecutor:
         self._apply_effects(action, actor)
         self._needs.satisfy(actor, action.category)
         ticks = max(1, action.actual_duration)
+        interrupted: list[str] = []
         if advance:
             if self._context.simulation is not None:
                 self._context.simulation.tick(ticks)
+                interrupted = self._interruption_notes(actor)
             else:
                 self._world.tick(ticks)
         self._needs.tick(actor, 1)
@@ -90,7 +92,7 @@ class ActionExecutor:
         if is_protagonist:
             self._board.set("scene", scene)
         self._goals.activate(actor, scene)
-        notes: list[str] = []
+        notes: list[str] = list(interrupted)
         events: list[str] = []
         if is_protagonist:
             for discovery in self._narrative.check_hidden_rules(actor):
@@ -510,6 +512,17 @@ class ActionExecutor:
                     owned.remove(item)
             self._board.set(f"characters.{action.character_id}.current.items", owned)
         self._update_scene_after_action(action)
+
+    def _interruption_notes(self, actor: str) -> list[str]:
+        """视角内的中断写一句叙述，视角外的不写。"""
+        if self._context.simulation is None:
+            return []
+        location = self._board.location(actor)
+        return [
+            self._expression.render_interruption(str(record["character"]), str(record["reason"]))
+            for record in self._context.simulation.drain_interruptions()
+            if record["location"] == location
+        ]
 
     def _cover(self, action: ActionResult) -> float:
         """目标轮廓被遮蔽的比例，没有目标时为零。"""

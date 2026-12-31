@@ -1,11 +1,39 @@
 {
-  "transitions": ["半晌，", "片刻后，", "与此同时，", "话音落下，"],
+  "transitions": [
+    "半晌，",
+    "片刻后，",
+    "与此同时，",
+    "话音落下，"
+  ],
   "connectors": {
-    "CAUSE": ["于是", "因而"],
-    "CONTRAST": ["然而", "但是"],
-    "PROGRESS": ["紧接着"],
-    "REVERSAL": ["没想到", "下一秒"],
-    "PARALLEL": ["与此同时"],
-    "CLIMAX": [""]
-  }
+    "CAUSE": [
+      "于是",
+      "因而"
+    ],
+    "CONTRAST": [
+      "然而",
+      "但是"
+    ],
+    "PROGRESS": [
+      "紧接着"
+    ],
+    "REVERSAL": [
+      "没想到",
+      "下一秒"
+    ],
+    "PARALLEL": [
+      "与此同时"
+    ],
+    "CLIMAX": [
+      ""
+    ]
+  },
+  "interruption": [
+    "{character}没能动手，{reason}。",
+    "{character}停住了，{reason}。"
+  ],
+  "fallback": [
+    "{character}在{location}停下脚步。",
+    "{character}站在{location}，没有下一步。"
+  ]
 }

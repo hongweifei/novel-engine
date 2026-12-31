@@ -73,6 +73,7 @@ class WorldSimulation:
         self._active_character = ""
         self._last_report = SimulationReport()
         self._last_events: list[WorldEvent] = []
+        self._interruptions: list[dict] = []
         self._replanned = 0
         self._isolated = 0
         self._side_effects = 0
@@ -94,6 +95,8 @@ class WorldSimulation:
         report.planned = len(planned)
         report.phases.append(SimulationPhase.DECISION.value)
         resolved = self._resolver.resolve(planned)
+        self._register_searches(resolved)
+        self._record_interruptions(resolved)
         report.interrupted = sum(1 for turn in resolved if turn.interrupted)
         report.parallel = len(concurrent(resolved))
         cursor = start
@@ -118,10 +121,39 @@ class WorldSimulation:
     def report(self) -> dict:
         return self._last_report.to_dict()
 
+    def drain_interruptions(self) -> list[dict]:
+        """取走本回合的中断记录，叙述用过后不再重复。"""
+        records = list(self._interruptions)
+        self._interruptions = []
+        return records
+
     def close(self) -> None:
         """注销模拟持有的监听，供引擎重建时调用。"""
         self._relations.close()
         self._intents.close()
+
+    def _record_interruptions(self, turns: list[PlannedTurn]) -> None:
+        tick = self._board.sim_tick()
+        for turn in turns:
+            if not turn.interrupted or not turn.reason:
+                continue
+            self._interruptions.append(
+                {
+                    "character": turn.character_id,
+                    "action": turn.action.action_id,
+                    "target": turn.action.target_id or "",
+                    "reason": turn.reason,
+                    "location": self._board.location(turn.character_id),
+                    "tick": tick,
+                }
+            )
+
+    def _register_searches(self, turns: list[PlannedTurn]) -> None:
+        """被遮蔽挡住行动的观察者记下目标方位，下一次即可锁定。"""
+        tick = self._board.sim_tick()
+        for turn in turns:
+            if turn.locked and turn.action.target_id:
+                self._perception.remember(turn.character_id, turn.action.target_id, tick)
 
     def _acquire(self, turn: PlannedTurn) -> str | None:
         """敌对行动需要能看见目标。目标完全遮蔽时无法锁定，转为重规划。"""
@@ -133,6 +165,8 @@ class WorldSimulation:
         if target == actor or target not in self._bundle.characters:
             return None
         if self._board.location(actor) != self._board.location(target):
+            return None
+        if self._perception.aware(actor, target):
             return None
         if self._perception.cover(actor, target) >= 1.0:
             return "目标被遮蔽，无法锁定"

@@ -18,12 +18,20 @@ BASE_SCENT_TYPES = (
     "fire",
 )
 
+AWARENESS = "world.awareness"
+
+
+def _key(observer: str, target: str) -> str:
+    return f"{observer}>{target}"
+
+
 DEFAULTS = {
     "sight_range": 1,
     "hearing_range": 2,
     "scent_range": 0,
     "night_penalty": 1,
     "cover_hide_above": 0.8,
+    "search_ticks": 3,
     "body_height": 1.8,
     "body_width": 0.6,
     "medium_thresholds": {"sight": 0.2, "sound": 0.05, "scent": 0.01},
@@ -150,6 +158,31 @@ class PerceptionSystem:
     def hide_above(self) -> float:
         """覆盖率超过该值时，敌对行动按不可见处理。"""
         return float(self._config.get("cover_hide_above", DEFAULTS["cover_hide_above"]))
+
+    def search_ticks(self) -> float:
+        """搜索得到的知悉能维持多少刻。"""
+        return float(self._config.get("search_ticks", DEFAULTS["search_ticks"]))
+
+    def remember(self, observer: str, target: str, tick: float) -> None:
+        """搜索到掩体后的目标，记下方位与时刻。"""
+        if not observer or not target or observer == target:
+            return
+        awareness = dict(self._board.get(AWARENESS, {}) or {})
+        awareness[_key(observer, target)] = float(tick)
+        self._board.set(AWARENESS, awareness)
+
+    def aware(self, observer: str, target: str) -> bool:
+        """知悉仍在有效期内时，即使看不见也能锁定。"""
+        awareness = self._board.get(AWARENESS, {}) or {}
+        moment = awareness.get(_key(observer, target))
+        if moment is None:
+            return False
+        return float(self._board.sim_tick()) - float(moment) <= self.search_ticks()
+
+    def forget(self, observer: str, target: str) -> None:
+        awareness = dict(self._board.get(AWARENESS, {}) or {})
+        if awareness.pop(_key(observer, target), None) is not None:
+            self._board.set(AWARENESS, awareness)
 
     def _sight_hops(self) -> int:
         return int(getattr(self._bundle.world, "sight_hops", 1) or 1)
