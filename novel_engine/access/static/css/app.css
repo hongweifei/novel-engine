@@ -1382,9 +1382,10 @@ input[type="range"]::-webkit-slider-thumb {
 /* Inspector */
 
 .inspector-tabs {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  display: flex;
   gap: 3px;
+  overflow-x: auto;
+  scrollbar-width: none;
   padding: 3px;
   margin-bottom: 13px;
   border: 1px solid var(--line);
@@ -1396,13 +1397,19 @@ input[type="range"]::-webkit-slider-thumb {
   backdrop-filter: blur(12px);
 }
 
+.inspector-tabs::-webkit-scrollbar {
+  display: none;
+}
+
 .inspector-tabs button {
+  flex: 1 1 auto;
   border: 0;
   background: transparent;
   color: var(--muted);
-  padding: 7px 4px;
+  padding: 7px 6px;
   border-radius: 7px;
   font-size: 11px;
+  white-space: nowrap;
 }
 
 .inspector-tabs button.active {
@@ -3652,7 +3659,11 @@ body[data-theme="paper"] .config-editor textarea {
 
 @media (max-width: 1100px) {
   .inspector-tabs {
-    grid-template-columns: repeat(6, 1fr);
+    justify-content: flex-start;
+  }
+
+  .inspector-tabs button {
+    flex: 0 0 auto;
   }
 }
 
@@ -3662,4 +3673,112 @@ body[data-theme="paper"] .config-editor textarea {
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+
+.cognition-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 0;
+  border-bottom: 1px dashed var(--line);
+}
+
+.cognition-row:last-child {
+  border-bottom: 0;
+}
+
+.cognition-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cognition-head b {
+  font-size: 12px;
+}
+
+.cognition-head span {
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.cognition-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.perspective-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.perspective-row {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.perspective-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.perspective-comment {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.issue-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.issue-item {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px;
+  align-items: start;
+  font-size: 11px;
+}
+
+.issue-evidence {
+  color: var(--muted);
+  line-height: 1.6;
+  margin-top: 2px;
+}
+
+.chip-ok {
+  color: var(--jade);
+  border-color: color-mix(in srgb, var(--jade) 40%, transparent);
+}
+
+.chip-bad {
+  color: var(--danger);
+  border-color: color-mix(in srgb, var(--danger) 40%, transparent);
+}
+
+.need-value.critical {
+  color: var(--danger);
+}
+
+.perspective-floor {
+  color: var(--muted);
+  font-size: 10px;
+  margin-left: auto;
+}
+
+.perspective-head .chip {
+  margin-left: 2px;
 }

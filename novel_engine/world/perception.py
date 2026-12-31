@@ -207,6 +207,20 @@ class PerceptionSystem:
             told.append(target)
         return sorted(told)
 
+    def knowledge(self, observer: str, target: str) -> dict[str, Any]:
+        """观察者对目标方位的掌握情况，含来源与置信度。"""
+        belief = self._beliefs.query(observer, SUBJECT.format(target))
+        if belief is None:
+            return {"known": False}
+        return {
+            "known": True,
+            "location": belief.value,
+            "confidence": belief.confidence,
+            "source": belief.source,
+            "tick": belief.tick,
+            "aware": self.aware(observer, target),
+        }
+
     def aware(self, observer: str, target: str) -> bool:
         """记得目标方位时，即使看不见也能锁定。"""
         belief = self._beliefs.query(observer, SUBJECT.format(target))

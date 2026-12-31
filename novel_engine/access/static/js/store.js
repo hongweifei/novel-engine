@@ -16,4 +16,5 @@ export const state = {
   editing: false,
   theme: localStorage.getItem("moji-theme") || "ink",
   lastEvent: "",
+  version: "",
 };

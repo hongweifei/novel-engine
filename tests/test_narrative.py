@@ -93,3 +93,32 @@ def test_status_reports_blocked_chapter(engine: Engine) -> None:
     engine._tuning.market.retention_floor = 100.0
     engine.generate_batch(2)
     assert engine.status()["review"]["blocked"]["chapter"] == 1
+
+
+def test_status_exposes_world_and_cognition(engine: Engine) -> None:
+    status = engine.status()
+    world = status["world"]
+    assert set(world) >= {
+        "locations",
+        "present",
+        "neighbors",
+        "weather",
+        "factions",
+        "resources",
+        "economy",
+        "occluders",
+    }
+    assert world["weather"]["media"] == {"sight": 1.0, "sound": 1.0, "scent": 1.0}
+    assert any(item["id"] for item in status["cognition"])
+    assert status["review"]["floors"]["market"] > 0
+
+
+def test_cognition_reports_distance_and_cover(engine: Engine) -> None:
+    engine.blackboard.set("characters.lao_zhou.current.location", "第三码头")
+    rows = {item["id"]: item for item in engine.status()["cognition"]}
+    assert rows["lao_zhou"]["distance"] == 3
+    assert rows["lao_zhou"]["knowledge"] == {"known": False}
+    engine._perception.remember("lin_mo", "lao_zhou", "第三码头", 0.0)
+    updated = {item["id"]: item for item in engine.status()["cognition"]}
+    assert updated["lao_zhou"]["knowledge"]["known"] is True
+    assert updated["lao_zhou"]["knowledge"]["aware"] is True

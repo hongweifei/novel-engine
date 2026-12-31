@@ -222,18 +222,20 @@
         </main>
 
         <aside class="inspector" id="inspector">
-          <div class="inspector-tabs" id="inspector-tabs">
-            <button class="active" data-tab="goals">目标</button>
-            <button data-tab="memories">记忆</button>
-            <button data-tab="needs">需求</button>
-            <button data-tab="world">世界</button>
-            <button data-tab="narrative">叙事</button>
-            <button data-tab="evaluation">评估</button>
+          <div class="inspector-tabs" id="inspector-tabs" role="tablist" aria-label="状态面板">
+            <button class="active" data-tab="goals" role="tab" aria-controls="tab-goals" aria-selected="true">目标</button>
+            <button data-tab="memories" role="tab" aria-controls="tab-memories" aria-selected="false">记忆</button>
+            <button data-tab="needs" role="tab" aria-controls="tab-needs" aria-selected="false">需求</button>
+            <button data-tab="world" role="tab" aria-controls="tab-world" aria-selected="false">世界</button>
+            <button data-tab="cognition" role="tab" aria-controls="tab-cognition" aria-selected="false">认知</button>
+            <button data-tab="narrative" role="tab" aria-controls="tab-narrative" aria-selected="false">叙事</button>
+            <button data-tab="evaluation" role="tab" aria-controls="tab-evaluation" aria-selected="false">评估</button>
           </div>
           <div class="tab-panel" id="tab-goals"></div>
           <div class="tab-panel" id="tab-memories" hidden></div>
           <div class="tab-panel" id="tab-needs" hidden></div>
           <div class="tab-panel" id="tab-world" hidden></div>
+          <div class="tab-panel" id="tab-cognition" hidden></div>
           <div class="tab-panel" id="tab-narrative" hidden></div>
           <div class="tab-panel" id="tab-evaluation" hidden></div>
         </aside>
@@ -247,7 +249,7 @@
         <span id="status-words">0 字</span>
         <span class="status-divider"></span>
         <span id="status-last-event">等待指令</span>
-        <span class="statusbar-right">v0.1.0 · 目标定义意图，行为树执行意图</span>
+        <span class="statusbar-right"><span id="status-version">墨机</span> · 目标定义意图，行为树执行意图</span>
       </footer>
     </div>
 

@@ -58,6 +58,8 @@ export function renderTopbar() {
   const phase = status?.phase || "idle";
   pill.className = `status-pill phase-${phase}`;
   pill.innerHTML = `<i></i><span>${esc(phaseLabel(phase))}</span>`;
+  const blocked = status?.review?.blocked || {};
+  pill.title = blocked.chapter ? `第 ${blocked.chapter} 章未达到分数线，批量生成已停止` : "";
   $("#connection-dot").className = `connection-dot ${state.connected ? "online" : "offline"}`;
   $("#connection-dot").title = state.connected ? "实时连接正常" : "实时连接断开";
   $("#btn-theme").innerHTML = state.theme === "ink"
@@ -332,15 +334,18 @@ function renderChapterFooter(chapter) {
 export function renderInspector() {
   const tabs = $("#inspector-tabs");
   tabs.querySelectorAll("[data-tab]").forEach((button) => {
-    button.classList.toggle("active", button.dataset.tab === state.activeTab);
+    const active = button.dataset.tab === state.activeTab;
+    button.classList.toggle("active", active);
+    button.setAttribute("aria-selected", String(active));
   });
-  for (const tab of ["goals", "memories", "needs", "world", "narrative", "evaluation"]) {
+  for (const tab of ["goals", "memories", "needs", "world", "cognition", "narrative", "evaluation"]) {
     $(`#tab-${tab}`).hidden = state.activeTab !== tab;
   }
   if (state.activeTab === "goals") renderGoalsTab();
   if (state.activeTab === "memories") renderMemoriesTab();
   if (state.activeTab === "needs") renderNeedsTab();
   if (state.activeTab === "world") renderWorldTab();
+  if (state.activeTab === "cognition") renderCognitionTab();
   if (state.activeTab === "narrative") renderNarrativeTab();
   if (state.activeTab === "evaluation") renderEvaluationTab();
 }
@@ -492,6 +497,15 @@ function renderWorldTab() {
   const present = new Set(world.present || []);
   const events = world.events || [];
   const rumors = world.rumors || [];
+  const weather = world.weather || {};
+  const resources = world.resources || [];
+  const economy = world.economy || {};
+  const prices = economy.prices || [];
+  const factions = world.factions || [];
+  const occluders = world.occluders || [];
+  const neighbors = Object.entries(world.neighbors || {})
+    .map(([name, cost]) => ({ name, cost }))
+    .sort((left, right) => left.cost - right.cost);
   $("#tab-world").innerHTML = `
     <section class="inspector-section">
       <div class="section-title"><span>世界时间</span><small>刻 ${status?.sim_tick || 0}</small></div>
@@ -508,6 +522,88 @@ function renderWorldTab() {
           .join("")}
       </div>
     </section>
+    ${
+      neighbors.length
+        ? `<section class="inspector-section">
+            <div class="section-title"><span>相邻地点</span><small>移动耗时刻</small></div>
+            <div class="config-list">${neighbors
+              .map((item) => `<div><span>${esc(item.name)}</span><b>${item.cost} 刻</b></div>`)
+              .join("")}</div>
+          </section>`
+        : ""
+    }
+    ${
+      weather?.enabled
+        ? `<section class="inspector-section">
+            <div class="section-title"><span>天气</span><small>${esc(weather.label || "")}</small></div>
+            <div class="need-list">
+              ${["sight", "sound", "scent"]
+                .map(
+                  (medium) =>
+                    `<div class="need-row"><span class="need-name">${mediumLabel(medium)}</span><span class="need-track"><i style="width:${Math.round(
+                      Number(weather.media?.[medium] ?? 1) * 100,
+                    )}%"></i></span><span class="need-value">${Math.round(Number(weather.media?.[medium] ?? 1) * 100)}%</span></div>`,
+                )
+                .join("")}
+            </div>
+          </section>`
+        : ""
+    }
+    ${
+      resources.length
+        ? `<section class="inspector-section">
+            <div class="section-title"><span>资源</span><small>${resources.length} 项</small></div>
+            <div class="need-list">${resources
+              .map(
+                (item) =>
+                  `<div class="need-row"><span class="need-name">${esc(item.label)}</span><span class="need-track"><i style="width:${Math.round(
+                    Math.min(1, Number(item.value) / Math.max(1, Number(item.initial) || 1)) * 100,
+                  )}%"></i></span><span class="need-value ${item.critical ? "critical" : ""}">${item.value}${
+                    item.critical ? " · 临界" : ""
+                  }</span></div>`,
+              )
+              .join("")}</div>
+          </section>`
+        : ""
+    }
+    ${
+      economy?.enabled && prices.length
+        ? `<section class="inspector-section">
+            <div class="section-title"><span>价格</span><small>${esc(economy.currency || "")}</small></div>
+            <div class="config-list">${prices
+              .map((item) => `<div><span>${esc(resourceLabel(item.id))}</span><b>${item.price}</b></div>`)
+              .join("")}</div>
+          </section>`
+        : ""
+    }
+    ${
+      factions.length
+        ? `<section class="inspector-section">
+            <div class="section-title"><span>阵营</span><small>声望与态度</small></div>
+            <div class="config-list">${factions
+              .map(
+                (item) =>
+                  `<div><span>${esc(item.name)}${item.controls ? " · 控制此地" : ""}</span><b>${item.reputation} / ${item.stance}</b></div>`,
+              )
+              .join("")}</div>
+          </section>`
+        : ""
+    }
+    ${
+      occluders.length
+        ? `<section class="inspector-section">
+            <div class="section-title"><span>空间遮蔽</span><small>${occluders.length} 个</small></div>
+            <div class="config-list">${occluders
+              .map(
+                (item) =>
+                  `<div><span>${esc(item.label || item.id)}${item.openings ? ` · ${item.openings} 处开孔` : ""}${
+                    item.drift ? " · 漂移" : ""
+                  }</span><b>${item.length}×${item.width} · ${item.orientation}°</b></div>`,
+              )
+              .join("")}</div>
+          </section>`
+        : ""
+    }
     <section class="inspector-section">
       <div class="section-title"><span>世界事件</span><small>最近 ${events.length} 条</small></div>
       <div class="event-list">
@@ -644,9 +740,72 @@ function renderEvaluationTab() {
   }
   const scores = latest.scores || {};
   const risks = latest.risk_signals || [];
-  const adjustments = latest.weight_adjustments || [];
-  const guidance = latest.narrative_guidance || [];
+  const review = latest.review || {};
+  const perspectives = review.perspectives || {};
+  const meets = review.meets_floor || {};
+  const floors = state.status?.review?.floors || {};
+  const issues = review.issues || [];
+  const repairs = latest.repairs || [];
+  const fails = latest.repair_failures || [];
   $("#tab-evaluation").innerHTML = `
+    <section class="inspector-section">
+      <div class="section-title">
+        <span>三视角</span>
+        <small>${review.ship_ready ? "可发布" : "不可发布"}${issues.length ? ` · ${issues.length} 个问题` : ""}</small>
+      </div>
+      <div class="perspective-list">
+        ${Object.entries(perspectives)
+          .map(([name, item]) => {
+            const floor = Number(floors[name] ?? 0);
+            const ok = meets[name] !== false;
+            return `<div class="perspective-row">
+              <div class="perspective-head">
+                <b>${perspectiveLabel(name)}</b>
+                <span class="perspective-floor">分数线 ${floor}</span>
+                <span class="chip ${ok ? "chip-ok" : "chip-bad"}">${ok ? "达标" : "未达标"}</span>
+              </div>
+              <div class="need-row">
+                <span class="need-name">得分</span>
+                <span class="need-track"><i style="width:${Math.round(Number(item.score || 0))}%"></i></span>
+                <span class="need-value">${Math.round(Number(item.score || 0))}</span>
+              </div>
+              <div class="perspective-comment">${esc(item.comment || "")}</div>
+            </div>`;
+          })
+          .join("") || `<p class="empty-copy">还没有三视角评审。</p>`}
+      </div>
+    </section>
+    ${
+      issues.length
+        ? `<section class="inspector-section">
+            <div class="section-title"><span>问题</span><small>按严重度排序</small></div>
+            <div class="issue-list">${issues
+              .slice(0, 8)
+              .map(
+                (issue) =>
+                  `<div class="issue-item"><span class="chip chip-bad">${issue.severity}</span><div><b>${perspectiveLabel(
+                    issue.perspective,
+                  )}</b> · ${esc(issue.type)}<div class="issue-evidence">${esc(issue.evidence || issue.quote || "")}</div></div></div>`,
+              )
+              .join("")}</div>
+          </section>`
+        : ""
+    }
+    ${
+      repairs.length || fails.length
+        ? `<section class="inspector-section">
+            <div class="section-title"><span>修复</span><small>通过 ${latest.repair_passes || 0} 次</small></div>
+            <div class="config-list">
+              ${repairs
+                .map((item) => `<div><span>${esc(item.kind || item.action || "修复")}</span><b>${esc(item.method || "完成")}</b></div>`)
+                .join("")}
+              ${fails
+                .map((item) => `<div><span>${esc(item.kind || item.action || "修复")}</span><b>未完成</b></div>`)
+                .join("")}
+            </div>
+          </section>`
+        : ""
+    }
     <section class="inspector-section">
       <div class="section-title"><span>质量评估</span><small>第 ${latest.chapter_number || state.chapters.length} 章</small></div>
       <div class="radar-wrap" id="evaluation-radar"></div>
@@ -661,23 +820,7 @@ function renderEvaluationTab() {
         : ""
     }
     <section class="inspector-section">
-      <div class="section-title"><span>评估意见</span><small>${esc(latest.model || latest.source || "")}</small></div>
-      <p class="evaluation-comment">${esc(latest.comment || "")}</p>
-      ${
-        adjustments.length
-          ? `<div class="config-list" style="margin-top:8px">${adjustments
-              .map((item) => `<div><span>${esc(item.match)}</span><b>×${esc(item.multiply)}</b></div>`)
-              .join("")}</div>`
-          : ""
-      }
-      ${
-        guidance.length
-          ? `<div class="config-list" style="margin-top:8px">${guidance
-              .map((item) => `<div><span>${esc(guidanceLabel(item.type))}</span><b>${esc(item.reason || "")}</b></div>`)
-              .join("")}</div>`
-          : ""
-      }
-      <button class="ghost-btn wide" data-action="evaluate-now" ${state.chapters.length ? "" : "disabled"} style="margin-top:10px">
+      <button class="ghost-btn wide" data-action="evaluate-now" ${state.chapters.length ? "" : "disabled"}>
         <svg class="icon"><use href="#i-refresh"></use></svg>重新评估当前章
       </button>
     </section>
@@ -686,8 +829,14 @@ function renderEvaluationTab() {
   scoreBars($("#evaluation-scores"), scores);
 }
 
+function perspectiveLabel(name) {
+  return { market: "市场", editorial: "编辑", readers: "读者" }[name] || name;
+}
+
 export function renderStatusbar() {
   const status = state.status;
+  const version = $("#status-version");
+  if (version && state.version) version.textContent = `墨机 ${state.version}`;
   const phase = status?.phase || "idle";
   $("#status-phase").textContent = phaseLabel(phase);
   $("#status-phase").className = `phase-text phase-${phase}`;
@@ -717,5 +866,63 @@ export function renderChapterDrawer() {
         )
         .join("")}
     </div>
+  `;
+}
+
+function mediumLabel(medium) {
+  return { sight: "视觉", sound: "听觉", scent: "嗅觉" }[medium] || medium;
+}
+
+function resourceLabel(resourceId) {
+  const status = state.status;
+  const world = status?.world || {};
+  const match = (world.resources || []).find((item) => item.id === resourceId);
+  return match ? match.label : resourceId;
+}
+
+function renderCognitionTab() {
+  const rows = state.status?.cognition || [];
+  if (!rows.length) {
+    $("#tab-cognition").innerHTML = `
+      <div class="inspector-empty">
+        <div class="empty-glyph small">知</div>
+        <h3>没有其他角色</h3>
+        <p>认知面板展示主角对每个角色的距离、遮挡与方位掌握。</p>
+      </div>
+    `;
+    return;
+  }
+  $("#tab-cognition").innerHTML = `
+    <section class="inspector-section">
+      <div class="section-title"><span>感知</span><small>${rows.length} 名角色</small></div>
+      <div class="need-list">
+        ${rows
+          .map(
+            (row) => `
+          <div class="cognition-row">
+            <div class="cognition-head">
+              <b>${esc(row.name)}</b>
+              <span>${esc(row.location || "")} · ${row.distance} 跳</span>
+            </div>
+            <div class="need-row">
+              <span class="need-name">遮挡</span>
+              <span class="need-track"><i style="width:${Math.round(Number(row.cover || 0) * 100)}%"></i></span>
+              <span class="need-value">${Math.round(Number(row.cover || 0) * 100)}%</span>
+            </div>
+            ${
+              row.knowledge?.known
+                ? `<div class="cognition-meta">
+                    <span>${row.knowledge.aware ? "可锁定" : "记忆模糊"}</span>
+                    <span>置信 ${Math.round(Number(row.knowledge.confidence || 0) * 100)}%</span>
+                    <span>${row.knowledge.source ? `来自${esc(row.knowledge.source)}` : "亲眼所见"}</span>
+                    <span>${esc(row.knowledge.location || "")}</span>
+                  </div>`
+                : `<div class="cognition-meta"><span>不知道方位</span></div>`
+            }
+          </div>`,
+          )
+          .join("")}
+      </div>
+    </section>
   `;
 }

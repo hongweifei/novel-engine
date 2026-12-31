@@ -648,8 +648,9 @@ async function boot() {
   applyTheme();
   bindStaticEvents();
   try {
-    const [stacks, status] = await Promise.all([api.stacks(), api.status()]);
+    const [stacks, status, health] = await Promise.all([api.stacks(), api.status(), api.health()]);
     state.stacks = stacks.stacks;
+    state.version = health.version;
     setStatus(status);
     if (status.project) {
       await refreshAll();

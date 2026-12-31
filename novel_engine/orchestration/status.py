@@ -99,14 +99,8 @@ def build_status(engine: Engine) -> dict[str, Any]:
         "memories": memories,
         "flags": board.get("flags", {}) if board else {},
         "scene": board.get("scene", {}) if board else {},
-        "world": {
-            "locations": list(bundle.world.world_map.locations.keys()) if bundle else [],
-            "present": engine.world.get_present_characters(board.location(bundle.meta.protagonist))
-            if board and bundle and engine.world
-            else [],
-            "events": (board.get("world_events", []) or [])[-10:] if board else [],
-            "rumors": (board.get("rumors", []) or [])[-10:] if board else [],
-        },
+        "world": _world_summary(engine, board, bundle),
+        "cognition": _cognition(engine, board, bundle),
         "emotion": board.get("emotion", {}) if board else {},
         "emotion_history": (board.get("emotion_history", []) or [])[-10:] if board else [],
         "authorial_intent": engine.narrative.get_authorial_intent() if engine.narrative else {},
@@ -131,6 +125,114 @@ def build_status(engine: Engine) -> dict[str, Any]:
         "pending_choices": engine.pending_choices,
         "pending_prompt": board.get("pending_prompt", "") if board else "",
     }
+
+
+def _world_summary(engine: Engine, board: Any, bundle: Any) -> dict[str, Any]:
+    if board is None or bundle is None or engine.world is None:
+        return {
+            "locations": [],
+            "present": [],
+            "events": [],
+            "rumors": [],
+            "neighbors": {},
+            "weather": {},
+            "factions": [],
+            "resources": [],
+            "economy": {},
+            "occluders": [],
+        }
+    world = engine.world
+    protagonist = bundle.meta.protagonist
+    location = board.location(protagonist)
+    weather = world.weather
+    economy = world.economy
+    map_layer = world.map
+    return {
+        "locations": list(bundle.world.world_map.locations.keys()),
+        "present": world.get_present_characters(location),
+        "events": (board.get("world_events", []) or [])[-10:],
+        "rumors": (board.get("rumors", []) or [])[-10:],
+        "neighbors": dict(map_layer.neighbors(location)),
+        "weather": {
+            "enabled": weather.enabled(),
+            "label": weather.label(),
+            "media": weather.media(),
+            "movement": weather.movement(),
+        },
+        "factions": [
+            {
+                "id": faction_id,
+                "name": world.factions.name(faction_id) or faction_id,
+                "reputation": round(world.factions.reputation(faction_id, protagonist), 2),
+                "stance": round(world.factions.stance(faction_id, protagonist), 2),
+                "territory": world.factions.territory(faction_id),
+                "controls": world.factions.controller(location) == faction_id,
+            }
+            for faction_id in world.factions.ids()
+        ],
+        "resources": [
+            {
+                "id": resource_id,
+                "label": world.resources.config(resource_id).label
+                if world.resources.config(resource_id)
+                else resource_id,
+                "value": round(world.resources.get(protagonist, resource_id), 2),
+                "initial": world.resources.config(resource_id).initial if world.resources.config(resource_id) else 0.0,
+                "critical": resource_id in world.resources.critical(protagonist),
+            }
+            for resource_id in world.resources.ids()
+        ],
+        "economy": {
+            "enabled": economy.enabled,
+            "currency": economy.currency(),
+            "prices": [
+                {"id": resource_id, "price": round(economy.price(resource_id, location), 2)}
+                for resource_id in world.resources.ids()
+            ]
+            if economy.enabled
+            else [],
+        },
+        "occluders": [
+            {
+                "id": occluder.occluder_id,
+                "label": occluder.label,
+                "x": occluder.x,
+                "y": occluder.y,
+                "length": occluder.length,
+                "width": occluder.width,
+                "orientation": occluder.orientation,
+                "height": occluder.height,
+                "openings": len(occluder.openings),
+                "drift": occluder.drift is not None,
+                "lifetime": occluder.lifetime,
+                "age": round(board.sim_tick() - occluder.born, 1),
+            }
+            for occluder in map_layer.occlusion.all()
+        ],
+    }
+
+
+def _cognition(engine: Engine, board: Any, bundle: Any) -> list[dict[str, Any]]:
+    if board is None or bundle is None or engine._perception is None or engine.world is None:
+        return []
+    protagonist = bundle.meta.protagonist
+    here = board.location(protagonist)
+    result: list[dict[str, Any]] = []
+    for character_id in board.character_ids():
+        if character_id == protagonist:
+            continue
+        knowledge = engine._perception.knowledge(protagonist, character_id)
+        result.append(
+            {
+                "id": character_id,
+                "name": board.name(character_id),
+                "location": board.location(character_id),
+                "distance": engine.world.map.distance(here, board.location(character_id)),
+                "cover": round(engine._perception.cover(protagonist, character_id), 3),
+                "knowledge": knowledge,
+            }
+        )
+    return result
 
 
 def _review_summary(engine: Engine) -> dict[str, Any]:
@@ -160,6 +262,11 @@ def _review_summary(engine: Engine) -> dict[str, Any]:
         "budget": latest.get("budget"),
         "ship_ready": bool(review.get("ship_ready")),
         "meets_floor": review.get("meets_floor") or {},
+        "floors": {
+            "market": float(engine.tuning.market.retention_floor),
+            "editorial": float(engine.tuning.market.editorial_floor),
+            "readers": float(engine.tuning.market.readers_floor),
+        },
         "blocked": dict((engine.meta or {}).get("blocked") or {}),
         "llm_stats": {
             "latest": latest.get("llm_stats"),
