@@ -6,8 +6,9 @@ from pathlib import Path
 from novel_engine.config.repository import ConfigRepository
 from novel_engine.orchestration.engine import Engine
 from novel_engine.orchestration.project import ProjectStore
+from tests.support import ROOT as CONTENT_ROOT
 
-GLOBAL = Path(__file__).resolve().parent / "test_content" / "content" / "global"
+GLOBAL = CONTENT_ROOT / "global"
 
 
 def _write(path: Path, data: dict) -> None:

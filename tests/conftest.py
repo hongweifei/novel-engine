@@ -7,13 +7,12 @@ import pytest
 from novel_engine.config.repository import ConfigRepository
 from novel_engine.orchestration.engine import Engine
 from novel_engine.orchestration.project import ProjectStore
-
-TEST_CONTENT = Path(__file__).resolve().parent / "test_content" / "content"
+from tests.support import ROOT
 
 
 @pytest.fixture(autouse=True)
 def fixture_content(monkeypatch) -> None:
-    monkeypatch.setenv("NOVEL_STACKS_DIR", str(TEST_CONTENT / "stacks"))
+    monkeypatch.setenv("NOVEL_STACKS_DIR", str(ROOT / "stacks"))
 
 
 @pytest.fixture(autouse=True)
