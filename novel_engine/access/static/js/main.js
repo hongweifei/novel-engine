@@ -26,9 +26,10 @@ import {
   renderReader,
   renderSidebar,
   renderStatusbar,
+  renderEditToolbar,
   renderTopbar,
 } from "./views.js";
-import { $, debounce, fmtNumber } from "./utils.js";
+import { $, debounce, fmtNumber, paragraphsOf } from "./utils.js";
 
 let refreshSequence = 0;
 
@@ -169,6 +170,15 @@ function scrollReaderTop() {
 }
 
 async function startGeneration(count = 1) {
+  if (hasUnsavedEdit()) {
+    const confirmed = await confirmDialog({
+      title: "先保存再生成",
+      message: "当前章节有未保存的修改，生成的成果会覆盖当前编辑内容。",
+      confirmText: "仍然生成",
+      danger: true,
+    });
+    if (!confirmed) return;
+  }
   if (!state.status?.project) {
     openStackPicker({ onStarted: refreshAll });
     return;
@@ -256,6 +266,11 @@ async function hydrateAssets(number) {
 
 async function selectChapter(number) {
   if (!number) return;
+  state.paragraphEdit = null;
+  if (state.currentChapter && state.currentChapter.number !== number && hasUnsavedEdit()) {
+    await guardUnsaved(() => selectChapter(number));
+    return;
+  }
   state.manualSelection = true;
   state.selectedNumber = number;
   state.editing = false;
@@ -290,15 +305,72 @@ async function saveEdit() {
     state.currentChapter = updated;
     state.editing = false;
     await refreshAll();
+    $("#reader").scrollTop = 0;
     toast("章节已保存", "success");
   } catch (error) {
     toast(error.message, "error");
   }
 }
 
-function cancelEdit() {
-  state.editing = false;
+async function commitParagraph(chapter, paragraphs) {
+  const text = paragraphs.filter((item) => item !== "").join("\n\n");
+  try {
+    const updated = await api.updateChapter(chapter.number, text);
+    state.currentChapter = updated;
+    state.paragraphEdit = null;
+    await refreshAll();
+    toast("段落已保存", "success");
+  } catch (error) {
+    toast(error.message, "error");
+  }
+}
+
+window.addEventListener("chapter:paragraph", async (event) => {
+  const chapter = state.currentChapter;
+  if (!chapter) return;
+  const paragraphs = paragraphsOf(chapter.text);
+  paragraphs[event.detail.index] = event.detail.text;
+  await commitParagraph(chapter, paragraphs);
+});
+
+function restoreEdit() {
+  const editor = $("#chapter-editor");
+  if (!editor || !state.currentChapter) return;
+  editor.value = state.currentChapter.text;
   renderReader();
+  $("#chapter-editor")?.focus();
+}
+
+function hasUnsavedEdit() {
+  const editor = $("#chapter-editor");
+  if (!state.editing || !editor || !state.currentChapter) return false;
+  return editor.value !== state.currentChapter.text;
+}
+
+async function guardUnsaved(action) {
+  if (!hasUnsavedEdit()) {
+    action();
+    return;
+  }
+  const confirmed = await confirmDialog({
+    title: "放弃未保存的修改",
+    message: "当前章节有未保存的修改，继续会丢失这些修改。",
+    confirmText: "放弃修改",
+    danger: true,
+  });
+  if (confirmed) {
+    state.editing = false;
+    state.paragraphEdit = null;
+    action();
+  }
+}
+
+function cancelEdit() {
+  guardUnsaved(() => {
+    state.editing = false;
+    state.paragraphEdit = null;
+    renderReader();
+  });
 }
 
 async function copyChapter() {
@@ -312,6 +384,10 @@ async function copyChapter() {
 }
 
 function exportNovel() {
+  guardUnsaved(downloadNovel);
+}
+
+function downloadNovel() {
   const link = document.createElement("a");
   link.href = api.exportUrl("md");
   link.download = "";
@@ -421,7 +497,7 @@ function openBatch() {
 }
 
 function openChapters() {
-  openChapterDrawer({ onSelect: selectChapter });
+  guardUnsaved(() => openChapterDrawer({ onSelect: selectChapter }));
 }
 
 function openCommands() {
@@ -582,10 +658,27 @@ function bindStaticEvents() {
     const index = state.chapters.findIndex((chapter) => chapter.number === state.currentChapter?.number);
     if (index >= 0 && index < state.chapters.length - 1) selectChapter(state.chapters[index + 1].number);
   });
+  $("#chapter-text").addEventListener("dblclick", (event) => {
+    const target = event.target.closest("[data-paragraph]");
+    if (!target || state.editing) return;
+    const index = Number(target.dataset.paragraph);
+    state.paragraphEdit = { index, value: paragraphsOf(state.currentChapter.text)[index] || "" };
+    renderReader();
+  });
+  $("#btn-edit-restore").addEventListener("click", restoreEdit);
+  $("#chapter-editor").addEventListener("input", () => {
+    if (state.currentChapter) renderEditToolbar(state.currentChapter);
+  });
   $("#btn-edit").addEventListener("click", () => {
     state.editing = true;
+    state.paragraphEdit = null;
     renderReader();
-    $("#chapter-editor")?.focus();
+    const editor = $("#chapter-editor");
+    if (!editor) return;
+    editor.focus();
+    editor.setSelectionRange(0, 0);
+    $("#reader").scrollTop = 0;
+    $("#chapter-view")?.scrollIntoView({ block: "start" });
   });
   $("#btn-save").addEventListener("click", saveEdit);
   $("#btn-cancel-edit").addEventListener("click", cancelEdit);
@@ -636,6 +729,12 @@ function bindStaticEvents() {
     if (action === "open-config-generator") openConfigGenerator({ onSaved: refreshAll });
     if (action === "export") exportNovel();
     if (action === "new-book") newBook();
+  });
+
+  window.addEventListener("beforeunload", (event) => {
+    if (!hasUnsavedEdit()) return;
+    event.preventDefault();
+    event.returnValue = "";
   });
 
   document.addEventListener("keydown", (event) => {

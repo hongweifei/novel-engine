@@ -203,6 +203,19 @@ def test_llm_test_endpoint(tmp_path: Path, monkeypatch) -> None:
     assert response.json()["ok"] is True
 
 
+def test_chapter_summary_carries_review_and_images(tmp_path: Path) -> None:
+    client = _client(tmp_path)
+    client.post("/api/engine/start", json={"stack_id": "noir", "new_book": True})
+    client.post("/api/engine/generate", json={})
+    chapters = client.get("/api/chapters").json()["chapters"]
+    assert chapters
+    chapter = chapters[0]
+    assert "ship_ready" in chapter
+    assert "meets_floor" in chapter
+    assert chapter["images"] == 0
+    assert chapter["scenes"] >= 1
+
+
 def test_llm_config_exposes_providers_and_tasks(tmp_path: Path) -> None:
     client = _client(tmp_path)
     view = client.get("/api/llm/config").json()

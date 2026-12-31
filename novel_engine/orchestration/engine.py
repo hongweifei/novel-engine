@@ -42,6 +42,7 @@ from novel_engine.orchestration.assets import AssetService
 from novel_engine.orchestration.context import EngineContext, RenderStats
 from novel_engine.orchestration.executor import ActionExecutor
 from novel_engine.orchestration.intervention import match_intervention
+from novel_engine.orchestration.locate import clamp_images, locate_scenes
 from novel_engine.orchestration.pov import PovManager
 from novel_engine.orchestration.project import CHECKPOINT_VERSION, ProjectStore
 from novel_engine.orchestration.runner import ChapterRunner
@@ -509,6 +510,8 @@ class Engine:
                 raise EngineStateError(f"章节不存在：{number}")
             chapter.text = text
             chapter.word_count = count_words(text)
+            chapter.scenes = locate_scenes(chapter.text, chapter.scenes)
+            chapter.images = clamp_images(chapter.images, chapter.text)
             self._save()
             self._emit("chapter.updated", {"chapter": chapter.to_dict()})
             return chapter

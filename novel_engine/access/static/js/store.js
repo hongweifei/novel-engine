@@ -18,4 +18,5 @@ export const state = {
   lastEvent: "",
   version: "",
   chapterAssets: [],
+  paragraphEdit: null,
 };

@@ -73,6 +73,10 @@ def _chapter_summary(chapter: Chapter) -> dict[str, Any]:
         "summary": chapter.summary(120),
         "actions_count": len(chapter.actions),
         "memories": chapter.memories,
+        "ship_ready": bool((chapter.market or {}).get("ship_ready")),
+        "meets_floor": dict((chapter.market or {}).get("meets_floor") or {}),
+        "images": len(chapter.images or []),
+        "scenes": len(chapter.scenes or []),
     }
 
 

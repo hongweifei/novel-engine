@@ -4011,3 +4011,214 @@ body[data-theme="paper"] .config-editor textarea {
   font-size: 9px;
   text-align: center;
 }
+
+.chapter-edit-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px;
+  margin-bottom: 14px;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius);
+  background: rgba(147, 160, 173, 0.04);
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.chapter-edit-toolbar #edit-delta.over {
+  color: var(--danger);
+}
+
+.chapter-edit-hint {
+  margin-left: auto;
+  color: var(--faint);
+}
+
+.chapter-edit-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.paragraph-edit-slot {
+  margin: 12px 0;
+}
+
+.paragraph-edit {
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--panel);
+  padding: 10px;
+}
+
+.paragraph-edit-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 10px;
+  margin-bottom: 6px;
+}
+
+.paragraph-edit textarea {
+  width: 100%;
+  min-height: 96px;
+  resize: vertical;
+  padding: 8px 9px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.02);
+  color: var(--text);
+  font-size: 12px;
+  line-height: 1.8;
+  outline: none;
+}
+
+.paragraph-edit-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.chapter-text [data-paragraph] {
+  cursor: text;
+}
+
+.chapter-text [data-paragraph]:hover {
+  background: rgba(147, 160, 173, 0.05);
+  border-radius: 4px;
+}
+
+.chapter-drawer-tools {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.chapter-search {
+  flex: 1;
+}
+
+.chapter-drawer-count {
+  color: var(--muted);
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.chapter-drawer-progress {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 10px;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.chapter-drawer-progress b {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.chapter-drawer-track {
+  height: 5px;
+  border-radius: 99px;
+  background: rgba(147, 160, 173, 0.12);
+  overflow: hidden;
+}
+
+.chapter-drawer-track i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--accent), var(--jade));
+}
+
+.chapter-drawer-body {
+  max-height: 52vh;
+  overflow-y: auto;
+}
+
+.chapter-group {
+  margin-bottom: 6px;
+}
+
+.chapter-group-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.02);
+  color: var(--text);
+  text-align: left;
+}
+
+.chapter-group-name {
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.chapter-group-meta {
+  margin-left: auto;
+  color: var(--faint);
+  font-size: 9px;
+}
+
+.chapter-group-head .icon {
+  width: 12px;
+  height: 12px;
+  color: var(--faint);
+  transition: transform 0.15s ease;
+}
+
+.chapter-group-head .icon.folded {
+  transform: rotate(0deg);
+}
+
+.chapter-group-head .icon:not(.folded) {
+  transform: rotate(90deg);
+}
+
+.chapter-row.focused {
+  border-color: var(--accent);
+}
+
+.chapter-status {
+  padding: 2px 6px;
+  border-radius: 99px;
+  border: 1px solid var(--line);
+  font-size: 9px;
+}
+
+.chapter-status.ok {
+  color: var(--jade);
+  border-color: color-mix(in srgb, var(--jade) 40%, transparent);
+}
+
+.chapter-status.warn {
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 40%, transparent);
+}
+
+.chapter-status.muted {
+  color: var(--faint);
+}
+
+.chapter-edit-hint-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 12px;
+  color: var(--faint);
+  font-size: 10px;
+}
+
+.chapter-edit-hint-line .icon {
+  width: 12px;
+  height: 12px;
+}

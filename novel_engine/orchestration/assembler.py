@@ -7,6 +7,7 @@ from novel_engine.core.models import Chapter
 from novel_engine.core.text import clean_text, count_words, split_long_paragraph
 from novel_engine.orchestration.context import EngineContext
 from novel_engine.orchestration.draft import ChapterDraft, group_blocks
+from novel_engine.orchestration.locate import locate_scenes
 
 
 class ChapterAssembler:
@@ -43,7 +44,7 @@ class ChapterAssembler:
             actions=[action.to_dict() for action in draft.actions],
             memories=list(draft.memories),
             events=list(draft.events),
-            scenes=_locate_scenes(text, draft.scenes),
+            scenes=locate_scenes(text, draft.scenes),
         )
 
     @staticmethod
@@ -70,20 +71,3 @@ class ChapterAssembler:
             lines.append(chapter.text)
             lines.append("")
         return "\n".join(lines), f"{safe_title}.md"
-
-
-def _locate_scenes(text: str, scenes: list[dict]) -> list[dict]:
-    result: list[dict] = []
-    cursor = 0
-    for scene in scenes:
-        body = str(scene.get("text", ""))
-        start = text.find(body, cursor) if body else -1
-        if start < 0 and body:
-            start = text.find(body[:24], cursor)
-        if start < 0:
-            start = end = cursor
-        else:
-            end = start + len(body)
-        result.append({**scene, "start": start, "end": end})
-        cursor = max(cursor, end)
-    return result

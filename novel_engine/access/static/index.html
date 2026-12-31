@@ -214,7 +214,17 @@
                   <figcaption id="chapter-image-caption"></figcaption>
                 </figure>
               </header>
+              <div class="chapter-edit-toolbar" id="chapter-edit-toolbar" hidden>
+                <span id="edit-words">0 字</span>
+                <span id="edit-paragraphs">0 段</span>
+                <span id="edit-delta">未设目标</span>
+                <span class="chapter-edit-hint">双击正文中的任意一段可以单独编辑</span>
+                <span class="chapter-edit-actions">
+                  <button class="ghost-btn small" id="btn-edit-restore" type="button">还原已保存</button>
+                </span>
+              </div>
               <div class="chapter-text" id="chapter-text"></div>
+              <div class="paragraph-edit-slot" id="paragraph-edit" hidden></div>
               <textarea class="chapter-editor" id="chapter-editor" spellcheck="false" hidden></textarea>
               <footer class="chapter-footer" id="chapter-footer"></footer>
             </div>

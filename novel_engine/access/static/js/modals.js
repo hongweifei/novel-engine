@@ -1,6 +1,5 @@
 import { api } from "./api.js";
 import { state } from "./store.js";
-import { renderChapterDrawer } from "./views.js";
 import { $, esc, fmtNumber, roleLabel } from "./utils.js";
 
 let activeModal = null;
@@ -352,18 +351,174 @@ export function openChoiceDialog({ choices = [], prompt = "", onChoose } = {}) {
 }
 
 export function openChapterDrawer({ onSelect } = {}) {
+  const chapters = state.chapters;
+  const arcs = state.stackDetail?.arcs || [];
+  const phases = state.stackDetail?.meta?.phases || [];
+  const arcName = (id) => arcs.find((item) => item.id === id)?.name || id || "未归卷";
+  const phaseName = (id) => phases.find((item) => item.id === id)?.name || id || "";
+  const totalWords = chapters.reduce((sum, item) => sum + Number(item.word_count || 0), 0);
+  const target = Number(state.status?.chapter?.target_words || 0);
+  let query = "";
+  let focus = state.currentChapter?.number || chapters[0]?.number;
+  const collapsed = new Set();
+
+  const matches = (chapter) => {
+    if (!query) return true;
+    const needle = query.toLowerCase();
+    return (
+      String(chapter.number).includes(needle) ||
+      String(chapter.title || "").toLowerCase().includes(needle) ||
+      String(chapter.summary || "").toLowerCase().includes(needle)
+    );
+  };
+
+  const visible = () => chapters.filter(matches);
+
+  const groups = () => {
+    const map = new Map();
+    for (const chapter of visible()) {
+      const key = chapter.arc || "";
+      if (!map.has(key)) map.set(key, []);
+      map.get(key).push(chapter);
+    }
+    return [...map.entries()];
+  };
+
+  const row = (chapter) => {
+    const ready = chapter.ship_ready;
+    const tone = ready ? "ok" : chapter.meets_floor && Object.keys(chapter.meets_floor).length ? "warn" : "muted";
+    return `
+      <button class="chapter-row ${chapter.number === state.currentChapter?.number ? "active" : ""} ${
+        chapter.number === focus ? "focused" : ""
+      }" data-action="select-chapter" data-number="${chapter.number}" type="button">
+        <span class="chapter-number">${String(chapter.number).padStart(2, "0")}</span>
+        <span class="chapter-row-copy">
+          <b>${esc(chapter.title)}</b>
+          <small>${esc(phaseName(chapter.phase))} · ${fmtNumber(chapter.word_count)} 字 · 强度 ${Math.round(
+            chapter.intensity || 0,
+          )}${chapter.images ? ` · ${chapter.images} 图` : ""}</small>
+        </span>
+        <span class="chapter-row-tone">
+          <span class="chapter-status ${tone}">${ready ? "可发布" : tone === "warn" ? "未达标" : "未评审"}</span>
+        </span>
+      </button>`;
+  };
+
+  const groupBlock = ([arc, items]) => {
+    const key = arc || "";
+    const folded = !query && collapsed.has(key);
+    const words = items.reduce((sum, item) => sum + Number(item.word_count || 0), 0);
+    return `
+      <section class="chapter-group">
+        <button class="chapter-group-head" data-group="${esc(key)}" type="button">
+          <span class="chapter-group-name">${esc(arcName(arc))}</span>
+          <span class="chapter-group-meta">${items.length} 章 · ${fmtNumber(words)} 字</span>
+          <svg class="icon ${folded ? "folded" : ""}"><use href="#i-chevron"></use></svg>
+        </button>
+        ${folded ? "" : `<div class="chapter-drawer-list">${items.map(row).join("")}</div>`}
+      </section>`;
+  };
+
+  const progress = () => {
+    const percent = target ? Math.min(100, Math.round((totalWords / target) * 100)) : 0;
+    return `
+      <div class="chapter-drawer-progress">
+        <span>总字数 <b>${fmtNumber(totalWords)}</b>${target ? ` / 目标 ${fmtNumber(target)}` : ""}</span>
+        <span class="chapter-drawer-track"><i style="width:${percent}%"></i></span>
+        <span>${target ? `${percent}%` : "未设目标"}</span>
+      </div>`;
+  };
+
+  const content = document.createElement("div");
+  content.className = "chapter-drawer";
+  content.innerHTML = `
+    <div class="chapter-drawer-tools">
+      <div class="command-search chapter-search">
+        <svg class="icon"><use href="#i-search"></use></svg>
+        <input id="chapter-search" placeholder="搜索章号、标题或摘要…" autocomplete="off" />
+      </div>
+      <span class="chapter-drawer-count" id="chapter-drawer-count"></span>
+    </div>
+    ${progress()}
+    <div class="chapter-drawer-body" id="chapter-drawer-body"></div>
+  `;
+
+  const body = content.querySelector("#chapter-drawer-body");
+  const count = content.querySelector("#chapter-drawer-count");
+
+  const render = () => {
+    const items = visible();
+    count.textContent = query ? `${items.length} / ${chapters.length} 章` : `${chapters.length} 章`;
+    if (!items.length) {
+      body.innerHTML = `<p class="empty-copy">没有匹配的章节。</p>`;
+      return;
+    }
+    body.innerHTML = groups()
+      .map(groupBlock)
+      .join("");
+    body.querySelectorAll("[data-action='select-chapter']").forEach((button) => {
+      button.addEventListener("click", () => {
+        const number = Number(button.dataset.number);
+        closeDrawer();
+        if (state.currentChapter?.number !== number) onSelect?.(number);
+      });
+    });
+    body.querySelectorAll("[data-group]").forEach((button) => {
+      button.addEventListener("click", () => {
+        const key = button.dataset.group;
+        if (collapsed.has(key)) collapsed.delete(key);
+        else collapsed.add(key);
+        render();
+      });
+    });
+  };
+
+  const closeDrawer = () => content.closest(".modal")?.querySelector(".modal-close")?.click();
+
+  const move = (step) => {
+    const items = visible();
+    if (!items.length) return;
+    const index = items.findIndex((item) => item.number === focus);
+    const next = Math.min(items.length - 1, Math.max(0, (index < 0 ? 0 : index) + step));
+    focus = items[next].number;
+    render();
+    body.querySelector(".chapter-row.focused")?.scrollIntoView({ block: "nearest" });
+  };
+
+  content.querySelector("#chapter-search").addEventListener("input", (event) => {
+    query = event.target.value.trim();
+    render();
+  });
+  content.querySelector("#chapter-search").addEventListener("keydown", (event) => {
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      move(1);
+    }
+    if (event.key === "ArrowUp") {
+      event.preventDefault();
+      move(-1);
+    }
+    if (event.key === "Enter") {
+      event.preventDefault();
+      closeDrawer();
+      onSelect?.(focus);
+    }
+  });
+  content.querySelector("#chapter-drawer-body").addEventListener("keydown", (event) => {
+    if (event.key === "Enter" && document.activeElement?.dataset?.number) {
+      closeDrawer();
+      onSelect?.(Number(document.activeElement.dataset.number));
+    }
+  });
+
   openModal({
     title: "目录",
-    subtitle: `共 ${state.chapters.length} 章 · ${fmtNumber(state.status?.chapter?.total_words || 0)} 字`,
-    content: renderChapterDrawer(),
+    subtitle: `${chapters.length} 章 · ${fmtNumber(totalWords)} 字`,
+    content,
     size: "normal",
-    onMount: (body, close) => {
-      body.querySelectorAll("[data-action='select-chapter']").forEach((button) => {
-        button.addEventListener("click", () => {
-          close();
-          onSelect?.(Number(button.dataset.number));
-        });
-      });
+    onMount: (modal) => {
+      render();
+      modal.querySelector("#chapter-search")?.focus();
     },
   });
 }
@@ -1363,9 +1518,10 @@ export function openRenameDialog({ onSaved } = {}) {
 export function openShortcuts() {
   const rows = [
     ["Ctrl / ⌘ + Enter", "生成一章"],
-    ["Ctrl / ⌘ + S", "保存正在编辑的章节"],
+    ["Ctrl / ⌘ + S", "保存正在编辑的章节或段落"],
     ["Ctrl / ⌘ + K", "打开命令面板"],
-    ["Esc", "关闭弹窗或退出编辑"],
+    ["双击正文段落", "单独编辑这一段"],
+    ["Esc", "关闭弹窗、退出编辑或取消段落编辑"],
   ];
   openModal({
     title: "快捷键",

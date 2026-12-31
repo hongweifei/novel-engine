@@ -259,7 +259,7 @@ export function renderReader() {
   `;
   const image = (state.chapterAssets || []).find((item) => item.task === "chapter");
   const figure = $("#chapter-image");
-  figure.hidden = !image;
+  figure.hidden = !image || state.editing;
   if (image) {
     $("#chapter-image-file").src = image.url;
     $("#chapter-image-file").alt = image.prompt;
@@ -277,16 +277,20 @@ export function renderReader() {
             )}</figcaption></figure>`,
         )
         .join("");
-      return `<p>${esc(paragraph)}</p>${figures}`;
+      return `<p data-paragraph="${index}" title="双击编辑这一段">${esc(paragraph)}</p>${figures}`;
     })
     .join("");
   $("#chapter-footer").innerHTML = renderChapterFooter(chapter);
   $("#chapter-text").hidden = state.editing;
   $("#chapter-footer").hidden = state.editing;
+  renderParagraphEdit(chapter);
   if (state.editing) {
     const editor = $("#chapter-editor");
     editor.hidden = false;
     if (document.activeElement !== editor) editor.value = chapter.text;
+    renderEditToolbar(chapter);
+  } else {
+    $("#chapter-edit-toolbar").hidden = true;
   }
 }
 
@@ -335,6 +339,9 @@ function renderChapterFooter(chapter) {
   }
   const memories = chapter.memories || [];
   return `
+    <div class="chapter-edit-hint-line">
+      <svg class="icon"><use href="#i-edit"></use></svg>双击任意一段可以单独修改这一段，⌘/Ctrl + S 保存整章
+    </div>
     <div class="chapter-actions">
       <span class="footer-label">本章动作</span>
       ${Object.entries(counts)
@@ -349,6 +356,76 @@ function renderChapterFooter(chapter) {
         : ""
     }
   `;
+}
+
+function countWords(text) {
+  const cjk = text.match(/[㐀-䶿一-鿿豈-﫿]/g) || [];
+  const latin = text.match(/[A-Za-z0-9]+/g) || [];
+  return cjk.length + latin.length;
+}
+
+export function renderEditToolbar(chapter) {
+  const bar = $("#chapter-edit-toolbar");
+  bar.hidden = false;
+  const editor = $("#chapter-editor");
+  const value = editor.value;
+  const words = countWords(value);
+  const paragraphs = paragraphsOf(value).length;
+  const target = Number(state.status?.chapter?.target_words || 0);
+  const delta = target ? words - target : 0;
+  $("#edit-words").textContent = `${fmtNumber(words)} 字`;
+  $("#edit-paragraphs").textContent = `${paragraphs} 段`;
+  $("#edit-delta").textContent = target ? `${delta > 0 ? "+" : ""}${fmtNumber(delta)} 字` : "未设目标";
+  $("#edit-delta").classList.toggle("over", delta > 0);
+  $("#btn-edit-restore").disabled = value === chapter.text;
+}
+
+function renderParagraphEdit(chapter) {
+  const box = $("#paragraph-edit");
+  const edit = state.paragraphEdit;
+  if (!edit) {
+    box.hidden = true;
+    box.innerHTML = "";
+    return;
+  }
+  box.hidden = false;
+  box.innerHTML = `
+    <div class="paragraph-edit">
+      <div class="paragraph-edit-head"><b>第 ${edit.index + 1} 段</b><span>${fmtNumber(
+        countWords(edit.value),
+      )} 字</span></div>
+      <textarea id="paragraph-edit-text" spellcheck="false">${esc(edit.value)}</textarea>
+      <div class="paragraph-edit-actions">
+        <button class="primary-btn small" id="paragraph-edit-save" type="button">保存这一段</button>
+        <button class="ghost-btn small" id="paragraph-edit-cancel" type="button">取消</button>
+      </div>
+    </div>
+  `;
+  const field = $("#paragraph-edit-text");
+  field.value = edit.value;
+  field.focus();
+  field.setSelectionRange(field.value.length, field.value.length);
+  const submit = () => {
+    window.dispatchEvent(
+      new CustomEvent("chapter:paragraph", { detail: { index: edit.index, text: field.value } }),
+    );
+  };
+  $("#paragraph-edit-save").addEventListener("click", submit);
+  $("#paragraph-edit-cancel").addEventListener("click", () => {
+    state.paragraphEdit = null;
+    renderParagraphEdit(chapter);
+  });
+  field.addEventListener("keydown", (event) => {
+    if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+      event.preventDefault();
+      submit();
+    }
+    if (event.key === "Escape") {
+      event.preventDefault();
+      state.paragraphEdit = null;
+      renderParagraphEdit(chapter);
+    }
+  });
 }
 
 export function renderInspector() {
@@ -863,30 +940,6 @@ export function renderStatusbar() {
   $("#status-engine").textContent = status?.stack_name || "本地引擎";
   $("#status-words").textContent = `${fmtNumber(status?.chapter?.total_words || 0)} 字`;
   $("#status-last-event").textContent = state.lastEvent ? EVENT_LABELS[state.lastEvent] || state.lastEvent : "等待指令";
-}
-
-export function renderChapterDrawer() {
-  const chapters = state.chapters;
-  if (!chapters.length) {
-    return `<p class="empty-copy">还没有章节。</p>`;
-  }
-  return `
-    <div class="chapter-drawer-list">
-      ${chapters
-        .map(
-          (chapter) => `
-            <button class="chapter-row ${chapter.number === state.currentChapter?.number ? "active" : ""}" data-action="select-chapter" data-number="${chapter.number}">
-              <span class="chapter-number">${String(chapter.number).padStart(2, "0")}</span>
-              <span class="chapter-row-copy">
-                <b>${esc(chapter.title)}</b>
-                <small>${esc(state.stackDetail?.meta?.phases?.find((item) => item.id === chapter.phase)?.name || chapter.phase)} · ${fmtNumber(chapter.word_count)} 字 · 强度 ${Math.round(chapter.intensity || 0)}</small>
-              </span>
-              <span class="chapter-row-tone">${esc(state.stackDetail?.arcs?.find((item) => item.id === chapter.arc)?.name || chapter.arc || "")}</span>
-            </button>`,
-        )
-        .join("")}
-    </div>
-  `;
 }
 
 function mediumLabel(medium) {
