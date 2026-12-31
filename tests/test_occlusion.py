@@ -1053,14 +1053,14 @@ def test_search_grants_awareness(engine: Engine) -> None:
 def test_awareness_expires(engine: Engine) -> None:
     _duel(engine)
     engine.blackboard.set("sim_tick", 0.0)
-    engine._perception.remember("lao_zhou", "heijiake", 0.0)
+    engine._perception.remember("lao_zhou", "heijiake", "第三码头", 0.0)
     assert engine._perception.aware("lao_zhou", "heijiake") is True
     engine.blackboard.set("sim_tick", 4.0)
     assert engine._perception.aware("lao_zhou", "heijiake") is False
 
 
 def test_forget_clears_awareness(engine: Engine) -> None:
-    engine._perception.remember("lao_zhou", "heijiake", 0.0)
+    engine._perception.remember("lao_zhou", "heijiake", "第三码头", 0.0)
     engine._perception.forget("lao_zhou", "heijiake")
     assert engine._perception.aware("lao_zhou", "heijiake") is False
 
@@ -1139,12 +1139,12 @@ def _witness(engine: Engine) -> None:
     engine.blackboard.set("characters.lin_mo.current.location", "第三码头")
     engine.blackboard.set("characters.lin_mo.current.x", -10.0)
     engine.blackboard.set("characters.lin_mo.current.y", 0.0)
-    engine._perception.remember("lao_zhou", "heijiake", 0.0)
+    engine._perception.remember("lao_zhou", "heijiake", "第三码头", 0.0)
 
 
 def test_share_tells_listener(engine: Engine) -> None:
     _witness(engine)
-    assert engine._perception.share("lao_zhou", "lin_mo", 0.0) == ["heijiake"]
+    assert engine._perception.share("lao_zhou", "lin_mo") == ["heijiake"]
     assert engine._perception.aware("lin_mo", "heijiake") is True
 
 
@@ -1162,33 +1162,76 @@ def test_shared_awareness_lets_listener_lock(engine: Engine) -> None:
     )
     assert engine._world.map.cover("lin_mo", "heijiake") == 1.0
     assert engine._simulation._acquire(_hostile_turn(engine, "lin_mo", "heijiake")) == "目标被遮蔽，无法锁定"
-    engine._perception.share("lao_zhou", "lin_mo", 0.0)
+    engine._perception.share("lao_zhou", "lin_mo")
     assert engine._simulation._acquire(_hostile_turn(engine, "lin_mo", "heijiake")) is None
 
 
-def test_shared_awareness_expires_sooner(engine: Engine) -> None:
+def test_shared_awareness_ages_with_source(engine: Engine) -> None:
     _witness(engine)
-    engine._perception.share("lao_zhou", "lin_mo", 0.0)
-    engine.blackboard.set("sim_tick", 1.0)
+    engine._perception.share("lao_zhou", "lin_mo")
+    engine.blackboard.set("sim_tick", 2.0)
     assert engine._perception.aware("lin_mo", "heijiake") is True
-    engine.blackboard.set("sim_tick", 3.0)
+    engine.blackboard.set("sim_tick", 4.0)
     assert engine._perception.aware("lin_mo", "heijiake") is False
+    assert engine._perception.aware("lao_zhou", "heijiake") is False
+
+
+def test_relay_through_third_party(engine: Engine) -> None:
+    _witness(engine)
+    engine.blackboard.set("characters.pharmacist.current.location", "第三码头")
+    engine._perception.share("lao_zhou", "lin_mo")
+    told = engine._perception.share("lin_mo", "pharmacist")
+    assert told == ["heijiake"]
+    assert engine._perception.aware("pharmacist", "heijiake") is True
+
+
+def test_relay_decays_confidence(engine: Engine) -> None:
+    _witness(engine)
+    engine.blackboard.set("characters.pharmacist.current.location", "第三码头")
+    engine._perception.share("lao_zhou", "lin_mo")
+    direct = engine._context.beliefs.confidence("lin_mo", "location:heijiake")
+    engine._perception.share("lin_mo", "pharmacist")
+    relayed = engine._context.beliefs.confidence("pharmacist", "location:heijiake")
+    assert 0.0 < relayed < direct
+
+
+def test_relay_stops_below_lock_confidence(engine: Engine) -> None:
+    _witness(engine)
+    engine.bundle.world.perception["lock_confidence"] = 0.9
+    engine._perception.reload()
+    engine.blackboard.set("characters.pharmacist.current.location", "第三码头")
+    engine._perception.share("lao_zhou", "lin_mo")
+    assert engine._perception.aware("lin_mo", "heijiake") is False
+    assert engine._perception.share("lin_mo", "pharmacist") == []
+
+
+def test_false_report_spreads(engine: Engine) -> None:
+    engine.blackboard.set("sim_tick", 0.0)
+    engine.blackboard.set("characters.lao_zhou.current.location", "第三码头")
+    engine.blackboard.set("characters.lin_mo.current.location", "第三码头")
+    engine._context.beliefs.hold("lao_zhou", "location:heijiake", "废弃仓库", 0.9, source="waiter", tick=0.0)
     assert engine._perception.aware("lao_zhou", "heijiake") is True
+    assert engine._perception.share("lao_zhou", "lin_mo") == ["heijiake"]
+    false = engine._context.beliefs.query("lin_mo", "location:heijiake")
+    assert false is not None
+    assert false.value == "废弃仓库"
+    assert false.source == "lao_zhou"
+    assert false.confidence < 0.9
 
 
 def test_share_ignores_unknown_targets(engine: Engine) -> None:
-    assert engine._perception.share("lao_zhou", "lin_mo", 0.0) == []
+    assert engine._perception.share("lao_zhou", "lin_mo") == []
 
 
 def test_share_skips_self(engine: Engine) -> None:
-    engine._perception.remember("lao_zhou", "heijiake", 0.0)
-    assert engine._perception.share("lao_zhou", "lao_zhou", 0.0) == []
+    engine._perception.remember("lao_zhou", "heijiake", "第三码头", 0.0)
+    assert engine._perception.share("lao_zhou", "lao_zhou") == []
 
 
 def test_share_skips_listener_as_target(engine: Engine) -> None:
     _duel(engine)
-    engine._perception.remember("lao_zhou", "heijiake", 0.0)
-    assert engine._perception.share("lao_zhou", "heijiake", 0.0) == []
+    engine._perception.remember("lao_zhou", "heijiake", "第三码头", 0.0)
+    assert engine._perception.share("lao_zhou", "heijiake") == []
     assert engine._perception.aware("heijiake", "heijiake") is False
 
 

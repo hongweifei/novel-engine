@@ -2,6 +2,21 @@
 
 格式遵循 Keep a Changelog，版本号遵循语义化版本。
 
+## [0.1.45] - 2026-12-31
+
+### 新增
+
+- 知悉与信念共用一套结构：方位就是 `location:{目标}` 信念。
+- 转告：听来的人可以继续告诉第三人，置信度每转告一次乘以 `perception.share_decay`。
+- 锁定门槛 `perception.lock_confidence`，转告衰减到门槛以下即不可锁定。
+
+### 变更
+
+- 知悉改用信念存储，删除黑板 `world.awareness` 与 `world.sharing`。
+- 转告沿用最初观察的时刻，转告不刷新记忆。
+- 假信念随社交行动扩散，误传与 contested 标记由信念系统处理。
+- 删除 `perception.share_ticks`。
+
 ## [0.1.44] - 2026-12-31
 
 ### 新增
