@@ -6,6 +6,7 @@ from typing import Any
 
 from novel_engine.config.repository import ConfigBundle
 from novel_engine.config.schemas import GoalConfig
+from novel_engine.core.action_categories import is_movement
 from novel_engine.core.blackboard import Blackboard
 from novel_engine.core.conditions import ConditionContext, evaluate
 from novel_engine.core.models import ActionResult, Goal, Scene
@@ -37,26 +38,29 @@ class SceneLayer:
         dominant_goal: Goal | None,
         release: bool = False,
         beat: Any = None,
+        situation: Any = None,
     ) -> Scene:
         self._counter += 1
         current = self._blackboard.current(protagonist)
         location = str(current.get("location", "") or "")
         scene = self._blackboard.scene()
         participants = self._world.get_present_characters(location) if self._world else []
-        goal = (
-            beat.goal
-            if beat is not None
-            else (
-                self._release_text(self._text.release_goals, self._goal_text(protagonist, dominant_goal))
-                if release
-                else self._goal_text(protagonist, dominant_goal)
-            )
-        )
+        situation_goal = self._situation_text("situation_goals", situation, dominant_goal)
+        if situation_goal:
+            goal = situation_goal
+        elif release:
+            goal = self._release_text(self._text.release_goals, self._goal_text(protagonist, dominant_goal))
+        elif beat is not None:
+            goal = beat.goal
+        else:
+            goal = self._goal_text(protagonist, dominant_goal)
         obstacle = (
-            self._release_text(self._text.release_obstacles, self._obstacle(scene, participants))
-            if release
-            else self._obstacle(scene, participants)
+            self._situation_text("situation_obstacles", situation, dominant_goal)
+            or (self._release_text(self._text.release_obstacles, "") if release else "")
+            or self._obstacle(scene, participants)
         )
+        if situation is not None:
+            participants = sorted(set(participants) | set(situation.participants))
         tension = float(scene.get("tension", 0.5) or 0.5)
         return Scene(
             scene_id=f"scene_{chapter}_{self._counter}",
@@ -74,6 +78,23 @@ class SceneLayer:
             release=bool(beat.release) if beat is not None else release,
             beat_index=int(beat.index) if beat is not None else 0,
             primary_action=str(beat.primary_action) if beat is not None else "",
+            situation=situation.to_dict() if situation is not None else {},
+        )
+
+    def _situation_text(self, pool_name: str, situation: Any, dominant_goal: Goal | None) -> str:
+        if situation is None:
+            return ""
+        key = situation.kind if pool_name == "situation_goals" else situation.obstacle
+        pools = getattr(self._text, pool_name)
+        frames = pools.get(key) or pools.get("default") or []
+        if not frames:
+            return ""
+        template = frames[self._counter % len(frames)]
+        return template.format(
+            actor=situation.actor_name or "对方",
+            location=situation.location,
+            event=situation.event,
+            goal=situation.thread_goal or (dominant_goal.statement if dominant_goal else ""),
         )
 
     def _release_text(self, pool: list[str], fallback: str) -> str:
@@ -110,7 +131,24 @@ class SceneLayer:
         return self.plan_scene(chapter, protagonist, dominant_goal, release)
 
     def check_completion(self, scene: Scene, actions: list[ActionResult], blackboard: Blackboard) -> bool:
-        return self._boundary.complete(scene, actions, blackboard)
+        if self._boundary.complete(scene, actions, blackboard):
+            return True
+        return len(actions) >= 2 and self.outcome(scene, actions) in {"success", "failure", "escape"}
+
+    def outcome(self, scene: Scene, actions: list[ActionResult]) -> str:
+        for action in actions:
+            metadata = action.metadata or {}
+            if metadata.get("rejected"):
+                return "failure"
+            negotiations = metadata.get("negotiations") or []
+            if any(not item.get("success", True) for item in negotiations):
+                return "failure"
+            if any(item.get("success", False) for item in negotiations):
+                return "success"
+        threat = str(scene.situation.get("actor", "") or "")
+        if threat and actions and is_movement(actions[-1].category):
+            return "escape"
+        return "neutral"
 
     def pick_turn(self, scene: Scene, actions: list[ActionResult], blackboard: Blackboard) -> str:
         if not actions:
@@ -119,6 +157,9 @@ class SceneLayer:
         note = str(last.metadata.get("twist_note", "") or "")
         if note:
             return note
+        frame = self._outcome_text("situation_turns", self.outcome(scene, actions), scene)
+        if frame:
+            return frame
         if len(actions) >= 2 and actions[0].category != last.category:
             label = self._text.category_labels.get(last.category, last.category)
             value = self._text.turn_texts.get(last.category)
@@ -132,15 +173,35 @@ class SceneLayer:
             return pool[self._counter % len(pool)] if pool else self._text.turn_text
         return ""
 
-    def write_exit(self, scene: Scene, actions: list[ActionResult], blackboard: Blackboard) -> None:
+    def write_exit(
+        self,
+        scene: Scene,
+        actions: list[ActionResult],
+        blackboard: Blackboard,
+    ) -> None:
         scene.status = "completed"
         scene.action_ids = [action.action_id for action in actions]
+        frame = self._outcome_text("situation_exits", self.outcome(scene, actions), scene)
         exits = self._text.exit_texts or [self._text.exit_text]
-        scene.exit = scene.turn or exits[self._counter % len(exits)]
+        scene.exit = frame or scene.turn or exits[self._counter % len(exits)]
         blackboard.set("last_scene_exit", scene.to_dict())
         history = list(blackboard.get("scene_history", []) or [])
         history.append(scene.to_dict())
         blackboard.set("scene_history", history[-20:])
+
+    def _outcome_text(self, pool_name: str, outcome: str, scene: Scene) -> str:
+        pools = getattr(self._text, pool_name)
+        frames = pools.get(outcome) or pools.get("default") or []
+        if not frames:
+            return ""
+        template = frames[self._counter % len(frames)]
+        situation = scene.situation or {}
+        return template.format(
+            actor=situation.get("actor_name", "") or "对方",
+            location=scene.location,
+            event=situation.get("event", ""),
+            goal=scene.goal,
+        )
 
     def abort_scene(self, scene: Scene, reason: str, blackboard: Blackboard) -> None:
         scene.status = "aborted"

@@ -90,15 +90,20 @@ class PerceptionSystem:
         return {"sight": 1.0, "sound": 1.0, "scent": 1.0}
 
     def observe(self, character_id: str) -> list[dict[str, Any]]:
+        events = self.peek(character_id)
+        self._board.set(f"perception_cursor.{character_id}", self._board.sim_tick())
+        return events
+
+    def peek(self, character_id: str, since_tick: float = 0.0) -> list[dict[str, Any]]:
+        """读取指定刻之后的可见事件。"""
         events = self._board.get(f"characters.{character_id}.known.events", []) or []
         cursor = float(self._board.get(f"perception_cursor.{character_id}", 0.0) or 0.0)
-        visible = [
+        floor = max(cursor, float(since_tick))
+        return [
             event
             for event in events
-            if float(event.get("tick", 0) or 0) >= cursor and self._visible(character_id, event)
+            if float(event.get("tick", 0) or 0) >= floor and self._visible(character_id, event)
         ]
-        self._board.set(f"perception_cursor.{character_id}", self._board.sim_tick())
-        return visible
 
     def _visible(self, character_id: str, event: dict[str, Any]) -> bool:
         if event.get("visibility") == "private" and event.get("source") != character_id:

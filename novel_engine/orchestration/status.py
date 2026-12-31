@@ -90,6 +90,8 @@ def build_status(engine: Engine) -> dict[str, Any]:
             "arc_phase": engine.narrative.get_arc_phase() if engine.narrative else "",
             "intensity": engine.narrative.get_chapter_intensity() if engine.narrative else 0,
             "target_words": bundle.meta.target_words if bundle else 0,
+            "source": bundle.narrative.chapter_source if bundle else "situation",
+            "situation": board.get("situation.data", {}) if board else {},
         },
         "sim_tick": board.sim_tick() if board else 0,
         "in_game_time": board.get("in_game_time", {}) if board else {},

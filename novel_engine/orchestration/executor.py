@@ -53,8 +53,18 @@ class ActionExecutor:
         advance: bool = True,
         simulate: bool = False,
         action: ActionResult | None = None,
+        prefer_category: str = "",
     ) -> ActionStep:
         actor = protagonist
+        if action is None and prefer_category and not forced_action_id:
+            reactions = self._behavior.run_category(
+                actor,
+                arbitration.dominant,
+                arbitration.constraints,
+                prefer_category,
+            )
+            if reactions:
+                action = reactions[0]
         if action is None:
             action = self._choose_action(actor, arbitration, forced_action_id)
         if action.action_id == "__choice__":
@@ -89,6 +99,11 @@ class ActionExecutor:
         self._memory.decay(actor, ticks)
         scene = build_scene_state(self._bundle, self._board, self._world, actor)
         scene["text"] = text
+        previous = self._board.scene()
+        scene["situation_kind"] = str(self._board.get("situation.kind", "") or "")
+        scene["situation_category"] = str(self._board.get("situation.category", "") or "")
+        scene["situation_actor"] = str(self._board.get("situation.actor", "") or "")
+        scene["target"] = str(previous.get("target", "") or "")
         if is_protagonist:
             self._board.set("scene", scene)
         self._goals.activate(actor, scene)

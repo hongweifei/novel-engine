@@ -146,6 +146,35 @@ class BehaviorTreeEngine:
         success, actions = self._run_node(root, context)
         return actions[:max_actions] if success else []
 
+    def run_category(
+        self,
+        character_id: str,
+        dominant_goal: Goal | None,
+        constraints: list[Goal],
+        category: str,
+        max_actions: int = 1,
+    ) -> list[ActionResult]:
+        if not category:
+            return []
+        children = [
+            BTNode(type="Action", action_id=action_id, weight=1.0, base_duration=profile.base_duration)
+            for action_id, profile in self._bundle.actions.items()
+            if profile.category == category
+        ]
+        if not children:
+            return []
+        root = BTNode(type="WeightedRandom", name="situation", children=children)
+        context = _Context(
+            character_id=character_id,
+            scene=self._blackboard.scene(),
+            dominant=dominant_goal,
+            constraints=constraints,
+            forbidden=self._forbidden(constraints, dominant_goal),
+            npc=character_id != self._bundle.meta.protagonist,
+        )
+        success, actions = self._run_node(root, context)
+        return actions[:max_actions] if success else []
+
     def run_action(
         self,
         action_id: str,
@@ -376,6 +405,9 @@ class BehaviorTreeEngine:
             weight *= affinity
             if context.npc and affinity > 0:
                 weight *= 1.5
+        preferred = str(context.scene.get("situation_category", "") or "")
+        if preferred and profile.category == preferred:
+            weight *= self._bundle.narrative.scene_settings.situation_boost
         urgent = self._needs.get_urgent_needs(context.character_id)
         for need in urgent:
             if profile.category in need.satisfy:

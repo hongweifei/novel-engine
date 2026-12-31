@@ -222,8 +222,9 @@ config/genres/your-genre/
 | `meta.json` | `phases[].goal_factor` | 阶段对目标权重的影响 |
 | `arcs.json` | `phase_intensity` | 卷阶段到情绪强度的默认值 |
 | `narrative.json` | `pov` | 多主角优先级参数 |
-| `narrative.json` | `scene_settings` | 场景长度、章节场景数与完成标志 |
-| `narrative.json` | `scene_text` | 场景阻碍、转折、出口、开篇钩子、章末钩子、再次进入的场景框、释放场景 |
+| `narrative.json` | `chapter_source` | `outline` 按大纲与节拍，`situation` 按局势认领 |
+| `narrative.json` | `scene_settings` | 场景长度、章节场景数、完成标志、局势权重与探测时间 |
+| `narrative.json` | `scene_text` | 场景阻碍、转折、出口、开篇钩子、章末钩子、再次进入的场景框、释放场景、局势目标与局势阻碍 |
 | `narrative.json` | `betrayal_events[].narration` | 背叛事件的叙述句 |
 | `recipe.json` | `pace` / `market` / `contract` / `beats` | 类型配方：目标字数、场景数、追读、释放节拍、成长代价 |
 
@@ -397,6 +398,8 @@ config/genres/your-genre/
 正文按场景组织：场景开始时给出目标与阻碍，动作在场景内推进，场景结束时给出转折与出口，场景之间用转场句连接。这样章节读起来是一组有因果关系的场景，动作清单只是中间产物。
 
 场景目标由角色目标里的 `scene_goals` 轮换给出，目标写成可核对的证据动作，例如「核对值班表缺掉的那一天」。目标可以按地点类型写成 `scene_goals_by_location`。修车铺核对工具架，码头核对浮标编号，避免在码头找抽屉。
+
+`narrative.chapter_source` 决定章节的来源。`outline` 按章节大纲与节拍推进；`situation` 先读取局势，再按局势认领场景。局势按威胁、移动中的计划、新事件、代价与平静的顺序判定，分别指向对峙、移动、调查、休整与自由行动。场景目标与阻碍从 `scene_text.situation_goals` 与 `situation_obstacles` 取模板，填入相关角色、地点与事件；场景的第一个动作从推荐类别中选取，后续动作回到行为树。`scene_settings.situation_boost` 提高推荐类别的权重，`situation_probe_ticks` 控制平静时推进的世界时间。场景结算读取谈判结果，转折与出口按 `situation_turns` 与 `situation_exits` 写成预期与实际的差值。
 
 同一地点在本章再次进入时，场景框改用 `revisit_frame_templates`，用光线、天气与物件位置交代时间已经过去；刚发生地点切换时不再叠加再次进入的场景框。每个场景最多引入 `scene_settings.clues_per_scene` 条新物证，其余细节回扣已有证据。
 
