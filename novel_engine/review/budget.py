@@ -18,6 +18,7 @@ class BudgetLimits:
     editorial: int = 1
     readers: int = 3
     decision: int = 4
+    image: int = 4
 
 
 @dataclass

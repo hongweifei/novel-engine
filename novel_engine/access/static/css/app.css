@@ -3887,3 +3887,127 @@ body[data-theme="paper"] .config-editor textarea {
   font-size: 10px;
   line-height: 1.5;
 }
+
+.assets {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  min-height: 56vh;
+}
+
+.assets-side {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border-right: 1px solid var(--line);
+}
+
+.assets-prompt {
+  min-height: 96px;
+  resize: vertical;
+  padding: 8px 9px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.02);
+  color: var(--text);
+  font-size: 11px;
+  outline: none;
+}
+
+.assets-main {
+  padding: 12px;
+  overflow-y: auto;
+  max-height: 62vh;
+}
+
+.assets-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 12px;
+}
+
+.asset-card {
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--panel);
+}
+
+.asset-card img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.asset-card figcaption {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 9px;
+}
+
+.asset-card b {
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.asset-card span {
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.asset-card small {
+  color: var(--faint);
+  font-size: 9px;
+}
+
+.chapter-image {
+  margin: 18px 0 22px;
+}
+
+.chapter-image img {
+  display: block;
+  width: 100%;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+}
+
+.chapter-image figcaption {
+  margin-top: 6px;
+  color: var(--faint);
+  font-size: 9px;
+  text-align: right;
+}
+
+@media (max-width: 1100px) {
+  .assets {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .assets-side {
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+}
+
+.inline-image {
+  margin: 20px 0;
+}
+
+.inline-image img {
+  display: block;
+  width: 100%;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+}
+
+.inline-image figcaption {
+  margin-top: 6px;
+  color: var(--faint);
+  font-size: 9px;
+  text-align: center;
+}

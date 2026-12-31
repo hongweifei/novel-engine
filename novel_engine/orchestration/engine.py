@@ -38,6 +38,7 @@ from novel_engine.market.feedback import JsonlFeedbackSource
 from novel_engine.market.growth import GrowthLedger
 from novel_engine.narrative.structure import NarrativeStructure
 from novel_engine.orchestration.assembler import ChapterAssembler
+from novel_engine.orchestration.assets import AssetService
 from novel_engine.orchestration.context import EngineContext, RenderStats
 from novel_engine.orchestration.executor import ActionExecutor
 from novel_engine.orchestration.intervention import match_intervention
@@ -79,6 +80,7 @@ class Engine:
     ) -> None:
         self._repository = repository
         self._store = store
+        self._assets: AssetService | None = None
         self._emit = emit or (lambda event_type, data: None)
         self._rng = rng or Rng()
         self._rng_seeded = rng is not None
@@ -156,6 +158,51 @@ class Engine:
     @property
     def critiques(self) -> list[dict[str, Any]]:
         return list(self._critiques)
+
+    @property
+    def visual(self):
+        """配图配置，未开始新书时为空。"""
+        return self._bundle.visual if self._bundle else None
+
+    def assets(self, task: str = "", chapter: int | None = None, scene_id: str = "") -> list[dict[str, Any]]:
+        """当前书稿的配图资产。"""
+        return self._assets.list(task, chapter, scene_id)
+
+    def asset_path(self, asset_id: str):
+        """配图文件路径，资产不存在或文件缺失时返回空。"""
+        library = self._assets.library()
+        asset = library.find(asset_id)
+        if asset is None:
+            return None
+        path = library.path(asset)
+        return path if path.exists() else None
+
+    def generate_asset(
+        self,
+        task: str,
+        chapter: int | None = None,
+        scene_id: str = "",
+        provider: str = "",
+        prompt: str = "",
+    ) -> dict[str, Any]:
+        """生成一张配图并写入资产库。"""
+        self._require_ready()
+        asset = self._assets.generate(task, chapter, scene_id, provider, prompt)
+        self._emit("asset.generated", {"task": task, "asset": asset["asset_id"]})
+        return asset
+
+    def illustrate(self, number: int) -> dict[str, Any]:
+        """按场景挑选位置，为某一章插入正文插图。"""
+        with self._lock:
+            self._require_ready()
+            chapter = next((item for item in self._chapters if item.number == number), None)
+            if chapter is None:
+                raise EngineStateError(f"章节不存在：{number}")
+            images = self._assets.illustrate(chapter)
+            chapter.images = images
+            self._save()
+            self._emit("chapter.illustrated", {"chapter": number, "count": len(images)})
+            return {"chapter": number, "images": images}
 
     @property
     def bundle(self) -> ConfigBundle | None:
@@ -660,6 +707,17 @@ class Engine:
                 readers=tuning.budget.readers,
                 decision=tuning.budget.decision,
             )
+        )
+        self._assets = AssetService(
+            self._bundle,
+            self._blackboard,
+            self._store.assets_dir(),
+            self.repository.global_root.parent / self._bundle.visual.cache_dir,
+            self._clients,
+            budget=self._budget,
+            narrative=self._narrative,
+            style=lambda: self._style,
+            assist=self._bundle.visual.assist,
         )
         self._logger = TuningLogger(self._store.tuning_log_path)
         self._run_logger = TuningLogger(self._store.run_log_path)

@@ -1,0 +1,35 @@
+{
+  "enabled": false,
+  "medium": "电影剧照质感，自然光，克制配色",
+  "suffix": "",
+  "negative": "",
+  "size": {
+    "cover": "1024x1536",
+    "chapter": "1536x864",
+    "scene": "1536x864"
+  },
+  "templates": {
+    "cover": "{genre} 小说封面，书名《{title}》，{style}，{medium}，构图留出书名位置",
+    "chapter": "第 {chapter} 章题图，{arc}，{phase}，地点是{location}，{mood}，{style}，{medium}",
+    "scene": "{location}，{action}，{participants}，{mood}，{style}，{medium}"
+  },
+  "cache": true,
+  "cache_dir": ".cache/images",
+  "empty": {
+    "title": "未定书名",
+    "genre": "长篇",
+    "tagline": "一段尚未写定的故事",
+    "protagonist": "主角",
+    "arc": "未定卷",
+    "phase": "铺陈",
+    "location": "室内",
+    "mood": "平静",
+    "action": "日常动作",
+    "participants": "无人"
+  },
+  "inline_enabled": false,
+  "inline_max": 2,
+  "assist": false,
+  "assist_template": "把下面的中文配图需求改写成适合{task}的英文标签串，用逗号分隔，只保留可视觉化的元素，不要解释。\n需求：{prompt}",
+  "assist_style": ""
+}

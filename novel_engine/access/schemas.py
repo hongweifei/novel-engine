@@ -125,6 +125,14 @@ class LLMSettingsRequest(StrictModel):
             raise ConfigError(f"大模型配置校验失败：{detail}") from exc
 
 
+class AssetRequest(StrictModel):
+    task: Literal["cover", "chapter", "scene"] = "cover"
+    chapter: int | None = None
+    scene_id: str = ""
+    provider: str = ""
+    prompt: str = ""
+
+
 class LLMTestRequest(StrictModel):
     model: LLMModelConfig
     api_key: str | None = None

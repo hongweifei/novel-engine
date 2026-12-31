@@ -54,6 +54,12 @@ export const api = {
   llmConfig: () => request("/api/llm/config"),
   saveLlmConfig: (data) => request("/api/llm/config", put(data)),
   testLlm: (data) => request("/api/llm/test", post(data)),
+  assets: (params = {}) => {
+    const query = new URLSearchParams(params).toString();
+    return request(`/api/assets${query ? `?${query}` : ""}`);
+  },
+  generateAsset: (data) => request("/api/assets/generate", post(data)),
+  illustrate: (number) => request(`/api/chapters/${number}/illustrate`, post({})),
   analyzeStyle: (sampleText) => request("/api/ai/analyze-style", post({ sample_text: sampleText })),
   generateConfig: (description) => request("/api/ai/generate-config", post({ description })),
   writeGeneratedStack: (data) => request("/api/ai/write-config", post(data)),

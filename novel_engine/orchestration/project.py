@@ -48,6 +48,9 @@ class ProjectStore:
     def report_path(self, number: int) -> Path:
         return self.current / REPORTS_DIR / f"{number:04d}.json"
 
+    def assets_dir(self) -> Path:
+        return self.current / "assets"
+
     def save_report(self, number: int, report: dict[str, Any]) -> None:
         with self._lock:
             self.current.mkdir(parents=True, exist_ok=True)

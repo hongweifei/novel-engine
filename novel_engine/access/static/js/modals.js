@@ -1425,3 +1425,142 @@ function splitList(value) {
     .map((item) => item.trim())
     .filter(Boolean);
 }
+
+export async function openAssets({ chapter, onSaved } = {}) {
+  let assets = [];
+  try {
+    const data = await api.assets();
+    assets = data.assets || [];
+  } catch (error) {
+    toast(error.message, "error");
+    return;
+  }
+  const tasks = [
+    { id: "cover", label: "封面", hint: "整本书一张，作为书封" },
+    { id: "chapter", label: "章节题图", hint: "当前章一张，放在正文之前" },
+    { id: "scene", label: "场景插图", hint: "按当前场景生成" },
+  ];
+  let task = "cover";
+  let prompt = "";
+  let busy = false;
+
+  const content = document.createElement("div");
+  content.className = "assets";
+  content.innerHTML = `
+    <aside class="assets-side">
+      <div class="llm-mode" id="assets-tasks"></div>
+      <label class="field-label" for="assets-prompt">附加要求</label>
+      <textarea id="assets-prompt" class="assets-prompt" placeholder="留空表示只用引擎按章节状态拼出的提示词；填写后整句替换。"></textarea>
+      <p class="llm-hint">提示词由引擎按书名、卷、阶段、地点与情绪拼出，措辞来自配图配置。图片按提示词缓存，同一提示词只生成一次。</p>
+      ${
+        chapter
+          ? `<button class="ghost-btn wide" id="assets-illustrate" type="button">
+              <svg class="icon"><use href="#i-spark"></use></svg>为第 ${chapter} 章插入插图
+            </button>
+            <p class="llm-hint">按场景的释放节拍与张力挑选位置，上限与是否启用由配图配置决定。</p>`
+          : ""
+      }
+      <button class="ghost-btn wide" id="assets-generate" type="button">
+        <svg class="icon"><use href="#i-spark"></use></svg>生成
+      </button>
+      <p class="llm-hint" id="assets-status"></p>
+    </aside>
+    <section class="assets-main">
+      <div class="assets-grid" id="assets-grid"></div>
+    </section>
+  `;
+
+  const renderTasks = () => {
+    const box = content.querySelector("#assets-tasks");
+    box.innerHTML = tasks
+      .map(
+        (item) =>
+          `<button type="button" data-task="${item.id}" class="${item.id === task ? "active" : ""}" title="${esc(item.hint)}">${esc(item.label)}</button>`,
+      )
+      .join("");
+    box.querySelectorAll("[data-task]").forEach((button) => {
+      button.addEventListener("click", () => {
+        task = button.dataset.task;
+        renderTasks();
+      });
+    });
+  };
+
+  const renderGrid = () => {
+    const grid = content.querySelector("#assets-grid");
+    const rows = task ? assets.filter((item) => item.task === task) : assets;
+    grid.innerHTML = rows.length
+      ? rows
+          .map(
+            (item) => `
+        <figure class="asset-card">
+          <img src="${item.url}" alt="${esc(item.prompt)}" loading="lazy" />
+          <figcaption>
+            <b>${esc(item.task)}${item.chapter ? ` · 第 ${item.chapter} 章` : ""}</b>
+            <span>${esc(item.prompt.slice(0, 48))}…</span>
+            <small>${esc(item.model)} · ${esc(item.size)} · ${esc((item.created_at || "").slice(0, 16))}</small>
+          </figcaption>
+        </figure>`,
+          )
+          .join("")
+      : `<p class="empty-copy">还没有${esc(tasks.find((item) => item.id === task)?.label || "配图")}，点击左侧生成。</p>`;
+  };
+
+  content.querySelector("#assets-generate").addEventListener("click", async () => {
+    if (busy) return;
+    busy = true;
+    const status = content.querySelector("#assets-status");
+    status.textContent = "生成中…";
+    content.querySelector("#assets-generate").disabled = true;
+    try {
+      const created = await api.generateAsset({
+        task,
+        prompt: content.querySelector("#assets-prompt").value.trim(),
+      });
+      assets = [created, ...assets.filter((item) => item.asset_id !== created.asset_id)];
+      status.textContent = `已生成 ${created.size} · ${created.model}`;
+      renderGrid();
+      await onSaved?.();
+    } catch (error) {
+      status.textContent = `生成失败：${error.message}`;
+    } finally {
+      busy = false;
+      content.querySelector("#assets-generate").disabled = false;
+    }
+  });
+
+  const illustrateButton = content.querySelector("#assets-illustrate");
+  if (illustrateButton) {
+    illustrateButton.addEventListener("click", async () => {
+      if (busy) return;
+      busy = true;
+      const status = content.querySelector("#assets-status");
+      status.textContent = "正在挑选位置并生成…";
+      illustrateButton.disabled = true;
+      try {
+        const result = await api.illustrate(chapter);
+        status.textContent = result.images.length ? `已插入 ${result.images.length} 张插图` : "本章没有可插图的位置";
+        assets = [...result.images.map((item) => ({ ...item, task: "scene", size: "" })), ...assets];
+        renderGrid();
+        await onSaved?.();
+      } catch (error) {
+        status.textContent = `插图失败：${error.message}`;
+      } finally {
+        busy = false;
+        illustrateButton.disabled = false;
+      }
+    });
+  }
+
+  openModal({
+    title: "配图",
+    subtitle: "提示词由引擎拼装，图片按提示词缓存",
+    content,
+    size: "wide",
+    actions: [{ label: "关闭" }],
+    onMount: () => {
+      renderTasks();
+      renderGrid();
+    },
+  });
+}

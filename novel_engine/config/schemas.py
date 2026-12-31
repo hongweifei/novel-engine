@@ -884,6 +884,103 @@ class ContinuationConfig(FlexibleModel):
     demonstrations: list[DemonstrationConfig] = Field(default_factory=list)
 
 
+VISUAL_TASKS = ("cover", "chapter", "scene")
+
+VISUAL_TEMPLATES = {
+    "cover": "{genre} 小说封面，书名《{title}》，{style}，{medium}，构图留出书名位置",
+    "chapter": "第 {chapter} 章题图，{arc}，{phase}，地点是{location}，{mood}，{style}，{medium}",
+    "scene": "{location}，{action}，{participants}，{mood}，{style}，{medium}",
+}
+
+TAG_SOURCES = ("genre", "location", "phase", "mood")
+
+TAG_TASKS = {
+    "cover": ["book cover", "vertical composition"],
+    "chapter": ["scene illustration", "wide shot"],
+    "scene": ["scene illustration"],
+}
+
+
+class TaggingConfig(FlexibleModel):
+    """标签式图像模型的提示词配置。只使用题材、地点、时段与情绪这些枚举事实。"""
+
+    prefix: list[str] = Field(default_factory=lambda: ["masterpiece", "best quality"])
+    suffix: list[str] = Field(default_factory=lambda: ["highly detailed"])
+    sources: list[str] = Field(default_factory=lambda: list(TAG_SOURCES))
+    mapping: dict[str, dict[str, list[str]]] = Field(default_factory=dict)
+    fallback: dict[str, list[str]] = Field(default_factory=dict)
+    task_tags: dict[str, list[str]] = Field(default_factory=lambda: dict(TAG_TASKS))
+    separator: str = ", "
+
+    @model_validator(mode="after")
+    def _check_sources(self) -> TaggingConfig:
+        unknown = [item for item in self.sources if item not in TAG_SOURCES]
+        if unknown:
+            raise ValueError(f"标签来源不受支持：{'、'.join(unknown)}")
+        return self
+
+    def tags(self, task: str, values: dict[str, str]) -> list[str]:
+        """按来源顺序取标签，未映射的值用兜底标签，仍没有就当场失败。"""
+        result: list[str] = list(self.prefix)
+        result.extend(self.task_tags.get(task, []))
+        for source in self.sources:
+            value = (values.get(source) or "").strip()
+            if not value:
+                continue
+            mapped = self.mapping.get(source, {}).get(value)
+            if mapped is None:
+                mapped = self.fallback.get(source)
+            if mapped is None:
+                raise KeyError(f"标签词表缺少 {source} 的取值：{value}")
+            result.extend(mapped)
+        result.extend(self.suffix)
+        return list(dict.fromkeys(item for item in result if item))
+
+
+class VisualConfig(FlexibleModel):
+    enabled: bool = False
+    prompting: Literal["natural", "tags"] = "natural"
+    tagging: TaggingConfig = Field(default_factory=TaggingConfig)
+    medium: str = "电影剧照质感，自然光，克制配色"
+    suffix: str = ""
+    negative: str = ""
+    size: dict[str, str] = Field(
+        default_factory=lambda: {"cover": "1024x1536", "chapter": "1536x864", "scene": "1536x864"}
+    )
+    templates: dict[str, str] = Field(default_factory=lambda: dict(VISUAL_TEMPLATES))
+    empty: dict[str, str] = Field(
+        default_factory=lambda: {
+            "title": "未定书名",
+            "genre": "长篇",
+            "tagline": "一段尚未写定的故事",
+            "protagonist": "主角",
+            "arc": "未定卷",
+            "phase": "铺陈",
+            "location": "室内",
+            "mood": "平静",
+            "action": "日常动作",
+            "participants": "无人",
+        }
+    )
+    inline_enabled: bool = False
+    inline_max: int = Field(default=2, ge=1, le=6)
+    assist: bool = False
+    assist_template: str = ""
+    assist_style: str = ""
+    cache: bool = True
+    cache_dir: str = ".cache/images"
+
+    @model_validator(mode="after")
+    def _check_templates(self) -> VisualConfig:
+        missing = [task for task in VISUAL_TASKS if not self.templates.get(task)]
+        if missing:
+            raise ValueError(f"缺少配图模板：{'、'.join(missing)}")
+        for task in self.templates:
+            if task not in VISUAL_TASKS:
+                raise ValueError(f"未知配图任务：{task}")
+        return self
+
+
 class LLMProviderConfig(FlexibleModel):
     id: str = Field(min_length=1, max_length=64)
     label: str = Field(default="", max_length=80)
@@ -913,7 +1010,7 @@ class LLMModelConfig(FlexibleModel):
         return "text" in self.input_modalities and "text" in self.output_modalities
 
 
-LLM_TASKS = ("scene", "polish", "dialogue", "diagnosis", "readers", "editorial", "repair")
+LLM_TASKS = ("scene", "polish", "dialogue", "diagnosis", "readers", "editorial", "repair", "cover", "chapter", "visual")
 
 
 class LLMConfig(FlexibleModel):

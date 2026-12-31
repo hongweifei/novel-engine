@@ -17,6 +17,7 @@ from fastapi.staticfiles import StaticFiles
 from novel_engine import __version__
 from novel_engine.access.schemas import (
     ABRequest,
+    AssetRequest,
     ChapterEditRequest,
     CharacterStateRequest,
     ChoiceRequest,
@@ -83,6 +84,7 @@ TASK_LABELS = {
     "readers": "虚拟读者",
     "editorial": "编辑评审",
     "repair": "章节重写",
+    "visual": "配图辅助",
 }
 
 
@@ -455,6 +457,40 @@ def create_app(runtime: Runtime | None = None) -> FastAPI:
     async def tuning_log(limit: int = 50) -> dict[str, Any]:
         logger = TuningLogger(runtime.store.tuning_log_path)
         return {"records": logger.recent(limit)}
+
+    @app.get("/api/assets")
+    async def assets(
+        task: str = "",
+        chapter: int | None = None,
+        scene_id: str = "",
+    ) -> dict[str, Any]:
+        return {"assets": runtime.engine.assets(task, chapter, scene_id)}
+
+    @app.post("/api/assets/generate")
+    async def generate_asset(request: AssetRequest) -> dict[str, Any]:
+        if runtime.engine.is_generating:
+            raise HTTPException(status_code=409, detail="生成过程中不能生成配图")
+        return await asyncio.to_thread(
+            runtime.engine.generate_asset,
+            request.task,
+            request.chapter,
+            request.scene_id,
+            request.provider,
+            request.prompt,
+        )
+
+    @app.post("/api/chapters/{number}/illustrate")
+    async def illustrate_chapter(number: int) -> dict[str, Any]:
+        if runtime.engine.is_generating:
+            raise HTTPException(status_code=409, detail="生成过程中不能插入插图")
+        return await asyncio.to_thread(runtime.engine.illustrate, number)
+
+    @app.get("/api/assets/{asset_id}")
+    async def asset_file(asset_id: str) -> FileResponse:
+        path = runtime.engine.asset_path(asset_id)
+        if path is None:
+            raise HTTPException(status_code=404, detail="配图不存在")
+        return FileResponse(path)
 
     @app.get("/api/llm/config")
     async def llm_config() -> dict[str, Any]:

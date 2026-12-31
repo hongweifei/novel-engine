@@ -216,6 +216,9 @@ def test_llm_config_exposes_providers_and_tasks(tmp_path: Path) -> None:
         "readers",
         "editorial",
         "repair",
+        "cover",
+        "chapter",
+        "visual",
     ]
     assert view["structured_capable"] is True
     assert "demonstrations" in view["continuation"]

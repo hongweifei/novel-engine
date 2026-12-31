@@ -29,6 +29,7 @@ from novel_engine.config.schemas import (
     StyleProfile,
     StyleProfilesFile,
     TemplateEntry,
+    VisualConfig,
     WorldConfig,
 )
 from novel_engine.config.stack import ConfigStackLoader, MergedConfig
@@ -49,6 +50,7 @@ class ConfigBundle:
     narrative: NarrativeConfig
     recipe: GenreRecipe = field(default_factory=GenreRecipe)
     llm: LLMConfig = field(default_factory=LLMConfig)
+    visual: VisualConfig = field(default_factory=VisualConfig)
     tuning: TuningConfig = field(default_factory=TuningConfig)
     arcs: dict[str, ArcConfig] = field(default_factory=dict)
     foreshadowing: dict[str, ForeshadowingConfig] = field(default_factory=dict)
@@ -158,6 +160,26 @@ class ConfigRepository:
         except (ValidationError, json.JSONDecodeError) as exc:
             detail = _validation_detail(exc)
             raise ConfigError(f"大模型配置校验失败：{path}：{detail}") from exc
+
+    def load_visual(self) -> VisualConfig:
+        path = self.global_root / "visual.json"
+        if not path.exists():
+            return VisualConfig()
+        try:
+            return VisualConfig.model_validate(json.loads(path.read_text(encoding="utf-8")))
+        except (ValidationError, json.JSONDecodeError) as exc:
+            detail = _validation_detail(exc)
+            raise ConfigError(f"配图配置校验失败：{path}：{detail}") from exc
+
+    def write_visual(self, config: VisualConfig) -> None:
+        path = self._layer_path(self.global_root, "visual.json")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        temporary = path.with_suffix(".json.tmp")
+        temporary.write_text(
+            json.dumps(config.model_dump(), ensure_ascii=False, indent=2),
+            encoding="utf-8",
+        )
+        temporary.replace(path)
 
     def load_tuning(self) -> TuningConfig:
         path = self.global_root / "tuning.json"
@@ -333,6 +355,7 @@ class ConfigRepository:
         )
         styles_file = StyleProfilesFile.model_validate(_required(files, "style_profiles.json"))
         llm = self.load_llm()
+        visual = self.load_visual()
         tuning = self.load_tuning()
 
         characters: dict[str, CharacterConfig] = {}
@@ -382,6 +405,7 @@ class ConfigRepository:
             narrative=narrative,
             recipe=recipe,
             llm=llm,
+            visual=visual,
             tuning=tuning,
             arcs=arcs,
             foreshadowing=foreshadowing,

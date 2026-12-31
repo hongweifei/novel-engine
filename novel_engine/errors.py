@@ -9,6 +9,10 @@ class NovelEngineError(Exception):
     """引擎基础异常。"""
 
 
+class ModelError(NovelEngineError):
+    """模型请求失败、响应缺少内容或能力不足。"""
+
+
 class ConfigError(NovelEngineError):
     """配置缺失、格式错误或引用失效。"""
 

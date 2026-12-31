@@ -1,5 +1,6 @@
 import { api, connect } from "./api.js";
 import {
+  openAssets,
   openBatchDialog,
   openChapterDrawer,
   openChoiceDialog,
@@ -102,6 +103,7 @@ async function refreshAll() {
     state.currentChapter = latest ? await api.chapter(latest.number) : null;
   }
   if (status.phase !== "generating") state.live = null;
+  await hydrateAssets(state.currentChapter?.number);
   renderAll();
 }
 
@@ -241,6 +243,17 @@ async function resolveChoice(actionId) {
   }
 }
 
+async function hydrateAssets(number) {
+  state.chapterAssets = [];
+  if (!number) return;
+  try {
+    const data = await api.assets({ task: "chapter", chapter: number });
+    state.chapterAssets = data.assets || [];
+  } catch {
+    state.chapterAssets = [];
+  }
+}
+
 async function selectChapter(number) {
   if (!number) return;
   state.manualSelection = true;
@@ -248,6 +261,7 @@ async function selectChapter(number) {
   state.editing = false;
   try {
     state.currentChapter = await api.chapter(number);
+    await hydrateAssets(number);
     renderReader();
     scrollReaderTop();
   } catch (error) {
@@ -420,6 +434,7 @@ function openCommands() {
       { label: "导出 Markdown", icon: "i-download", run: exportNovel },
       { label: "配置编辑器", icon: "i-code", run: openConfig },
       { label: "模型配置", icon: "i-chip", run: openModels },
+      { label: "配图", icon: "i-spark", run: () => openAssets({ chapter: state.currentChapter?.number, onSaved: refreshAll }) },
       { label: "算法参数", icon: "i-pulse", run: openTuning },
       { label: "风格分析师", icon: "i-spark", run: () => openStyleAnalyzer({ onSaved: refreshAll }) },
       { label: "模型配置生成", icon: "i-code", run: () => openConfigGenerator({ onSaved: refreshAll }) },
@@ -614,6 +629,7 @@ function bindStaticEvents() {
     if (action === "evaluate-now") evaluateNow();
     if (action === "open-config") openConfig();
     if (action === "open-llm-config") openModels();
+    if (action === "open-assets") openAssets({ chapter: state.currentChapter?.number, onSaved: refreshAll });
     if (action === "open-tuning") openTuning();
     if (action === "reload-config") reloadConfig();
     if (action === "open-style-analyzer") openStyleAnalyzer({ onSaved: refreshAll });

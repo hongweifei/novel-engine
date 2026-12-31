@@ -909,6 +909,41 @@ novel-engine serve --host 127.0.0.1 --port 8000
 
 写入使用文件锁，未变化的文件跳过。每次覆盖前保留 `.bak` 备份，加载遇到损坏文件会提示备份路径。三者都在 `.gitignore` 中。
 
+## 配图
+
+封面、章节题图与正文插图三类。提示词由引擎按书名、卷、阶段、地点、情绪拼出，措辞来自配图配置。
+
+```json
+{
+  "visual": {
+    "enabled": true,
+    "prompting": "tags",
+    "medium": "电影剧照质感，自然光，克制配色",
+    "templates": { "cover": "{genre} 小说封面，书名《{title}》，{style}，{medium}" },
+    "tagging": {
+      "mapping": { "location": { "第三码头": ["dock", "night", "rain"] } },
+      "fallback": { "mood": ["neutral"] }
+    },
+    "inline_enabled": true,
+    "inline_max": 2
+  },
+  "llm": { "tasks": { "cover": "art", "chapter": "art", "scene": "art", "visual": "writer" } }
+}
+```
+
+| 提示词形态 | 适用模型 | 配置位置 |
+|:--|:--|:--|
+| `natural` 自然语言 | 接受整句描述的信息模型 | `visual.templates` |
+| `tags` 逗号标签串 | 标签式模型 | `visual.tagging` |
+
+标签式只使用题材、地点、时段、情绪四项枚举事实，书名、正文句子与人物姓名不进标签串。词表按来源分组，未命中的取值需要兜底标签，否则当场失败。
+
+两种模型也可以一起用：`llm.tasks` 里给 `cover`、`chapter`、`scene` 各自指定模型，`visual.prompting` 决定提示词形态。要换形态时同时换模型的 `tasks` 指向即可。
+
+**文本模型辅助**：`visual.assist` 打开后，引擎先拼好提示词，再交给任务 `visual` 的文本模型改写；改写模板写在 `assist_template`，必须含 `{prompt}` 与 `{task}`。结果按提示词摘要缓存。
+
+**正文插图**：按场景的释放节拍与张力挑位置，上限由 `inline_max` 决定，插图落在该场景首段之后；控制台阅读区按段落序号渲染。
+
 ## 模型管理
 
 模型按供应商组织，地址与密钥在供应商上一次写清，模型只写差异；不同任务可以各自指定模型。

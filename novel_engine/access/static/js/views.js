@@ -257,8 +257,28 @@ export function renderReader() {
     <span><svg class="icon"><use href="#i-pulse"></use></svg>强度 ${Math.round(chapter.intensity || 0)}</span>
     <span><svg class="icon"><use href="#i-clock"></use></svg>${esc(fmtDate(chapter.created_at))}</span>
   `;
+  const image = (state.chapterAssets || []).find((item) => item.task === "chapter");
+  const figure = $("#chapter-image");
+  figure.hidden = !image;
+  if (image) {
+    $("#chapter-image-file").src = image.url;
+    $("#chapter-image-file").alt = image.prompt;
+    $("#chapter-image-caption").textContent = `${image.size} · ${image.model}`;
+  }
+  const inline = (chapter.images || []).slice().sort((left, right) => Number(left.after) - Number(right.after));
   $("#chapter-text").innerHTML = paragraphsOf(chapter.text)
-    .map((paragraph) => `<p>${esc(paragraph)}</p>`)
+    .map((paragraph, index) => {
+      const figures = inline
+        .filter((item) => Number(item.after) === index + 1)
+        .map(
+          (item) =>
+            `<figure class="inline-image"><img src="${item.url}" alt="${esc(item.caption)}" loading="lazy" /><figcaption>${esc(
+              item.caption,
+            )}</figcaption></figure>`,
+        )
+        .join("");
+      return `<p>${esc(paragraph)}</p>${figures}`;
+    })
     .join("");
   $("#chapter-footer").innerHTML = renderChapterFooter(chapter);
   $("#chapter-text").hidden = state.editing;

@@ -13,13 +13,14 @@ import httpx
 from novel_engine.config.env import read_key
 from novel_engine.config.schemas import LLMConfig, LLMModelConfig, StyleProfile
 from novel_engine.core.models import ActionResult, Scene
+from novel_engine.errors import ModelError
 
 
-class LLMResponseError(RuntimeError):
+class LLMResponseError(ModelError):
     """模型响应缺少对话内容。"""
 
 
-class LLMUnsupportedError(RuntimeError):
+class LLMUnsupportedError(ModelError):
     """续写模型不能执行需要指令遵循的结构化任务。"""
 
 

@@ -2868,7 +2868,56 @@ class ChapterRepairer:
 
 配置校验三条：模型引用的供应商必须存在，任务指向的模型必须存在，任务名必须在上面七项之内。`get_model` 先按任务取，取不到回落到 `active_model`；显式传模型编号时以编号为准。
 
-### 11.5 Web 控制台
+### 11.5 配图
+
+配图分三种：封面、章节题图与正文插图。提示词由引擎按状态拼出，措辞来自配图配置。
+
+```json
+{
+  "visual": {
+    "enabled": true,
+    "prompting": "tags",
+    "inline_enabled": true,
+    "inline_max": 2,
+    "size": { "cover": "1024x1536", "chapter": "1536x864", "scene": "1536x864" },
+    "templates": { "cover": "{genre} 小说封面，书名《{title}》，{style}，{medium}" },
+    "empty": { "location": "室内", "mood": "平静" },
+    "tagging": {
+      "prefix": ["masterpiece"],
+      "suffix": ["highly detailed"],
+      "sources": ["genre", "location", "phase", "mood"],
+      "mapping": { "location": { "第三码头": ["dock", "night", "rain"] } },
+      "fallback": { "mood": ["neutral"] }
+    }
+  }
+}
+```
+
+| 字段 | 含义 |
+|:--|:--|
+| `prompting` | `natural` 用自然语言模板，`tags` 用逗号分隔的标签串 |
+| `templates` | 自然语言模板，按任务各一条，占位符为空时取 `empty` 的值 |
+| `tagging.sources` | 标签来源顺序，只能取题材、地点、时段、情绪四项 |
+| `tagging.mapping` | 取值到标签列表的词表，按来源分组 |
+| `tagging.fallback` | 词表未命中时的兜底标签，没有兜底时当场失败 |
+| `inline_enabled` / `inline_max` | 正文插图开关与每章上限 |
+
+标签式只使用枚举事实：题材、地点、时段、情绪。书名、正文句子与人物姓名不进标签串，因为标签模型不解析句子。
+
+两种提示词形态各有适用模型，同一次运行只能用一种：`prompting` 是全局开关。
+
+**文本模型辅助**：`assist` 打开后，引擎先把提示词按上面的规则拼好，再交给任务 `visual` 指定的文本模型改写。改写模板写在 `assist_template`，必须同时含 `{prompt}` 与 `{task}`。改写结果按提示词摘要缓存，同一提示词只请求一次。辅助只改措辞，不改变拼词规则；辅助关闭时行为完全确定。
+
+```json
+{
+  "visual": { "assist": true, "assist_template": "把下面的中文需求改写成适合 {task} 的英文标签串：{prompt}" },
+  "llm": { "tasks": { "visual": "writer" } }
+}
+```
+
+**正文插图**：按场景挑位置。释放节拍所在的场景优先，其次取张力最高的场景，上限由 `inline_max` 决定；插图放在该场景首段之后。插图位置记录为段落序号，正文改写后序号越界时按末段处理。
+
+### 11.6 Web 控制台
 
 控制台是静态页面，通过 REST 与 WebSocket 与引擎通信。它提供：
 
@@ -2884,7 +2933,7 @@ class ChapterRepairer:
 | 模型 | 模型状态、预算、统计 |
 | 调参 | 查看与调整算法参数 |
 
-### 11.6 事件流
+### 11.7 事件流
 
 WebSocket 连接后先收到快照，然后接收事件：
 

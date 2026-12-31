@@ -160,6 +160,7 @@
             <div class="config-actions">
               <button class="ghost-btn" data-action="open-config"><svg class="icon"><use href="#i-code"></use></svg>配置编辑器</button>
               <button class="ghost-btn" data-action="open-llm-config"><svg class="icon"><use href="#i-chip"></use></svg>模型配置</button>
+              <button class="ghost-btn" data-action="open-assets"><svg class="icon"><use href="#i-spark"></use></svg>配图</button>
               <button class="ghost-btn" data-action="open-tuning"><svg class="icon"><use href="#i-pulse"></use></svg>算法参数</button>
               <button class="ghost-btn" data-action="reload-config"><svg class="icon"><use href="#i-refresh"></use></svg>重新加载</button>
               <button class="ghost-btn" data-action="open-style-analyzer"><svg class="icon"><use href="#i-spark"></use></svg>风格分析师</button>
@@ -208,6 +209,10 @@
                 <div class="chapter-kicker" id="chapter-kicker"></div>
                 <h1 id="chapter-title"></h1>
                 <div class="chapter-meta" id="chapter-meta"></div>
+                <figure class="chapter-image" id="chapter-image" hidden>
+                  <img alt="" id="chapter-image-file" />
+                  <figcaption id="chapter-image-caption"></figcaption>
+                </figure>
               </header>
               <div class="chapter-text" id="chapter-text"></div>
               <textarea class="chapter-editor" id="chapter-editor" spellcheck="false" hidden></textarea>

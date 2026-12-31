@@ -247,6 +247,7 @@ class Chapter:
     evaluation: dict[str, Any] | None = None
     market: dict[str, Any] = field(default_factory=dict)
     scenes: list[dict[str, Any]] = field(default_factory=list)
+    images: list[dict[str, Any]] = field(default_factory=list)
     outline: dict[str, Any] | None = None
     report: dict[str, Any] = field(default_factory=dict)
 

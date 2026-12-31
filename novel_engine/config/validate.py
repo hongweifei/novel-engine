@@ -185,6 +185,32 @@ def validate_bundle(bundle: ConfigBundle) -> GenreReport:
                         f"动作的关系轴线 {effect.axis} 未在 world.relation_axes 声明",
                     )
                 )
+    visual = bundle.visual
+    if visual.prompting == "tags":
+        tagging = visual.tagging
+        missing = [
+            source for source in tagging.sources if source not in tagging.mapping and source not in tagging.fallback
+        ]
+        if missing:
+            report.issues.append(
+                GenreIssue(
+                    "error",
+                    "tag_mapping_missing",
+                    f"标签式配图缺少词表：{'、'.join(missing)}；请在 visual.tagging.mapping 或 fallback 中补齐",
+                )
+            )
+    if visual.assist:
+        template = visual.assist_template
+        if "{prompt}" not in template or "{task}" not in template:
+            report.issues.append(
+                GenreIssue(
+                    "error",
+                    "assist_template_invalid",
+                    "配图辅助模板必须同时包含 {prompt} 与 {task}",
+                )
+            )
+        if "visual" not in bundle.llm.tasks:
+            report.issues.append(GenreIssue("warning", "assist_uses_default_model", "配图辅助未指定模型，跟随默认模型"))
     llm = bundle.llm
     if not llm.structured_capable:
         tuning = bundle.tuning
