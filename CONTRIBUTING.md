@@ -43,7 +43,7 @@ docs: 补充评审预算说明
 test: 覆盖姓名近形字替换
 ```
 
-一次提交只做一件事。提交不修改版本号与 `CHANGELOG.md`，版本号与变更日志在发布时由 `scripts/release.py` 生成，一个版本包含若干提交。提交前运行：
+一次提交只做一件事。提交包含代码、测试与文档；版本号与变更日志由 `scripts/release.py` 在发布时写入，一个版本包含若干提交。提交前运行：
 
 ```bash
 uv run ruff check novel_engine tests scripts
