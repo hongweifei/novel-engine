@@ -12,6 +12,12 @@ from novel_engine.review.models import PerspectiveReview, ReviewIssue, ReviewRep
 from novel_engine.tuning.editorial import EditorialReviewer
 from novel_engine.tuning.schemas import TuningConfig
 
+FLOOR_FIELDS = {
+    "market": "retention_floor",
+    "editorial": "editorial_floor",
+    "readers": "readers_floor",
+}
+
 
 class ReviewPipeline:
     def __init__(
@@ -51,10 +57,7 @@ class ReviewPipeline:
             for review in perspectives.values()
             if review.comment
         )
-        meets_floor = {
-            name: review.score >= float(getattr(self._tuning.market, f"{name}_floor", 0) or 0)
-            for name, review in perspectives.items()
-        }
+        meets_floor = {name: review.score >= self._floor(name) for name, review in perspectives.items()}
         ship_ready = all(meets_floor.values()) and not any(issue.severity >= 80 for issue in issues)
         return ReviewReport(
             chapter=chapter.number,
@@ -64,6 +67,11 @@ class ReviewPipeline:
             meets_floor=meets_floor,
             ship_ready=ship_ready,
         )
+
+    def _floor(self, perspective: str) -> float:
+        """按视角取分数线，未声明的视角按视角名加后缀查找。"""
+        field = FLOOR_FIELDS.get(perspective, f"{perspective}_floor")
+        return float(getattr(self._tuning.market, field, 0) or 0)
 
     def _market_review(self, chapter: Chapter, protagonist: str) -> PerspectiveReview:
         result = self._market.evaluate(chapter, protagonist)

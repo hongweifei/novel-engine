@@ -160,6 +160,7 @@ def _review_summary(engine: Engine) -> dict[str, Any]:
         "budget": latest.get("budget"),
         "ship_ready": bool(review.get("ship_ready")),
         "meets_floor": review.get("meets_floor") or {},
+        "blocked": dict((engine.meta or {}).get("blocked") or {}),
         "llm_stats": {
             "latest": latest.get("llm_stats"),
             "trend": llm_trend,

@@ -5,6 +5,7 @@ import pytest
 from novel_engine.ai.readers import ReaderReport, ReaderReview
 from novel_engine.core.models import Chapter
 from novel_engine.market.evaluator import MarketResult
+from novel_engine.orchestration.engine import Engine
 from novel_engine.review.budget import BudgetExceeded, BudgetLimits, BudgetTracker
 from novel_engine.review.models import PerspectiveReview, ReviewIssue, ReviewReport
 from novel_engine.review.pipeline import ReviewPipeline
@@ -386,3 +387,11 @@ def test_editorial_issue_maps_to_scene() -> None:
     ReviewPipeline._attach_scene_ids(chapter, [issue])
     assert issue.scene_id == "s1"
     assert issue.suggestion == "rewrite_scene"
+
+
+def test_floor_per_perspective(engine: Engine) -> None:
+    market = engine._tuning.market
+    pipeline = engine._review
+    assert pipeline._floor("market") == market.retention_floor
+    assert pipeline._floor("editorial") == market.editorial_floor
+    assert pipeline._floor("readers") == market.readers_floor
