@@ -183,3 +183,32 @@ def test_outline_mode_keeps_beat_pinning(engine: Engine) -> None:
     engine.bundle.narrative.chapter_source = "outline"
     engine.generate_chapter()
     assert engine.blackboard.get("current_beat_action")
+
+
+def test_goal_progress_reaches_milestone(engine: Engine) -> None:
+    assert engine.runner is not None
+    goals = engine.runner._goals
+    goals.add_progress("lin_mo", "goal_find_truth", 1.5)
+    assert goals.progress("lin_mo", "goal_find_truth") == 1.5
+    assert goals.milestone("lin_mo", "goal_find_truth") is False
+    goals.add_progress("lin_mo", "goal_find_truth", 3)
+    assert goals.milestone("lin_mo", "goal_find_truth") is True
+
+
+def test_simulated_chapter_skips_outline(engine: Engine) -> None:
+    engine.bundle.narrative.chapter_source = "simulated"
+
+    chapter = engine.generate_chapter()
+
+    assert chapter.outline is None
+    assert engine.blackboard.get("current_beat_action") in {None, ""}
+    assert chapter.scenes[0]["situation"]["kind"]
+
+
+def test_simulated_chapter_records_commitments(engine: Engine) -> None:
+    engine.bundle.narrative.chapter_source = "simulated"
+    engine.generate_chapter()
+
+    commitments = engine.blackboard.get("commitments") or []
+    assert commitments
+    assert {item["status"] for item in commitments} == {"resolved"}

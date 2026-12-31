@@ -47,6 +47,8 @@ def build_status(engine: Engine) -> dict[str, Any]:
                     "priority": config.priority,
                     "state": board.get(f"characters.{protagonist}.goals.{config.id}.state", "latent"),
                     "urgency": board.get(f"characters.{protagonist}.goals.{config.id}.urgency", 0),
+                    "progress": board.get(f"characters.{protagonist}.goals.{config.id}.progress", 0),
+                    "target": float((config.completion or {}).get("target", 4)),
                     "taboo": config.taboo,
                 }
             )
@@ -101,6 +103,7 @@ def build_status(engine: Engine) -> dict[str, Any]:
         "memories": memories,
         "flags": board.get("flags", {}) if board else {},
         "scene": board.get("scene", {}) if board else {},
+        "commitments": (board.get("commitments", []) or [])[-20:] if board else [],
         "world": _world_summary(engine, board, bundle),
         "cognition": _cognition(engine, board, bundle),
         "emotion": board.get("emotion", {}) if board else {},

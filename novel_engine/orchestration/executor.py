@@ -86,6 +86,14 @@ class ActionExecutor:
         if is_protagonist:
             self._narrative.record_motif_action(action.action_id, action.style_tags, chapter_no)
         self._apply_effects(action, actor)
+        if is_protagonist and arbitration.dominant is not None:
+            profile = self._bundle.action(action.action_id)
+            affinity = float(profile.goal_affinity.get(arbitration.dominant.id, 0) or 0)
+            failed = bool(action.metadata.get("rejected")) or any(
+                not item.get("success", True) for item in action.metadata.get("negotiations", []) or []
+            )
+            if affinity > 0 and not failed:
+                self._goals.add_progress(actor, arbitration.dominant.id, affinity)
         self._needs.satisfy(actor, action.category)
         ticks = max(1, action.actual_duration)
         interrupted: list[str] = []
