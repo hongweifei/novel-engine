@@ -15,10 +15,10 @@ uv run pytest tests/test_engine.py -q
 | 路径 | 内容 |
 |:--|:--|
 | `tests/test_*.py` | 按领域拆分的测试 |
-| `tests/conftest.py` | 全局环境、测试配置包路径、引擎夹具 |
-| `tests/test_content/content` | 测试配置包，包含堆叠、类型与全局配置 |
+| `tests/conftest.py` | 全局环境、夹具根目录、引擎夹具 |
+| `tests/support.py` | 在临时目录生成最小配置包，包含四个堆叠与全局配置 |
 
-测试配置包是独立副本，不参与发布。修改配置结构后，需要同步更新测试配置包，或者让测试在临时目录里生成新的最小配置。
+测试配置由 `tests/support.py` 在会话开始时生成，不写入仓库，也不参与发布。修改配置结构后，同步更新 `tests/support.py` 里的字典；需要独立配置时，在临时目录生成新的最小堆叠。
 
 ## 断言重点
 

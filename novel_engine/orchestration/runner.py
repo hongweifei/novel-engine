@@ -191,7 +191,6 @@ class ChapterRunner:
                 arbitration.dominant,
                 situation=self._situation,
             )
-            self._register_commitment(scene)
             self._scene_props = self._context.props.snapshot()
             scene_actions = []
             scene_count = 1
@@ -220,6 +219,7 @@ class ChapterRunner:
                 if current_location:
                     scene.location = current_location
                 draft.add_scene(self._framed_scene(scene, frame_prefix, frame_revisit, frame_bare))
+                self._register_commitment(scene)
                 frame_revisit = None
                 frame_bare = False
                 scene_framed = True
@@ -277,7 +277,6 @@ class ChapterRunner:
                     arbitration.dominant,
                     situation=self._situation,
                 )
-                self._register_commitment(scene)
                 self._scene_props = self._context.props.snapshot()
                 scene_framed = False
                 scene_count += 1
@@ -329,7 +328,6 @@ class ChapterRunner:
                     arbitration.dominant,
                     situation=self._situation,
                 )
-                self._register_commitment(scene)
                 self._scene_props = self._context.props.snapshot()
                 scene_framed = False
                 scene_count += 1
@@ -398,6 +396,7 @@ class ChapterRunner:
                 if current_location:
                     scene.location = current_location
                 draft.add_scene(self._framed_scene(scene, frame_prefix, frame_revisit, frame_bare))
+                self._register_commitment(scene)
                 frame_revisit = None
                 frame_bare = False
                 scene_framed = True

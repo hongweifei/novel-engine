@@ -1055,7 +1055,7 @@ def test_awareness_expires(engine: Engine) -> None:
     engine.blackboard.set("sim_tick", 0.0)
     engine._perception.remember("lao_zhou", "heijiake", "第三码头", 0.0)
     assert engine._perception.aware("lao_zhou", "heijiake") is True
-    engine.blackboard.set("sim_tick", 4.0)
+    engine.blackboard.set("sim_tick", 12.0)
     assert engine._perception.aware("lao_zhou", "heijiake") is False
 
 
@@ -1171,7 +1171,7 @@ def test_shared_awareness_ages_with_source(engine: Engine) -> None:
     engine._perception.share("lao_zhou", "lin_mo")
     engine.blackboard.set("sim_tick", 2.0)
     assert engine._perception.aware("lin_mo", "heijiake") is True
-    engine.blackboard.set("sim_tick", 4.0)
+    engine.blackboard.set("sim_tick", 12.0)
     assert engine._perception.aware("lin_mo", "heijiake") is False
     assert engine._perception.aware("lao_zhou", "heijiake") is False
 

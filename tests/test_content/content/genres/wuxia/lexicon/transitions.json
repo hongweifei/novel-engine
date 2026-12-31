@@ -1,8 +1,0 @@
-{
-  "default": [
-    "……{time}，{location}。",
-    "等他再抬头，已经是{time}的{location}。",
-    "脚步声在{location}停下。",
-    "{time}，他到了{location}。"
-  ]
-}

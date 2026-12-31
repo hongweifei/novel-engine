@@ -13,12 +13,13 @@ from novel_engine.expression.llm_renderer import LLMResponseError
 from novel_engine.visual.assets import Asset, AssetLibrary
 from novel_engine.visual.generator import ImageGenerator, ImageResponseError, request_image
 from novel_engine.visual.prompts import chapter_prompt, cover_prompt, scene_prompt
+from tests.support import ROOT as CONTENT_ROOT
 
 PNG = base64.b64encode(b"\x89PNG fake").decode("ascii")
 
 
 def _bundle(tmp_path: Path):
-    repository = ConfigRepository(Path(__file__).resolve().parent / "test_content" / "content" / "stacks")
+    repository = ConfigRepository(CONTENT_ROOT / "stacks")
     bundle = repository.load_stack("noir")
     bundle.visual.enabled = True
     return bundle

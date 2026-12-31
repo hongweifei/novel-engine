@@ -8,8 +8,7 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 
 from novel_engine.access.app import Runtime, create_app
-
-CONTENT_ROOT = Path(__file__).resolve().parent / "test_content" / "content"
+from tests.support import ROOT as CONTENT_ROOT
 
 
 def _client(tmp_path: Path) -> TestClient:
