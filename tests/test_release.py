@@ -92,7 +92,7 @@ def test_release_notes_reject_missing_version() -> None:
 
 def test_version_numbers_are_consistent() -> None:
     result = subprocess.run(
-        [sys.executable, "scripts/check_release.py"],
+        [sys.executable, "scripts/check_release.py", "--tag", ""],
         cwd=ROOT,
         capture_output=True,
         text=True,
