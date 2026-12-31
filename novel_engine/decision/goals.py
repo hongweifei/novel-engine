@@ -73,6 +73,7 @@ class GoalSystem:
                 {
                     "state": state,
                     "urgency": round(urgency, 2),
+                    "progress": board.get(f"characters.{character_id}.goals.{config.id}.progress", 0.0),
                     "last_dominant_chapter": int(
                         board.get(f"characters.{character_id}.goals.{config.id}.last_dominant_chapter", -999) or -999
                     ),
@@ -196,6 +197,29 @@ class GoalSystem:
 
     def get_state(self, goal_id: str) -> str | None:
         return self.get_field(goal_id, "state")
+
+    def add_progress(self, character_id: str, goal_id: str, amount: float) -> float:
+        key = f"characters.{character_id}.goals.{goal_id}.progress"
+        current = float(self._blackboard.get(key, 0) or 0)
+        value = round(current + max(0.0, float(amount)), 2)
+        self._blackboard.set(key, value)
+        return value
+
+    def progress(self, character_id: str, goal_id: str) -> float:
+        return float(self._blackboard.get(f"characters.{character_id}.goals.{goal_id}.progress", 0) or 0)
+
+    def target(self, goal_id: str) -> float:
+        owner = self._find_owner(goal_id)
+        if owner is None:
+            return 0.0
+        config = next((item for item in self._bundle.character(owner).goals if item.id == goal_id), None)
+        if config is None:
+            return 0.0
+        return float((config.completion or {}).get("target", 4))
+
+    def milestone(self, character_id: str, goal_id: str) -> bool:
+        target = self.target(goal_id)
+        return target > 0 and self.progress(character_id, goal_id) >= target
 
     def _find_owner(self, goal_id: str) -> str | None:
         for character in self._bundle.characters.values():
