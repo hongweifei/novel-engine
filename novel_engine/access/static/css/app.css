@@ -1180,7 +1180,7 @@ input[type="range"]::-webkit-slider-thumb {
   margin: 0 0 1.05em;
 }
 
-.chapter-text p:first-of-type::first-letter {
+.chapter-text p.lead::first-letter {
   float: left;
   font-size: 3.1em;
   line-height: 0.86;
@@ -4037,10 +4037,6 @@ body[data-theme="paper"] .config-editor textarea {
 .chapter-edit-actions {
   display: flex;
   gap: 6px;
-}
-
-.paragraph-edit-slot {
-  margin: 12px 0;
 }
 
 .paragraph-edit {

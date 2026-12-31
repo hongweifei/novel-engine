@@ -305,7 +305,7 @@ async function saveEdit() {
     state.currentChapter = updated;
     state.editing = false;
     await refreshAll();
-    $("#reader").scrollTop = 0;
+    document.querySelector("#reader")?.scrollTo({ top: 0, behavior: "instant" });
     toast("章节已保存", "success");
   } catch (error) {
     toast(error.message, "error");
@@ -677,8 +677,7 @@ function bindStaticEvents() {
     if (!editor) return;
     editor.focus();
     editor.setSelectionRange(0, 0);
-    $("#reader").scrollTop = 0;
-    $("#chapter-view")?.scrollIntoView({ block: "start" });
+    document.querySelector("#reader")?.scrollTo({ top: 0, behavior: "instant" });
   });
   $("#btn-save").addEventListener("click", saveEdit);
   $("#btn-cancel-edit").addEventListener("click", cancelEdit);

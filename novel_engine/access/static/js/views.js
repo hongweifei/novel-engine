@@ -199,7 +199,14 @@ function renderArcCard() {
   `;
 }
 
+function setScroll(element, top) {
+  if (!element) return;
+  element.scrollTo({ top, behavior: "instant" });
+}
+
 export function renderReader() {
+  const scroller = $("#reader");
+  const position = scroller ? scroller.scrollTop : 0;
   const live = state.live;
   const chapter = state.currentChapter;
   const showLive = Boolean(live && !state.manualSelection);
@@ -277,13 +284,17 @@ export function renderReader() {
             )}</figcaption></figure>`,
         )
         .join("");
-      return `<p data-paragraph="${index}" title="双击编辑这一段">${esc(paragraph)}</p>${figures}`;
+      const edit = state.paragraphEdit;
+      if (edit && edit.index === index) return `${paragraphEditor(index, edit.value)}${figures}`;
+      const lead = index === 0 ? ' class="lead"' : "";
+      return `<p data-paragraph="${index}"${lead} title="双击编辑这一段">${esc(paragraph)}</p>${figures}`;
     })
     .join("");
   $("#chapter-footer").innerHTML = renderChapterFooter(chapter);
   $("#chapter-text").hidden = state.editing;
   $("#chapter-footer").hidden = state.editing;
-  renderParagraphEdit(chapter);
+  if (state.paragraphEdit) bindParagraphEditor(chapter);
+  setScroll(scroller, position);
   if (state.editing) {
     const editor = $("#chapter-editor");
     editor.hidden = false;
@@ -380,40 +391,42 @@ export function renderEditToolbar(chapter) {
   $("#btn-edit-restore").disabled = value === chapter.text;
 }
 
-function renderParagraphEdit(chapter) {
-  const box = $("#paragraph-edit");
-  const edit = state.paragraphEdit;
-  if (!edit) {
-    box.hidden = true;
-    box.innerHTML = "";
-    return;
-  }
-  box.hidden = false;
-  box.innerHTML = `
-    <div class="paragraph-edit">
-      <div class="paragraph-edit-head"><b>第 ${edit.index + 1} 段</b><span>${fmtNumber(
-        countWords(edit.value),
+function paragraphEditor(index, value) {
+  return `
+    <div class="paragraph-edit" data-edit-index="${index}">
+      <div class="paragraph-edit-head"><b>第 ${index + 1} 段</b><span>${fmtNumber(
+        countWords(value),
       )} 字</span></div>
-      <textarea id="paragraph-edit-text" spellcheck="false">${esc(edit.value)}</textarea>
+      <textarea id="paragraph-edit-text" spellcheck="false">${esc(value)}</textarea>
       <div class="paragraph-edit-actions">
         <button class="primary-btn small" id="paragraph-edit-save" type="button">保存这一段</button>
         <button class="ghost-btn small" id="paragraph-edit-cancel" type="button">取消</button>
       </div>
-    </div>
-  `;
+    </div>`;
+}
+
+function bindParagraphEditor(chapter) {
+  const edit = state.paragraphEdit;
   const field = $("#paragraph-edit-text");
-  field.value = edit.value;
-  field.focus();
-  field.setSelectionRange(field.value.length, field.value.length);
+  if (!edit || !field) return;
+  field.focus({ preventScroll: true });
+  field.setSelectionRange(0, 0);
+  field.addEventListener("input", () => {
+    const head = field.closest(".paragraph-edit").querySelector(".paragraph-edit-head span");
+    if (head) head.textContent = `${fmtNumber(countWords(field.value))} 字`;
+    state.paragraphEdit = { ...edit, value: field.value };
+  });
   const submit = () => {
     window.dispatchEvent(
-      new CustomEvent("chapter:paragraph", { detail: { index: edit.index, text: field.value } }),
+      new CustomEvent("chapter:paragraph", {
+        detail: { index: edit.index, text: field.value },
+      }),
     );
   };
   $("#paragraph-edit-save").addEventListener("click", submit);
   $("#paragraph-edit-cancel").addEventListener("click", () => {
     state.paragraphEdit = null;
-    renderParagraphEdit(chapter);
+    renderReader();
   });
   field.addEventListener("keydown", (event) => {
     if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
@@ -423,7 +436,7 @@ function renderParagraphEdit(chapter) {
     if (event.key === "Escape") {
       event.preventDefault();
       state.paragraphEdit = null;
-      renderParagraphEdit(chapter);
+      renderReader();
     }
   });
 }
