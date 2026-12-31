@@ -43,7 +43,7 @@ docs: 补充评审预算说明
 test: 覆盖姓名近形字替换
 ```
 
-一次提交只做一件事。提交前运行：
+一次提交只做一件事。提交不修改版本号与 `CHANGELOG.md`，版本号与变更日志在发布时由 `scripts/release.py` 生成，一个版本包含若干提交。提交前运行：
 
 ```bash
 uv run ruff check novel_engine tests scripts
@@ -69,7 +69,8 @@ uv run novel-engine genre --stack your-genre --stacks path/to/stacks
 
 ## 提交拉取请求
 
+- 拉取请求标题使用 Conventional Commits，例如 `feat: 增加场景时钟`。
 - 说明解决的问题、改动范围与验证方式。
 - 关联相关议题。
-- 保持提交历史线性，合并前压缩无关提交。
+- 保持提交历史线性，合并时压缩无关提交。
 - 不提交 `projects/`、`outputs/`、`.cache/`、`.scratch/` 等运行数据。
