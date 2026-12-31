@@ -58,7 +58,7 @@ class WorldSimulation:
         self._intents = context.intents or IntentModel(self._bundle, self._board)
         context.intents = self._intents
         self._scheduler = TickScheduler(self._board, seed=self._bundle.meta.seed)
-        self._resolver = TurnResolver(self._bundle.world.conflict)
+        self._resolver = TurnResolver(self._bundle.world.conflict, acquire=self._acquire)
         self._reactions = ReactionSystem(
             self._bundle,
             self._board,
@@ -122,6 +122,21 @@ class WorldSimulation:
         """注销模拟持有的监听，供引擎重建时调用。"""
         self._relations.close()
         self._intents.close()
+
+    def _acquire(self, turn: PlannedTurn) -> str | None:
+        """敌对行动需要能看见目标。目标完全遮蔽时无法锁定，转为重规划。"""
+        action = turn.action
+        if not is_hostile(action.category) or not action.target_id:
+            return None
+        actor = turn.character_id
+        target = action.target_id
+        if target == actor or target not in self._bundle.characters:
+            return None
+        if self._board.location(actor) != self._board.location(target):
+            return None
+        if self._perception.cover(actor, target) >= 1.0:
+            return "目标被遮蔽，无法锁定"
+        return None
 
     def _advance_world(self, ticks: float, report: SimulationReport) -> None:
         if ticks <= 0:

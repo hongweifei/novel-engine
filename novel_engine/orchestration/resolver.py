@@ -2,12 +2,16 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
 from novel_engine.config.schemas import ConflictConfig
 from novel_engine.core.action_categories import is_hostile, is_movement
 from novel_engine.core.models import ActionResult
+
+Acquire = Callable[["PlannedTurn"], "str | None"]
+"""锁定判定：返回空表示可以执行，返回字符串表示中断理由。"""
 
 
 @dataclass
@@ -33,8 +37,9 @@ def overlaps(first: PlannedTurn, second: PlannedTurn) -> bool:
 
 
 class TurnResolver:
-    def __init__(self, settings: ConflictConfig | None = None) -> None:
+    def __init__(self, settings: ConflictConfig | None = None, acquire: Acquire | None = None) -> None:
         self._settings = settings or ConflictConfig()
+        self._acquire = acquire
 
     def resolve(self, turns: list[PlannedTurn]) -> list[PlannedTurn]:
         ordered = sorted(turns, key=lambda turn: (-turn.priority, turn.character_id))
@@ -42,6 +47,14 @@ class TurnResolver:
         claimed_objects: dict[tuple[str, str], PlannedTurn] = {}
         destinations: dict[str, list[PlannedTurn]] = {}
         for turn in ordered:
+            if turn.interrupted:
+                continue
+            if self._acquire is not None:
+                reason = self._acquire(turn)
+                if reason:
+                    turn.interrupted = True
+                    turn.reason = reason
+                    continue
             action = turn.action
             claim = action.params.get("claim") or action.metadata.get("claim")
             if isinstance(claim, dict) and str(claim.get("id", "")):

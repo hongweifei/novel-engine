@@ -946,3 +946,84 @@ def test_place_occluder_effect_writes_openings(engine: Engine) -> None:
     engine._simulation._executor._apply_effects(action, "lao_zhou")
     assert engine._world.map.occlusion.get("gate").openings[0].width == 2.0
     assert engine._world.map.visible_between("第三码头", "废弃仓库")
+
+
+def _hostile_turn(engine: Engine, actor: str, target: str) -> object:
+    from novel_engine.orchestration.resolver import PlannedTurn
+
+    return PlannedTurn(
+        character_id=actor,
+        priority=1,
+        action=ActionResult("investigate", actor, category="combat", target_id=target),
+        plan=None,
+        arbitration=None,
+        scene={},
+    )
+
+
+def test_fully_concealed_target_cannot_be_locked(engine: Engine) -> None:
+    _duel(engine)
+    engine._world.place_occluder(
+        "wall",
+        x=5.0,
+        y=0.0,
+        length=8.0,
+        width=8.0,
+        height=2.0,
+        base=0.0,
+        opacity={"sight": 1.0},
+    )
+    reason = engine._simulation._acquire(_hostile_turn(engine, "lao_zhou", "heijiake"))
+    assert reason == "目标被遮蔽，无法锁定"
+
+
+def test_open_target_can_be_locked(engine: Engine) -> None:
+    _duel(engine)
+    assert engine._simulation._acquire(_hostile_turn(engine, "lao_zhou", "heijiake")) is None
+
+
+def test_partial_cover_can_be_locked(engine: Engine) -> None:
+    _duel(engine)
+    engine._world.place_occluder(
+        "banner",
+        x=5.0,
+        y=0.0,
+        length=0.1,
+        width=0.1,
+        height=0.7,
+        base=1.0,
+        opacity={"sight": 1.0},
+    )
+    assert 0.0 < engine._world.map.cover("lao_zhou", "heijiake") < 1.0
+    assert engine._simulation._acquire(_hostile_turn(engine, "lao_zhou", "heijiake")) is None
+
+
+def test_self_target_skips_lock(engine: Engine) -> None:
+    _duel(engine)
+    engine._world.place_occluder(
+        "wall",
+        x=5.0,
+        y=0.0,
+        length=8.0,
+        width=8.0,
+        height=2.0,
+        base=0.0,
+        opacity={"sight": 1.0},
+    )
+    assert engine._simulation._acquire(_hostile_turn(engine, "lao_zhou", "lao_zhou")) is None
+
+
+def test_cross_location_target_skips_lock(engine: Engine) -> None:
+    _duel(engine)
+    engine.blackboard.set("characters.heijiake.current.location", "废弃仓库")
+    engine._world.place_occluder(
+        "wall",
+        x=5.0,
+        y=0.0,
+        length=8.0,
+        width=8.0,
+        height=2.0,
+        base=0.0,
+        opacity={"sight": 1.0},
+    )
+    assert engine._simulation._acquire(_hostile_turn(engine, "lao_zhou", "heijiake")) is None
