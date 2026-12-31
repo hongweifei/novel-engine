@@ -19,6 +19,8 @@ from novel_engine.world.schedules import ScheduleSystem
 from novel_engine.world.time import WorldTime
 from novel_engine.world.weather import WeatherSystem
 
+DEFAULT_COVER_HIDE_ABOVE = 0.8
+
 
 class WorldLayer:
     def __init__(self, bundle: ConfigBundle, blackboard: Blackboard, rng: Rng | None = None) -> None:
@@ -137,6 +139,15 @@ class WorldLayer:
 
     def attenuation(self, start: str, target: str, medium: str) -> float:
         return self.map.attenuation(start, target, medium)
+
+    def cover(self, observer: str, target: str) -> float:
+        """目标轮廓被遮蔽的比例。"""
+        return self.map.cover(observer, target)
+
+    def hide_above(self) -> float:
+        """覆盖率超过该值时，敌对行动按不可见处理。"""
+        config = self._bundle.world.perception or {}
+        return float(config.get("cover_hide_above", DEFAULT_COVER_HIDE_ABOVE))
 
     def _expire_occluders(self) -> None:
         """移除到期的遮蔽体，并广播它们的消失。"""

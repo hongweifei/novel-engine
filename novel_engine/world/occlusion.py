@@ -18,6 +18,30 @@ PATH = "world.occluders"
 
 
 @dataclass(frozen=True)
+class CoverProfile:
+    """目标轮廓尺寸，用于换算遮蔽比例。"""
+
+    height: float = 1.8
+    width: float = 0.6
+
+
+def _overlap(first: tuple[float, float], second: tuple[float, float]) -> float:
+    return max(0.0, min(first[1], second[1]) - max(first[0], second[0]))
+
+
+COVER_EPSILON = 1e-9
+
+
+def _snap(coverage: float) -> float:
+    """把浮点噪声吸附到端点，避免刚好完全遮蔽时判成部分遮蔽。"""
+    if coverage <= COVER_EPSILON:
+        return 0.0
+    if coverage >= 1.0 - COVER_EPSILON:
+        return 1.0
+    return coverage
+
+
+@dataclass(frozen=True)
 class Drift:
     path: tuple[tuple[float, float], ...]
     speed: float = 1.0
@@ -331,3 +355,54 @@ class OcclusionField:
             for occluder in self.all(tick)
             if occluder.opacity_for(medium) > 0.0 and self._covers(occluder, first, second, first_z, second_z, medium)
         )
+
+    def cover(
+        self,
+        first: tuple[float, float],
+        second: tuple[float, float],
+        first_z: float,
+        second_z: float,
+        profile: CoverProfile | None = None,
+        tick: float | None = None,
+    ) -> float:
+        """目标轮廓被遮蔽体遮住的比例，范围零到一。
+
+        目标按身高与肩宽张成角矩形，遮蔽体按半径与高度张成角矩形，两者在水平与垂直两个方向
+        求交集占目标轮廓的比例，多个遮蔽体按补集累乘。
+        """
+        body = profile or CoverProfile()
+        delta_x = second[0] - first[0]
+        delta_y = second[1] - first[1]
+        distance = math.hypot(delta_x, delta_y)
+        if distance <= 0.0:
+            return 0.0
+        bearing = math.atan2(delta_x, delta_y)
+        half_width = math.atan((body.width * 0.5) / distance)
+        width_span = half_width * 2.0
+        height_top = math.atan((second_z - first_z) / distance)
+        height_bottom = math.atan((second_z - body.height - first_z) / distance)
+        height_span = height_top - height_bottom
+        if width_span <= 0.0 or height_span <= 0.0:
+            return 0.0
+        target_width = (bearing - half_width, bearing + half_width)
+        target_height = (height_bottom, height_top)
+        remaining = 1.0
+        for occluder in self.all(tick):
+            if occluder.opacity_for("sight") <= 0.0:
+                continue
+            if not self._covers(occluder, first, second, first_z, second_z, "sight"):
+                continue
+            offset_x = occluder.x - first[0]
+            offset_y = occluder.y - first[1]
+            gap = math.hypot(offset_x, offset_y)
+            if gap <= 0.0:
+                continue
+            occluder_bearing = math.atan2(offset_x, offset_y)
+            occluder_half = math.atan(occluder.radius / gap)
+            occluder_top = math.atan((occluder.base + occluder.height - first_z) / gap)
+            occluder_bottom = math.atan((occluder.base - first_z) / gap)
+            width_share = _overlap(target_width, (occluder_bearing - occluder_half, occluder_bearing + occluder_half))
+            height_share = _overlap(target_height, (occluder_bottom, occluder_top))
+            share = width_share / width_span * height_share / height_span
+            remaining *= 1.0 - max(0.0, min(1.0, share))
+        return _snap(1.0 - remaining)

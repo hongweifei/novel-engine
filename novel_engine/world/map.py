@@ -11,7 +11,10 @@ from novel_engine.config.schemas import WorldMapLocation
 from novel_engine.core.blackboard import Blackboard
 from novel_engine.core.listeners import ListenerScope
 from novel_engine.core.locations import location_type
-from novel_engine.world.occlusion import OcclusionField
+from novel_engine.world.occlusion import CoverProfile, OcclusionField
+
+DEFAULT_BODY_HEIGHT = 1.8
+DEFAULT_BODY_WIDTH = 0.6
 
 
 class WorldMap:
@@ -75,6 +78,48 @@ class WorldMap:
         if item is None:
             return None
         return (float(item.x), float(item.y))
+
+    def point(self, entity: str) -> tuple[float, float] | None:
+        """角色或地点的平面坐标。角色未声明坐标时取所在地点。"""
+        current = self._blackboard.get(f"characters.{entity}.current")
+        if isinstance(current, dict):
+            x = current.get("x")
+            y = current.get("y")
+            if x is not None and y is not None:
+                return (float(x), float(y))
+            return self.coordinates(str(current.get("location", "")))
+        return self.coordinates(entity)
+
+    def entity_location(self, entity: str) -> str:
+        current = self._blackboard.get(f"characters.{entity}.current")
+        if isinstance(current, dict):
+            return str(current.get("location", ""))
+        return entity
+
+    def cover_profile(self) -> CoverProfile:
+        """目标轮廓尺寸，取自感知配置。"""
+        config = self._bundle.world.perception or {}
+        return CoverProfile(
+            height=float(config.get("body_height", DEFAULT_BODY_HEIGHT)),
+            width=float(config.get("body_width", DEFAULT_BODY_WIDTH)),
+        )
+
+    def cover(
+        self,
+        observer: str,
+        target: str,
+        profile: CoverProfile | None = None,
+        eye_height: float = 1.6,
+        target_eye_height: float = 1.6,
+    ) -> float:
+        """目标轮廓的遮蔽比例。观察者与目标都可以是角色或地点。"""
+        first = self.point(observer)
+        second = self.point(target)
+        if first is None or second is None:
+            return 0.0
+        source_z = self.elevation(self.entity_location(observer)) + eye_height
+        target_z = self.elevation(self.entity_location(target)) + target_eye_height
+        return self.occlusion.cover(first, second, source_z, target_z, profile or self.cover_profile())
 
     def elevation(self, location: str) -> float:
         item = self._location(location)

@@ -483,7 +483,10 @@ class ActionExecutor:
                 keep=list(transition.keep),
                 migrate=list(transition.migrate),
             )
-        if is_visible(action.category):
+        cover = self._cover(action)
+        if cover > 0.0:
+            action.metadata["cover"] = round(cover, 4)
+        if is_visible(action.category) and cover < self._world.hide_above():
             self._world.broadcast(
                 WorldEvent(
                     event_id=f"ev_{self._board.sim_tick()}_{action.action_id}",
@@ -503,6 +506,12 @@ class ActionExecutor:
                     owned.remove(item)
             self._board.set(f"characters.{action.character_id}.current.items", owned)
         self._update_scene_after_action(action)
+
+    def _cover(self, action: ActionResult) -> float:
+        """目标轮廓被遮蔽的比例，没有目标时为零。"""
+        if not action.target_id:
+            return 0.0
+        return self._world.cover(str(action.character_id), action.target_id)
 
     def _negotiate(self, effect: Any, action: ActionResult, actor: str, target: str) -> dict:
         tracker = NegotiationTracker(self._board)

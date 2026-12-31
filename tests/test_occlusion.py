@@ -330,3 +330,139 @@ def test_drift_round_trip() -> None:
     restored = Drift.from_dict(drift.to_dict())
     assert restored == drift
     assert restored.position(3.0) == drift.position(3.0)
+
+
+def _duel(engine: Engine) -> None:
+    """两个角色站在同一地点，中间隔着十步。"""
+    _layout(engine)
+    for character_id, x in (("lao_zhou", 0.0), ("heijiake", 10.0)):
+        engine.blackboard.set(f"characters.{character_id}.current.location", "第三码头")
+        engine.blackboard.set(f"characters.{character_id}.current.x", x)
+        engine.blackboard.set(f"characters.{character_id}.current.y", 0.0)
+
+
+def test_cover_is_zero_without_occluders(engine: Engine) -> None:
+    _duel(engine)
+    assert engine._world.map.cover("lao_zhou", "heijiake") == 0.0
+
+
+def test_cover_full_behind_wide_occluder(engine: Engine) -> None:
+    _duel(engine)
+    engine._world.place_occluder("wall", 5.0, 0.0, 5.0, 2.0, 0.0, {"sight": 1.0})
+    assert engine._world.map.cover("lao_zhou", "heijiake") == 1.0
+
+
+def test_cover_partial_for_raised_occluder(engine: Engine) -> None:
+    _duel(engine)
+    engine._world.place_occluder("banner", 5.0, 0.0, 1.0, 0.7, 1.0, {"sight": 1.0})
+    cover = engine._world.map.cover("lao_zhou", "heijiake")
+    assert 0.0 < cover < 1.0
+
+
+def test_cover_zero_when_occluder_off_line(engine: Engine) -> None:
+    _duel(engine)
+    engine._world.place_occluder("crate", 5.0, 10.0, 1.0, 2.0, 0.0, {"sight": 1.0})
+    assert engine._world.map.cover("lao_zhou", "heijiake") == 0.0
+
+
+def test_cover_combines_several_occluders(engine: Engine) -> None:
+    _duel(engine)
+    engine._world.place_occluder("banner", 3.0, 0.0, 0.05, 0.7, 1.0, {"sight": 1.0})
+    single = engine._world.map.cover("lao_zhou", "heijiake")
+    engine._world.place_occluder("awning", 7.0, 0.0, 0.05, 0.7, 1.0, {"sight": 1.0})
+    combined = engine._world.map.cover("lao_zhou", "heijiake")
+    assert combined > single
+
+
+def test_cover_uses_character_coordinates(engine: Engine) -> None:
+    _duel(engine)
+    engine._world.place_occluder("crowd", 5.0, 0.0, 1.0, 2.0, 0.0, {"sight": 1.0})
+    assert engine._world.map.cover("lao_zhou", "heijiake") == 1.0
+    engine.blackboard.set("characters.heijiake.current.x", 0.0)
+    engine.blackboard.set("characters.heijiake.current.y", 10.0)
+    assert engine._world.map.cover("lao_zhou", "heijiake") == 0.0
+
+
+def test_cover_report_includes_coverage(engine: Engine) -> None:
+    _layout(engine)
+    engine.blackboard.set("characters.lao_zhou.current.location", "第三码头")
+    engine.blackboard.set("in_game_time.phase", "昼")
+    engine._world.place_occluder("crowd", 5.0, 0.0, 5.0, 2.0, 0.0, {"sight": 1.0})
+    report = engine._perception.occlusion("lao_zhou", "废弃仓库")
+    assert report["coverage"] == 1.0
+    assert report["sight"] == 0.0
+
+
+def _sight_only(engine: Engine, cover_weight: float) -> None:
+    engine.bundle.world.weather.enabled = False
+    engine.bundle.world.world_map.locations["第三码头"].connections["废弃仓库"] = 1
+    engine.bundle.world.world_map.locations["废弃仓库"].connections["第三码头"] = 1
+    engine._world.map.reload()
+    engine.bundle.world.perception.update(
+        {"hearing_range": 0, "scent_range": 0, "night_penalty": 0, "cover_weight": cover_weight}
+    )
+    engine.bundle.characters["lao_zhou"].perception = {}
+    engine.blackboard.set("characters.lao_zhou.current.location", "第三码头")
+    engine.blackboard.set("characters.heijiake.current.location", "废弃仓库")
+    engine.blackboard.set("characters.lao_zhou.current.alertness", 1.0)
+    engine.blackboard.set("in_game_time.phase", "昼")
+    engine._perception.reload()
+
+
+def test_cover_without_weight_keeps_judgement(engine: Engine) -> None:
+    _layout(engine)
+    _sight_only(engine, 0.0)
+    engine._world.place_occluder("banner", 5.0, 0.0, 1.0, 0.7, 1.0, {"sight": 0.7})
+    event = {"type": "npc_action", "source": "heijiake", "location": "废弃仓库", "loudness": 1.0}
+    assert engine._perception._visible("lao_zhou", event)
+
+
+def test_cover_raises_sight_threshold(engine: Engine) -> None:
+    _layout(engine)
+    _sight_only(engine, 2.0)
+    engine._world.place_occluder("banner", 5.0, 0.0, 1.0, 0.7, 1.0, {"sight": 0.7})
+    event = {"type": "npc_action", "source": "heijiake", "location": "废弃仓库", "loudness": 1.0}
+    assert not engine._perception._visible("lao_zhou", event)
+
+
+def test_scene_state_reports_cover(engine: Engine) -> None:
+    from novel_engine.world.scene_state import build_scene_state
+
+    _duel(engine)
+    engine._world.place_occluder("crowd", 5.0, 0.0, 5.0, 2.0, 0.0, {"sight": 1.0})
+    engine.blackboard.set("scene.target", "heijiake")
+    scene = build_scene_state(engine.bundle, engine.blackboard, engine._world, "lao_zhou")
+    assert scene["cover"] == 1.0
+
+
+def _hostile(engine: Engine) -> ActionResult:
+    return ActionResult("investigate", "lao_zhou", category="investigation", target_id="heijiake")
+
+
+def test_concealed_action_stays_silent(engine: Engine) -> None:
+    _duel(engine)
+    engine._world.place_occluder("crowd", 5.0, 0.0, 5.0, 2.0, 0.0, {"sight": 1.0})
+    action = _hostile(engine)
+    engine._simulation._executor._apply_effects(action, "lao_zhou")
+    events = [item for item in engine.blackboard.get("world_events", []) if item["type"] == "action_visible"]
+    assert events == []
+    assert action.metadata["cover"] == 1.0
+
+
+def test_open_action_is_broadcast(engine: Engine) -> None:
+    _duel(engine)
+    action = _hostile(engine)
+    engine._simulation._executor._apply_effects(action, "lao_zhou")
+    events = [item for item in engine.blackboard.get("world_events", []) if item["type"] == "action_visible"]
+    assert len(events) == 1
+    assert "cover" not in action.metadata
+
+
+def test_partial_cover_still_broadcasts(engine: Engine) -> None:
+    _duel(engine)
+    engine._world.place_occluder("banner", 5.0, 0.0, 1.0, 0.7, 1.0, {"sight": 1.0})
+    action = _hostile(engine)
+    engine._simulation._executor._apply_effects(action, "lao_zhou")
+    events = [item for item in engine.blackboard.get("world_events", []) if item["type"] == "action_visible"]
+    assert len(events) == 1
+    assert 0.0 < action.metadata["cover"] < 1.0

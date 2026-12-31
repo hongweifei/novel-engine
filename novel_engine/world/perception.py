@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from novel_engine.core.listeners import ListenerScope
+from novel_engine.world.occlusion import CoverProfile
 
 BASE_SCENT_TYPES = (
     "blood",
@@ -22,6 +23,10 @@ DEFAULTS = {
     "hearing_range": 2,
     "scent_range": 0,
     "night_penalty": 1,
+    "cover_weight": 1.0,
+    "cover_hide_above": 0.8,
+    "body_height": 1.8,
+    "body_width": 0.6,
     "medium_thresholds": {"sight": 0.2, "sound": 0.05, "scent": 0.01},
 }
 
@@ -95,15 +100,15 @@ class PerceptionSystem:
         event_location = str(event.get("location", ""))
         observer_location = self._board.location(character_id)
         distance = self._map.distance(event_location, observer_location)
-        if distance <= 0:
-            return True
         ranges = self.ranges(character_id)
         thresholds = self._thresholds()
+        coverage = self.cover(character_id, str(event.get("source", "")))
         facing = str(self._board.get(f"characters.{character_id}.current.facing", "") or "")
         facing_enabled = bool(getattr(self._bundle.world, "facing_enabled", False))
         eye_height, target_eye_height, fov = self._sight_params(character_id)
         if (
             distance <= ranges["sight"]
+            and coverage < 1.0
             and self._map.sight_signal(
                 observer_location,
                 event_location,
@@ -114,7 +119,7 @@ class PerceptionSystem:
                 target_eye_height=target_eye_height,
                 fov=fov,
             )
-            >= thresholds["sight"]
+            >= thresholds["sight"] * (1.0 + self._cover_weight() * coverage)
         ):
             return True
         loudness = float(event.get("loudness", 1.0) or 1.0)
@@ -136,6 +141,23 @@ class PerceptionSystem:
     def _thresholds(self) -> dict[str, float]:
         configured = dict(self._config.get("medium_thresholds", {}) or {})
         return {**DEFAULTS["medium_thresholds"], **configured}
+
+    def _cover_weight(self) -> float:
+        return float(self._config.get("cover_weight", DEFAULTS["cover_weight"]))
+
+    def cover_profile(self) -> CoverProfile:
+        return self._map.cover_profile()
+
+    def cover(self, observer: str, target: str) -> float:
+        """观察者看到目标时，目标轮廓被遮蔽的比例。"""
+        if not observer or not target or observer == target:
+            return 0.0
+        eye_height, target_eye_height, _ = self._sight_params(observer)
+        return self._map.cover(observer, target, self.cover_profile(), eye_height, target_eye_height)
+
+    def hide_above(self) -> float:
+        """覆盖率超过该值时，敌对行动按不可见处理。"""
+        return float(self._config.get("cover_hide_above", DEFAULTS["cover_hide_above"]))
 
     def _sight_hops(self) -> int:
         return int(getattr(self._bundle.world, "sight_hops", 1) or 1)
@@ -163,6 +185,7 @@ class PerceptionSystem:
             "sight": 0.0,
             "sound": 0.0,
             "scent": 0.0,
+            "coverage": 0.0,
             "blockers": [],
         }
         if distance <= 0 or distance > max(ranges["sight"], ranges["hearing"], ranges["scent"]):
@@ -172,5 +195,6 @@ class PerceptionSystem:
         report["sight"] = self._map.attenuation(observer, target, "sight", eye_height, target_eye_height)
         report["sound"] = self._map.attenuation(observer, target, "sound")
         report["scent"] = self._map.attenuation(observer, target, "scent")
+        report["coverage"] = self.cover(character_id, target)
         report["blockers"] = list(self._map.blockers(observer, target, "sight", eye_height, target_eye_height))
         return report

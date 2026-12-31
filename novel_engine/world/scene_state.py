@@ -20,6 +20,7 @@ def build_scene_state(
     present = world.get_present_characters(location) if world else []
     participants = [blackboard.name(character_id) for character_id in present]
     scene = dict(blackboard.scene())
+    target = str(scene.get("target", ""))
     scene.update(
         {
             "location": location,
@@ -29,7 +30,8 @@ def build_scene_state(
             "character_state": list(current.get("status_effects", []) or []),
             "action_category": str(scene.get("action_category", "")),
             "text": str(scene.get("text", "")),
-            "target": scene.get("target", ""),
+            "target": target,
+            "cover": round(world.map.cover(protagonist, target), 4) if world and target else 0.0,
         }
     )
     return scene
