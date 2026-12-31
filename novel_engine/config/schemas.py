@@ -771,6 +771,8 @@ class SceneSettingsConfig(FlexibleModel):
     clues_per_scene: int = 2
     completion_flag: str = ""
     completion_action: str = ""
+    situation_boost: float = Field(default=1.6, ge=1.0, le=4.0)
+    situation_probe_ticks: int = Field(default=2, ge=1, le=12)
 
 
 class ObstacleRuleConfig(FlexibleModel):
@@ -799,11 +801,16 @@ class SceneTextConfig(FlexibleModel):
     exit_texts: list[str] = Field(default_factory=list)
     transition_templates: list[str] = Field(default_factory=list)
     category_labels: dict[str, str] = Field(default_factory=dict)
+    situation_goals: dict[str, list[str]] = Field(default_factory=dict)
+    situation_obstacles: dict[str, list[str]] = Field(default_factory=dict)
+    situation_turns: dict[str, list[str]] = Field(default_factory=dict)
+    situation_exits: dict[str, list[str]] = Field(default_factory=dict)
 
 
 class NarrativeConfig(FlexibleModel):
     phases: list[PhaseConfig] = Field(default_factory=list)
     phase_transitions: list[PhaseTransition] = Field(default_factory=list)
+    chapter_source: Literal["outline", "situation"] = "situation"
     chapter_modes: ChapterMode = Field(default_factory=ChapterMode)
     authorial_intent: AuthorialIntentConfig | None = None
     emotion_curves: list[EmotionCurveConfig] = Field(default_factory=list)

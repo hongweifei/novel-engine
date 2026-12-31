@@ -362,6 +362,7 @@ class Scene:
     release: bool = False
     beat_index: int = 0
     primary_action: str = ""
+    situation: dict[str, Any] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
