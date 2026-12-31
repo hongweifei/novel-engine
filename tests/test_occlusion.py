@@ -7,7 +7,7 @@ from novel_engine.core.models import ActionResult
 from novel_engine.errors import BlackboardError
 from novel_engine.orchestration.engine import Engine
 from novel_engine.orchestration.patches import apply_diff
-from novel_engine.world.occlusion import Drift
+from novel_engine.world.occlusion import Drift, Occluder, _crossing
 
 CROWD = {"sight": 1.0, "sound": 0.25, "scent": 0.15}
 
@@ -22,7 +22,16 @@ def _layout(engine: Engine) -> None:
 
 
 def _blocker(engine: Engine) -> None:
-    engine._world.place_occluder("crowd", 5.0, 0.0, 1.0, 2.0, 0.0, CROWD)
+    engine._world.place_occluder(
+        "crowd",
+        x=5.0,
+        y=0.0,
+        length=2,
+        width=2,
+        height=2.0,
+        base=0.0,
+        opacity=CROWD,
+    )
 
 
 def test_opaque_occluder_blocks_sight(engine: Engine) -> None:
@@ -48,14 +57,32 @@ def test_partial_opacity_scales_signal(engine: Engine) -> None:
 
 def test_low_occluder_does_not_block_tall_observer(engine: Engine) -> None:
     _layout(engine)
-    engine._world.place_occluder("crate", 5.0, 0.0, 1.0, 0.5, 0.0, CROWD)
+    engine._world.place_occluder(
+        "crate",
+        x=5.0,
+        y=0.0,
+        length=2,
+        width=2,
+        height=0.5,
+        base=0.0,
+        opacity=CROWD,
+    )
     assert engine._world.map.attenuation("第三码头", "废弃仓库", "sight", 1.6, 1.6) == 1.0
     assert engine._world.map.attenuation("第三码头", "废弃仓库", "sight", 0.2, 0.2) == 0.0
 
 
 def test_occluder_at_endpoint_does_not_block(engine: Engine) -> None:
     _layout(engine)
-    engine._world.place_occluder("crowd", 0.0, 0.0, 1.0, 2.0, 0.0, CROWD)
+    engine._world.place_occluder(
+        "crowd",
+        x=0.0,
+        y=0.0,
+        length=2,
+        width=2,
+        height=2.0,
+        base=0.0,
+        opacity=CROWD,
+    )
     assert engine._world.map.attenuation("第三码头", "废弃仓库", "sight") == 1.0
 
 
@@ -152,7 +179,16 @@ def test_unknown_occluder_fails(engine: Engine) -> None:
 
 def test_transparent_medium_does_not_block(engine: Engine) -> None:
     _layout(engine)
-    engine._world.place_occluder("crowd", 5.0, 0.0, 1.0, 2.0, 0.0, {"sight": 0.0})
+    engine._world.place_occluder(
+        "crowd",
+        x=5.0,
+        y=0.0,
+        length=2,
+        width=2,
+        height=2.0,
+        base=0.0,
+        opacity={"sight": 0.0},
+    )
     assert engine._world.map.attenuation("第三码头", "废弃仓库", "sight") == 1.0
     assert engine._world.map.blockers("第三码头", "废弃仓库", "sight") == ()
 
@@ -165,7 +201,8 @@ def test_occlusion_close_removes_listeners(engine: Engine) -> None:
 def _drift(engine: Engine, **overrides: object) -> None:
     engine.blackboard.set("sim_tick", 0.0)
     options = {
-        "radius": 1.0,
+        "length": 1.0,
+        "width": 1.0,
         "height": 2.0,
         "base": 0.0,
         "opacity": CROWD,
@@ -348,35 +385,89 @@ def test_cover_is_zero_without_occluders(engine: Engine) -> None:
 
 def test_cover_full_behind_wide_occluder(engine: Engine) -> None:
     _duel(engine)
-    engine._world.place_occluder("wall", 5.0, 0.0, 5.0, 2.0, 0.0, {"sight": 1.0})
+    engine._world.place_occluder(
+        "wall",
+        x=5.0,
+        y=0.0,
+        length=8,
+        width=8,
+        height=2.0,
+        base=0.0,
+        opacity={"sight": 1.0},
+    )
     assert engine._world.map.cover("lao_zhou", "heijiake") == 1.0
 
 
 def test_cover_partial_for_raised_occluder(engine: Engine) -> None:
     _duel(engine)
-    engine._world.place_occluder("banner", 5.0, 0.0, 1.0, 0.7, 1.0, {"sight": 1.0})
+    engine._world.place_occluder(
+        "banner",
+        x=5.0,
+        y=0.0,
+        length=0.1,
+        width=0.1,
+        height=0.7,
+        base=1.0,
+        opacity={"sight": 1.0},
+    )
     cover = engine._world.map.cover("lao_zhou", "heijiake")
     assert 0.0 < cover < 1.0
 
 
 def test_cover_zero_when_occluder_off_line(engine: Engine) -> None:
     _duel(engine)
-    engine._world.place_occluder("crate", 5.0, 10.0, 1.0, 2.0, 0.0, {"sight": 1.0})
+    engine._world.place_occluder(
+        "crate",
+        x=5.0,
+        y=10.0,
+        length=2,
+        width=2,
+        height=2.0,
+        base=0.0,
+        opacity={"sight": 1.0},
+    )
     assert engine._world.map.cover("lao_zhou", "heijiake") == 0.0
 
 
 def test_cover_combines_several_occluders(engine: Engine) -> None:
     _duel(engine)
-    engine._world.place_occluder("banner", 3.0, 0.0, 0.05, 0.7, 1.0, {"sight": 1.0})
+    engine._world.place_occluder(
+        "banner",
+        x=3.0,
+        y=0.0,
+        length=0.1,
+        width=0.1,
+        height=0.7,
+        base=1.0,
+        opacity={"sight": 1.0},
+    )
     single = engine._world.map.cover("lao_zhou", "heijiake")
-    engine._world.place_occluder("awning", 7.0, 0.0, 0.05, 0.7, 1.0, {"sight": 1.0})
+    engine._world.place_occluder(
+        "awning",
+        x=7.0,
+        y=0.0,
+        length=0.1,
+        width=0.1,
+        height=0.7,
+        base=1.0,
+        opacity={"sight": 1.0},
+    )
     combined = engine._world.map.cover("lao_zhou", "heijiake")
     assert combined > single
 
 
 def test_cover_uses_character_coordinates(engine: Engine) -> None:
     _duel(engine)
-    engine._world.place_occluder("crowd", 5.0, 0.0, 1.0, 2.0, 0.0, {"sight": 1.0})
+    engine._world.place_occluder(
+        "crowd",
+        x=5.0,
+        y=0.0,
+        length=2,
+        width=2,
+        height=2.0,
+        base=0.0,
+        opacity={"sight": 1.0},
+    )
     assert engine._world.map.cover("lao_zhou", "heijiake") == 1.0
     engine.blackboard.set("characters.heijiake.current.x", 0.0)
     engine.blackboard.set("characters.heijiake.current.y", 10.0)
@@ -387,7 +478,16 @@ def test_cover_report_includes_coverage(engine: Engine) -> None:
     _layout(engine)
     engine.blackboard.set("characters.lao_zhou.current.location", "第三码头")
     engine.blackboard.set("in_game_time.phase", "昼")
-    engine._world.place_occluder("crowd", 5.0, 0.0, 5.0, 2.0, 0.0, {"sight": 1.0})
+    engine._world.place_occluder(
+        "crowd",
+        x=5.0,
+        y=0.0,
+        length=8,
+        width=8,
+        height=2.0,
+        base=0.0,
+        opacity={"sight": 1.0},
+    )
     report = engine._perception.occlusion("lao_zhou", "废弃仓库")
     assert report["coverage"] == 1.0
     assert report["sight"] == 0.0
@@ -409,18 +509,31 @@ def _sight_only(engine: Engine, cover_weight: float) -> None:
     engine._perception.reload()
 
 
+def _semi_cover(engine: Engine) -> None:
+    engine._world.place_occluder(
+        "banner",
+        x=3.0,
+        y=0.0,
+        length=1.0,
+        width=1.0,
+        height=0.5,
+        base=1.2,
+        opacity={"sight": 0.5},
+    )
+
+
 def test_cover_without_weight_keeps_judgement(engine: Engine) -> None:
     _layout(engine)
     _sight_only(engine, 0.0)
-    engine._world.place_occluder("banner", 5.0, 0.0, 1.0, 0.7, 1.0, {"sight": 0.7})
+    _semi_cover(engine)
     event = {"type": "npc_action", "source": "heijiake", "location": "废弃仓库", "loudness": 1.0}
     assert engine._perception._visible("lao_zhou", event)
 
 
 def test_cover_raises_sight_threshold(engine: Engine) -> None:
     _layout(engine)
-    _sight_only(engine, 2.0)
-    engine._world.place_occluder("banner", 5.0, 0.0, 1.0, 0.7, 1.0, {"sight": 0.7})
+    _sight_only(engine, 3.0)
+    _semi_cover(engine)
     event = {"type": "npc_action", "source": "heijiake", "location": "废弃仓库", "loudness": 1.0}
     assert not engine._perception._visible("lao_zhou", event)
 
@@ -429,7 +542,16 @@ def test_scene_state_reports_cover(engine: Engine) -> None:
     from novel_engine.world.scene_state import build_scene_state
 
     _duel(engine)
-    engine._world.place_occluder("crowd", 5.0, 0.0, 5.0, 2.0, 0.0, {"sight": 1.0})
+    engine._world.place_occluder(
+        "crowd",
+        x=5.0,
+        y=0.0,
+        length=8,
+        width=8,
+        height=2.0,
+        base=0.0,
+        opacity={"sight": 1.0},
+    )
     engine.blackboard.set("scene.target", "heijiake")
     scene = build_scene_state(engine.bundle, engine.blackboard, engine._world, "lao_zhou")
     assert scene["cover"] == 1.0
@@ -441,7 +563,16 @@ def _hostile(engine: Engine) -> ActionResult:
 
 def test_concealed_action_stays_silent(engine: Engine) -> None:
     _duel(engine)
-    engine._world.place_occluder("crowd", 5.0, 0.0, 5.0, 2.0, 0.0, {"sight": 1.0})
+    engine._world.place_occluder(
+        "crowd",
+        x=5.0,
+        y=0.0,
+        length=8,
+        width=8,
+        height=2.0,
+        base=0.0,
+        opacity={"sight": 1.0},
+    )
     action = _hostile(engine)
     engine._simulation._executor._apply_effects(action, "lao_zhou")
     events = [item for item in engine.blackboard.get("world_events", []) if item["type"] == "action_visible"]
@@ -460,9 +591,172 @@ def test_open_action_is_broadcast(engine: Engine) -> None:
 
 def test_partial_cover_still_broadcasts(engine: Engine) -> None:
     _duel(engine)
-    engine._world.place_occluder("banner", 5.0, 0.0, 1.0, 0.7, 1.0, {"sight": 1.0})
+    engine._world.place_occluder(
+        "banner",
+        x=5.0,
+        y=0.0,
+        length=0.1,
+        width=0.1,
+        height=0.7,
+        base=1.0,
+        opacity={"sight": 1.0},
+    )
     action = _hostile(engine)
     engine._simulation._executor._apply_effects(action, "lao_zhou")
     events = [item for item in engine.blackboard.get("world_events", []) if item["type"] == "action_visible"]
     assert len(events) == 1
     assert 0.0 < action.metadata["cover"] < 1.0
+
+
+def _axis_pair(engine: Engine) -> None:
+    """两个角色沿南北方向相隔十步。"""
+    _layout(engine)
+    for character_id, y in (("lao_zhou", 0.0), ("heijiake", 10.0)):
+        engine.blackboard.set(f"characters.{character_id}.current.location", "第三码头")
+        engine.blackboard.set(f"characters.{character_id}.current.x", 0.0)
+        engine.blackboard.set(f"characters.{character_id}.current.y", y)
+
+
+def test_crossing_returns_interval() -> None:
+    occluder = Occluder(
+        occluder_id="wall",
+        x=2.0,
+        y=5.0,
+        length=8.0,
+        width=0.4,
+        orientation=90.0,
+        height=2.0,
+        base=0.0,
+    )
+    crossing = _crossing(occluder, (0.0, 0.0), (0.0, 10.0))
+    assert crossing is not None
+    assert 0.0 < crossing[0] < crossing[1] < 1.0
+
+
+def test_crossing_rotates_with_orientation() -> None:
+    occluder = Occluder(
+        occluder_id="wall",
+        x=2.0,
+        y=5.0,
+        length=8.0,
+        width=0.4,
+        orientation=0.0,
+        height=2.0,
+        base=0.0,
+    )
+    assert _crossing(occluder, (0.0, 0.0), (0.0, 10.0)) is None
+
+
+def test_crossing_rejects_endpoint_inside() -> None:
+    occluder = Occluder(
+        occluder_id="crowd",
+        x=0.0,
+        y=5.0,
+        length=2.0,
+        width=2.0,
+        height=2.0,
+        base=0.0,
+    )
+    assert _crossing(occluder, (0.0, 5.0), (0.0, 10.0)) is None
+
+
+def test_crossing_rejects_disjoint_segment() -> None:
+    occluder = Occluder(
+        occluder_id="crowd",
+        x=8.0,
+        y=5.0,
+        length=2.0,
+        width=2.0,
+        height=2.0,
+        base=0.0,
+    )
+    assert _crossing(occluder, (0.0, 0.0), (0.0, 10.0)) is None
+
+
+def test_orientation_decides_crossing(engine: Engine) -> None:
+    _axis_pair(engine)
+    engine._world.place_occluder(
+        "wall",
+        x=2.0,
+        y=5.0,
+        length=8.0,
+        width=0.4,
+        orientation=0.0,
+        height=2.0,
+        opacity={"sight": 1.0},
+    )
+    assert engine._world.map.cover("lao_zhou", "heijiake") == 0.0
+    engine._world.place_occluder(
+        "wall",
+        x=2.0,
+        y=5.0,
+        length=8.0,
+        width=0.4,
+        orientation=90.0,
+        height=2.0,
+        opacity={"sight": 1.0},
+    )
+    assert engine._world.map.cover("lao_zhou", "heijiake") == 1.0
+
+
+def test_orientation_changes_cover(engine: Engine) -> None:
+    _axis_pair(engine)
+    engine._world.place_occluder(
+        "panel",
+        x=0.0,
+        y=5.0,
+        length=2.0,
+        width=0.1,
+        orientation=0.0,
+        height=2.0,
+        opacity={"sight": 1.0},
+    )
+    facing = engine._world.map.cover("lao_zhou", "heijiake")
+    engine._world.place_occluder(
+        "panel",
+        x=0.0,
+        y=5.0,
+        length=2.0,
+        width=0.1,
+        orientation=90.0,
+        height=2.0,
+        opacity={"sight": 1.0},
+    )
+    sideways = engine._world.map.cover("lao_zhou", "heijiake")
+    assert 0.0 < facing < 1.0
+    assert sideways == 1.0
+
+
+def test_extent_must_be_positive(engine: Engine) -> None:
+    with pytest.raises(BlackboardError, match="长宽必须大于零"):
+        engine._world.place_occluder("crowd", x=0.0, y=0.0, length=0.0)
+    with pytest.raises(BlackboardError, match="长宽必须大于零"):
+        engine._world.place_occluder("crowd", x=0.0, y=0.0, width=-1.0)
+
+
+def test_extent_must_be_number(engine: Engine) -> None:
+    engine.blackboard.set("world.occluders", [{"occluder_id": "crowd", "length": "长"}])
+    with pytest.raises(BlackboardError, match="必须是数字"):
+        engine._world.map.occlusion.all()
+
+
+def test_place_occluder_effect_sets_orientation(engine: Engine) -> None:
+    _axis_pair(engine)
+    engine.bundle.actions["investigate"].completion_effects.append(
+        EffectConfig(
+            type="place_occluder",
+            key="wall",
+            x=2.0,
+            y=5.0,
+            length=8.0,
+            width=0.4,
+            orientation=90.0,
+            opacity={"sight": 1.0},
+        )
+    )
+    action = ActionResult("investigate", "lao_zhou", category="investigation")
+    engine._simulation._executor._apply_effects(action, "lao_zhou")
+    occluder = engine._world.map.occlusion.get("wall")
+    assert occluder.orientation == 90.0
+    assert occluder.length == 8.0
+    assert occluder.width == 0.4

@@ -13,6 +13,7 @@ from novel_engine.world.economy import EconomySystem
 from novel_engine.world.events import EventBus
 from novel_engine.world.factions import FactionSystem
 from novel_engine.world.map import WorldMap
+from novel_engine.world.occlusion import DEFAULT_EXTENT
 from novel_engine.world.resources import ResourceSystem
 from novel_engine.world.rumors import RumorSystem
 from novel_engine.world.schedules import ScheduleSystem
@@ -103,7 +104,9 @@ class WorldLayer:
         occluder_id: str,
         x: float,
         y: float,
-        radius: float = 1.0,
+        length: float = DEFAULT_EXTENT,
+        width: float = DEFAULT_EXTENT,
+        orientation: float = 0.0,
         height: float = 2.0,
         base: float = 0.0,
         opacity: dict[str, float] | None = None,
@@ -116,7 +119,22 @@ class WorldLayer:
         loop: bool = False,
     ) -> None:
         self.map.place_occluder(
-            occluder_id, x, y, radius, height, base, opacity, mobile, label, location, lifetime, path, speed, loop
+            occluder_id,
+            x,
+            y,
+            length,
+            width,
+            orientation,
+            height,
+            base,
+            opacity,
+            mobile,
+            label,
+            location,
+            lifetime,
+            path,
+            speed,
+            loop,
         )
 
     def move_occluder(self, occluder_id: str, x: float, y: float) -> None:

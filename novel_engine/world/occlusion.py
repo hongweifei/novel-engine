@@ -15,6 +15,7 @@ from novel_engine.errors import BlackboardError
 MEDIUMS = ("sight", "sound", "scent")
 DEFAULT_OPACITY = {"sight": 1.0, "sound": 0.25, "scent": 0.15}
 PATH = "world.occluders"
+DEFAULT_EXTENT = 1.0
 
 
 @dataclass(frozen=True)
@@ -94,9 +95,11 @@ class Occluder:
     occluder_id: str
     x: float
     y: float
-    radius: float
+    length: float
+    width: float
     height: float
     base: float
+    orientation: float = 0.0
     opacity: dict[str, float] = field(default_factory=dict)
     mobile: bool = False
     label: str = ""
@@ -123,8 +126,10 @@ class Occluder:
             "occluder_id": self.occluder_id,
             "x": self.x,
             "y": self.y,
-            "radius": self.radius,
+            "length": self.length,
+            "width": self.width,
             "height": self.height,
+            "orientation": self.orientation,
             "base": self.base,
             "opacity": dict(self.opacity),
             "mobile": self.mobile,
@@ -139,17 +144,93 @@ class Occluder:
         return data
 
 
-def _closest(x0: float, y0: float, x1: float, y1: float, cx: float, cy: float) -> tuple[float, float]:
-    """线段上离圆心最近的参数与距离。"""
-    delta_x = x1 - x0
-    delta_y = y1 - y0
-    length = delta_x * delta_x + delta_y * delta_y
-    if length == 0.0:
-        return 0.0, math.hypot(cx - x0, cy - y0)
-    parameter = ((cx - x0) * delta_x + (cy - y0) * delta_y) / length
-    parameter = max(0.0, min(1.0, parameter))
-    distance = math.hypot(cx - (x0 + delta_x * parameter), cy - (y0 + delta_y * parameter))
-    return parameter, distance
+def _axes(occluder: Occluder) -> tuple[float, float, float, float]:
+    """朝向轴与横向轴的单位向量。朝向角以正北为零度，顺时针增加。"""
+    angle = math.radians(occluder.orientation)
+    along_x, along_y = math.sin(angle), math.cos(angle)
+    across_x, across_y = math.cos(angle), -math.sin(angle)
+    return along_x, along_y, across_x, across_y
+
+
+def _local(occluder: Occluder, point: tuple[float, float]) -> tuple[float, float]:
+    """把世界坐标换到遮蔽体的局部坐标，返回横向与沿朝向的分量。"""
+    delta_x = point[0] - occluder.x
+    delta_y = point[1] - occluder.y
+    along_x, along_y, across_x, across_y = _axes(occluder)
+    across = delta_x * across_x + delta_y * across_y
+    along = delta_x * along_x + delta_y * along_y
+    return across, along
+
+
+def _corner(occluder: Occluder, across: float, along: float) -> tuple[float, float]:
+    along_x, along_y, across_x, across_y = _axes(occluder)
+    return (
+        occluder.x + across * across_x + along * along_x,
+        occluder.y + across * across_y + along * along_y,
+    )
+
+
+def _inside(value: float, half: float) -> bool:
+    return abs(value) <= half
+
+
+def _crossing(
+    occluder: Occluder, first: tuple[float, float], second: tuple[float, float]
+) -> tuple[float, float] | None:
+    """线段穿过旋转矩形的参数区间。任一端点位于矩形内部时返回空。"""
+    half_width = occluder.width * 0.5
+    half_length = occluder.length * 0.5
+    local_first = _local(occluder, first)
+    local_second = _local(occluder, second)
+    if _inside(local_first[0], half_width) and _inside(local_first[1], half_length):
+        return None
+    if _inside(local_second[0], half_width) and _inside(local_second[1], half_length):
+        return None
+    spans: list[tuple[float, float]] = []
+    for start, end, half in (
+        (local_first[0], local_second[0], half_width),
+        (local_first[1], local_second[1], half_length),
+    ):
+        direction = end - start
+        if direction == 0.0:
+            if abs(start) > half:
+                return None
+            spans.append((0.0, 1.0))
+            continue
+        near = (-half - start) / direction
+        far = (half - start) / direction
+        spans.append((near, far) if near <= far else (far, near))
+    entry = max(span[0] for span in spans)
+    leave = min(span[1] for span in spans)
+    if entry > leave or leave <= 0.0 or entry >= 1.0:
+        return None
+    return max(entry, 0.0), min(leave, 1.0)
+
+
+def _span(occluder: Occluder, first: tuple[float, float], reference: float) -> tuple[float, float]:
+    """遮蔽体相对观察者的角跨度，按目标的方位角展开，避免跨过正负三百六十度。"""
+    bearings: list[float] = []
+    for across in (-occluder.width * 0.5, occluder.width * 0.5):
+        for along in (-occluder.length * 0.5, occluder.length * 0.5):
+            delta = _corner(occluder, across, along)
+            bearing = math.atan2(delta[0] - first[0], delta[1] - first[1])
+            while bearing - reference > math.pi:
+                bearing -= math.tau
+            while reference - bearing > math.pi:
+                bearing += math.tau
+            bearings.append(bearing)
+    return min(bearings), max(bearings)
+
+
+def _extent(value: Any, occluder_id: str) -> float:
+    """长宽必须为正，零或负数的遮蔽体没有意义。"""
+    try:
+        number = float(value if value is not None else DEFAULT_EXTENT)
+    except (TypeError, ValueError):
+        raise BlackboardError(f"遮蔽体 {occluder_id} 的长宽必须是数字") from None
+    if number <= 0.0:
+        raise BlackboardError(f"遮蔽体 {occluder_id} 的长宽必须大于零")
+    return number
 
 
 class OcclusionField:
@@ -210,7 +291,9 @@ class OcclusionField:
             occluder_id=occluder_id,
             x=float(entry.get("x", 0.0) or 0.0),
             y=float(entry.get("y", 0.0) or 0.0),
-            radius=max(0.0, float(entry.get("radius", 1.0) or 0.0)),
+            length=_extent(entry.get("length"), occluder_id),
+            width=_extent(entry.get("width"), occluder_id),
+            orientation=float(entry.get("orientation", 0.0) or 0.0),
             height=max(0.0, float(entry.get("height", 2.0) or 0.0)),
             base=float(entry.get("base", 0.0) or 0.0),
             opacity={str(key): float(value) for key, value in opacity.items()},
@@ -235,7 +318,9 @@ class OcclusionField:
         occluder_id: str,
         x: float,
         y: float,
-        radius: float = 1.0,
+        length: float = DEFAULT_EXTENT,
+        width: float = DEFAULT_EXTENT,
+        orientation: float = 0.0,
         height: float = 2.0,
         base: float = 0.0,
         opacity: dict[str, float] | None = None,
@@ -253,7 +338,9 @@ class OcclusionField:
             occluder_id=occluder_id,
             x=float(x),
             y=float(y),
-            radius=max(0.0, float(radius)),
+            length=_extent(length, occluder_id),
+            width=_extent(width, occluder_id),
+            orientation=float(orientation),
             height=max(0.0, float(height)),
             base=float(base),
             opacity=dict(opacity or DEFAULT_OPACITY),
@@ -311,12 +398,12 @@ class OcclusionField:
         second_z: float,
         medium: str,
     ) -> bool:
-        parameter, distance = _closest(first[0], first[1], second[0], second[1], occluder.x, occluder.y)
-        if distance > occluder.radius or not 0.0 < parameter < 1.0:
+        crossing = _crossing(occluder, first, second)
+        if crossing is None:
             return False
         if medium != "sight":
             return True
-        height = first_z + (second_z - first_z) * parameter
+        height = first_z + (second_z - first_z) * crossing[0]
         return height < occluder.base + occluder.height
 
     def attenuation(
@@ -367,8 +454,8 @@ class OcclusionField:
     ) -> float:
         """目标轮廓被遮蔽体遮住的比例，范围零到一。
 
-        目标按身高与肩宽张成角矩形，遮蔽体按半径与高度张成角矩形，两者在水平与垂直两个方向
-        求交集占目标轮廓的比例，多个遮蔽体按补集累乘。
+        目标按身高与肩宽张成角矩形，遮蔽体按朝向、长宽与高度张成角矩形，两者在水平与垂直两个
+        方向求交集占目标轮廓的比例，多个遮蔽体按补集累乘。
         """
         body = profile or CoverProfile()
         delta_x = second[0] - first[0]
@@ -390,18 +477,20 @@ class OcclusionField:
         for occluder in self.all(tick):
             if occluder.opacity_for("sight") <= 0.0:
                 continue
-            if not self._covers(occluder, first, second, first_z, second_z, "sight"):
+            crossing = _crossing(occluder, first, second)
+            if crossing is None:
                 continue
-            offset_x = occluder.x - first[0]
-            offset_y = occluder.y - first[1]
-            gap = math.hypot(offset_x, offset_y)
+            entry = crossing[0]
+            height = first_z + (second_z - first_z) * entry
+            if height >= occluder.base + occluder.height:
+                continue
+            gap = entry * distance
             if gap <= 0.0:
                 continue
-            occluder_bearing = math.atan2(offset_x, offset_y)
-            occluder_half = math.atan(occluder.radius / gap)
+            occluder_span = _span(occluder, first, bearing)
             occluder_top = math.atan((occluder.base + occluder.height - first_z) / gap)
             occluder_bottom = math.atan((occluder.base - first_z) / gap)
-            width_share = _overlap(target_width, (occluder_bearing - occluder_half, occluder_bearing + occluder_half))
+            width_share = _overlap(target_width, occluder_span)
             height_share = _overlap(target_height, (occluder_bottom, occluder_top))
             share = width_share / width_span * height_share / height_span
             remaining *= 1.0 - max(0.0, min(1.0, share))

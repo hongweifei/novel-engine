@@ -299,7 +299,9 @@ class OccluderConfig(FlexibleModel):
     location: str = ""
     x: float = 0.0
     y: float = 0.0
-    radius: float = Field(default=1.0, ge=0.0)
+    length: float = Field(default=1.0, gt=0.0)
+    width: float = Field(default=1.0, gt=0.0)
+    orientation: float = 0.0
     height: float = Field(default=2.0, ge=0.0)
     base: float = 0.0
     opacity: dict[str, float] = Field(default_factory=dict)
@@ -467,7 +469,9 @@ class EffectConfig(FlexibleModel):
     value: Any = None
     x: float | None = None
     y: float | None = None
-    radius: float | None = None
+    length: float | None = None
+    width: float | None = None
+    orientation: float | None = None
     height: float | None = None
     medium: str = ""
     path: list[list[float]] | None = None

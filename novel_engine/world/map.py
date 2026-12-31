@@ -11,7 +11,7 @@ from novel_engine.config.schemas import WorldMapLocation
 from novel_engine.core.blackboard import Blackboard
 from novel_engine.core.listeners import ListenerScope
 from novel_engine.core.locations import location_type
-from novel_engine.world.occlusion import CoverProfile, OcclusionField
+from novel_engine.world.occlusion import DEFAULT_EXTENT, CoverProfile, OcclusionField
 
 DEFAULT_BODY_HEIGHT = 1.8
 DEFAULT_BODY_WIDTH = 0.6
@@ -239,7 +239,9 @@ class WorldMap:
         occluder_id: str,
         x: float,
         y: float,
-        radius: float = 1.0,
+        length: float = DEFAULT_EXTENT,
+        width: float = DEFAULT_EXTENT,
+        orientation: float = 0.0,
         height: float = 2.0,
         base: float = 0.0,
         opacity: dict[str, float] | None = None,
@@ -255,7 +257,9 @@ class WorldMap:
             occluder_id,
             x,
             y,
-            radius,
+            length,
+            width,
+            orientation,
             height,
             base,
             opacity,

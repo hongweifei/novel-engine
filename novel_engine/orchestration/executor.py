@@ -10,6 +10,7 @@ from novel_engine.core.models import ActionResult, ArbitrationResult, WorldEvent
 from novel_engine.errors import BlackboardError, DecisionPending
 from novel_engine.orchestration.context import EngineContext
 from novel_engine.orchestration.negotiation import FAILURE, SUCCESS, WALKAWAY, NegotiationTracker
+from novel_engine.world.occlusion import DEFAULT_EXTENT
 from novel_engine.world.scene_state import build_scene_state
 
 
@@ -443,7 +444,9 @@ class ActionExecutor:
                     occluder_id,
                     float(effect.x or 0.0),
                     float(effect.y or 0.0),
-                    radius=float(effect.radius if effect.radius is not None else 1.0),
+                    length=float(effect.length if effect.length is not None else DEFAULT_EXTENT),
+                    width=float(effect.width if effect.width is not None else DEFAULT_EXTENT),
+                    orientation=float(effect.orientation or 0.0),
                     height=float(effect.height if effect.height is not None else 2.0),
                     label=effect.label,
                     location=effect.location,
