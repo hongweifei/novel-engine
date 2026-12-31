@@ -85,7 +85,7 @@ flowchart TB
 | 编排层 | `novel_engine/orchestration` | 章节流水线（准备、执行、装配）、块模型、检查点、评估调度、场景简报、世界模拟、确定性调度器、回合结算、干预 |
 | 决策层 | `novel_engine/decision` | 目标、需求、记忆、信念、行为树、力量体系 |
 | 叙事结构 | `novel_engine/narrative` | 阶段机、卷、伏笔、强制汇合、作者意图、情绪、跳跃、场景、陷阱、实例 |
-| 世界层 | `novel_engine/world` | 地图、时间、事件、日程、传闻、关系网络、阵营、感知、资源、经济 |
+| 世界层 | `novel_engine/world` | 地图、空间遮蔽、时间、事件、日程、传闻、关系网络、阵营、感知、资源、经济 |
 | 数据层 | `novel_engine/config` | 配置堆叠、合并、校验、模板与词库索引、类型包校验 |
 | 状态层 | `novel_engine/state` | 道具账本、姓名登记、场景时钟 |
 | 行为层 | `novel_engine/agency` | 非玩家角色计划、计划记忆、计划执行、事件反应、意图推断与学习、关系化台词、非玩家角色对白 |
@@ -142,7 +142,7 @@ flowchart TB
 ```text
 config/genres/your-genre/
 ├── meta.json              # 类型元信息、主角、目标字数、阶段转换、初始场景、实例模式
-├── world.json             # 世界地图、时间、力量体系、日程、传闻、感知范围
+├── world.json             # 世界地图、遮蔽体、时间、力量体系、日程、传闻、感知范围
 ├── characters.json        # 角色、目标、按地点的场景目标、需求、记忆、语言指纹、行为树绑定
 ├── actions.json           # 动作目录、渲染策略、耗时、完成副作用、状态迁移
 ├── behavior_trees.json    # 目标绑定、默认根、子树、交互节点
@@ -204,6 +204,7 @@ config/genres/your-genre/
 | `world.json` | `world_map.locations[].x` / `y` | 平面坐标，用于方位与视野锥 |
 | `world.json` | `world_map.locations[].elevation` / `ceiling` | 地面高度与顶面高度 |
 | `world.json` | `world_map.locations[].obstructions` | 指向相邻地点的遮挡墙高度 |
+| `world.json` | `occluders[]` | 空间遮蔽体的位置、半径、高度与逐介质不透明度 |
 | `world.json` | `perception.eye_height` / `fov` | 视线高度与视野锥角度 |
 | `world.json` | `world_map.locations[].sealed` | 闭塞地点，阻断视觉与嗅觉，不阻断听觉 |
 | `world.json` | `world_map.locations[].media` | 地点对视觉、听觉、气味的逐通道透过率 |
@@ -455,7 +456,8 @@ config/genres/your-genre/
 - **回合结算**：先收集本回合全部计划动作，再统一消解同一目标、物品与资源争夺、移动容量冲突，最后依次应用效果；被中断的行动写明原因并记为失败。
 - **视线几何**：地点可声明能直接看见哪些地点，`sight_hops` 限制视线跳数，`sealed` 与 `media` 控制遮挡与透过率；`view_directions` 配合角色朝向形成视线锥，`block_path` 与 `open_path` 提供动态遮挡。
 - **三维视线**：地点可声明平面坐标、地面高度、顶面高度与遮挡墙；按方位角判断视野锥，按射线中点高度判断是否被墙或顶面挡住；未声明三维数据的地点保持二维可见关系。
-- **持续感知**：`current.alertness` 缩放视觉、听觉与嗅觉范围，睡着或分心时范围归零；动态遮挡随时可以开关。
+- **持续感知**：`current.alertness` 缩放视觉、听觉与嗅觉范围，睡着或分心时范围归零；拓扑遮蔽随时可以开关。
+- **空间遮蔽**：遮蔽体带位置、半径与高度，信号穿过连线时按 `1 - opacity` 衰减；视线额外比较射线高度与顶面，端点落在遮蔽体内部时不算遮挡；`place_occluder`、`move_occluder`、`shade_occluder` 与 `remove_occluder` 让遮蔽体随时间改变，`PerceptionSystem.occlusion` 给出目标方向的剩余强度与遮挡体编号。
 - **认知简报**：场景简报包含阵营、资源、信念与意图摘要，传闻按可信度写入信念，角色会带着误判行动。
 - **跳跃结算**：时间跳跃按 `max_skip_ticks` 分块运行世界模拟，非玩家角色在跳跃期间继续行动。
 - **阵营演化**：个人声望越过阈值后推动阵营关系，支持加入与退出；经济价格随买卖压力变化，并向目标价回归。

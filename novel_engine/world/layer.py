@@ -95,6 +95,31 @@ class WorldLayer:
     def open_path(self, start: str, target: str) -> None:
         self.map.open(start, target)
 
+    def place_occluder(
+        self,
+        occluder_id: str,
+        x: float,
+        y: float,
+        radius: float = 1.0,
+        height: float = 2.0,
+        base: float = 0.0,
+        opacity: dict[str, float] | None = None,
+        mobile: bool = False,
+    ) -> None:
+        self.map.place_occluder(occluder_id, x, y, radius, height, base, opacity, mobile)
+
+    def move_occluder(self, occluder_id: str, x: float, y: float) -> None:
+        self.map.move_occluder(occluder_id, x, y)
+
+    def shade_occluder(self, occluder_id: str, medium: str, value: float) -> None:
+        self.map.shade_occluder(occluder_id, medium, value)
+
+    def remove_occluder(self, occluder_id: str) -> None:
+        self.map.remove_occluder(occluder_id)
+
+    def attenuation(self, start: str, target: str, medium: str) -> float:
+        return self.map.attenuation(start, target, medium)
+
     def schedule_action(
         self, character_id: str, tick: int, context: ConditionContext | None = None
     ) -> dict[str, Any] | None:

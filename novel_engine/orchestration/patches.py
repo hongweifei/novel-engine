@@ -12,6 +12,7 @@ LIST_KEYS = {
     "world_events": lambda item: item.get("event_id"),
     "relations": lambda item: (item.get("source"), item.get("target")),
     "rumors": lambda item: item.get("rumor_id"),
+    "occluders": lambda item: item.get("occluder_id"),
     "npc_dialogues": lambda item: (item.get("speaker"), item.get("listener"), item.get("tick")),
 }
 KEY_FIELDS = ("event_id", "rumor_id", "memory_id", "subject", "label", "id")

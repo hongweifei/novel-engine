@@ -7,7 +7,7 @@ from typing import Any
 
 from novel_engine.core.action_categories import is_visible
 from novel_engine.core.models import ActionResult, ArbitrationResult, WorldEvent
-from novel_engine.errors import DecisionPending
+from novel_engine.errors import BlackboardError, DecisionPending
 from novel_engine.orchestration.context import EngineContext
 from novel_engine.orchestration.negotiation import FAILURE, SUCCESS, WALKAWAY, NegotiationTracker
 from novel_engine.world.scene_state import build_scene_state
@@ -429,6 +429,32 @@ class ActionExecutor:
                 )
             elif effect_type == "set_flag":
                 self._board.set(f"flags.{effect.key}", effect.value if effect.value is not None else True)
+            elif effect_type == "place_occluder":
+                occluder_id = str(effect.key or "")
+                if not occluder_id:
+                    raise BlackboardError("place_occluder 效果缺少 key")
+                self._world.map.place_occluder(
+                    occluder_id,
+                    float(effect.x or 0.0),
+                    float(effect.y or 0.0),
+                    radius=float(effect.radius if effect.radius is not None else 1.0),
+                    height=float(effect.height if effect.height is not None else 2.0),
+                )
+            elif effect_type == "move_occluder":
+                occluder_id = str(effect.key or "")
+                if not occluder_id:
+                    raise BlackboardError("move_occluder 效果缺少 key")
+                self._world.map.move_occluder(occluder_id, float(effect.x or 0.0), float(effect.y or 0.0))
+            elif effect_type == "shade_occluder":
+                occluder_id = str(effect.key or "")
+                if not occluder_id or not effect.medium:
+                    raise BlackboardError("shade_occluder 效果缺少 key 或 medium")
+                self._world.map.shade_occluder(occluder_id, effect.medium, float(effect.amount or 0.0))
+            elif effect_type == "remove_occluder":
+                occluder_id = str(effect.key or "")
+                if not occluder_id:
+                    raise BlackboardError("remove_occluder 效果缺少 key")
+                self._world.map.remove_occluder(occluder_id)
         transition = profile.state_transition
         if transition is not None:
             self._board.apply_state_transition(

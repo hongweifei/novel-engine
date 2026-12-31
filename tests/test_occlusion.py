@@ -1,0 +1,158 @@
+from __future__ import annotations
+
+import pytest
+
+from novel_engine.config.schemas import OccluderConfig
+from novel_engine.errors import BlackboardError
+from novel_engine.orchestration.engine import Engine
+from novel_engine.orchestration.patches import apply_diff
+
+CROWD = {"sight": 1.0, "sound": 0.25, "scent": 0.15}
+
+
+def _layout(engine: Engine) -> None:
+    locations = engine.bundle.world.world_map.locations
+    locations["第三码头"].x = 0.0
+    locations["第三码头"].y = 0.0
+    locations["废弃仓库"].x = 10.0
+    locations["废弃仓库"].y = 0.0
+    engine._world.map.reload()
+
+
+def _blocker(engine: Engine) -> None:
+    engine._world.place_occluder("crowd", 5.0, 0.0, 1.0, 2.0, 0.0, CROWD)
+
+
+def test_opaque_occluder_blocks_sight(engine: Engine) -> None:
+    _layout(engine)
+    _blocker(engine)
+    assert engine._world.map.attenuation("第三码头", "废弃仓库", "sight") == 0.0
+    assert not engine._world.map.visible_between("第三码头", "废弃仓库")
+
+
+def test_sound_keeps_its_own_opacity(engine: Engine) -> None:
+    _layout(engine)
+    _blocker(engine)
+    assert engine._world.map.attenuation("第三码头", "废弃仓库", "sound") == 0.75
+    assert engine._world.map.signal("第三码头", "废弃仓库", "sound") == 0.75
+
+
+def test_partial_opacity_scales_signal(engine: Engine) -> None:
+    _layout(engine)
+    _blocker(engine)
+    engine._world.shade_occluder("crowd", "sound", 0.5)
+    assert engine._world.map.signal("第三码头", "废弃仓库", "sound") == 0.5
+
+
+def test_low_occluder_does_not_block_tall_observer(engine: Engine) -> None:
+    _layout(engine)
+    engine._world.place_occluder("crate", 5.0, 0.0, 1.0, 0.5, 0.0, CROWD)
+    assert engine._world.map.attenuation("第三码头", "废弃仓库", "sight", 1.6, 1.6) == 1.0
+    assert engine._world.map.attenuation("第三码头", "废弃仓库", "sight", 0.2, 0.2) == 0.0
+
+
+def test_occluder_at_endpoint_does_not_block(engine: Engine) -> None:
+    _layout(engine)
+    engine._world.place_occluder("crowd", 0.0, 0.0, 1.0, 2.0, 0.0, CROWD)
+    assert engine._world.map.attenuation("第三码头", "废弃仓库", "sight") == 1.0
+
+
+def test_move_occluder_restores_sight(engine: Engine) -> None:
+    _layout(engine)
+    _blocker(engine)
+    engine._world.move_occluder("crowd", 5.0, 9.0)
+    assert engine._world.map.visible_between("第三码头", "废弃仓库")
+
+
+def test_remove_occluder_restores_sight(engine: Engine) -> None:
+    _layout(engine)
+    _blocker(engine)
+    engine._world.remove_occluder("crowd")
+    assert engine._world.map.visible_between("第三码头", "废弃仓库")
+
+
+def test_occluder_state_replacement_invalidates_cache(engine: Engine) -> None:
+    _layout(engine)
+    _blocker(engine)
+    assert engine._world.map.occlusion.all()
+    engine.blackboard.set("world.occluders", [])
+    assert engine._world.map.occlusion.all() == ()
+
+
+def test_config_occluders_apply_without_blackboard(engine: Engine) -> None:
+    _layout(engine)
+    engine.bundle.world.occluders = [
+        OccluderConfig(
+            occluder_id="gate",
+            x=5.0,
+            y=0.0,
+            radius=1.0,
+            height=2.0,
+            opacity=dict(CROWD),
+        )
+    ]
+    assert engine._world.map.occlusion.all()[0].occluder_id == "gate"
+    assert engine._world.map.attenuation("第三码头", "废弃仓库", "sight") == 0.0
+
+
+def test_occlusion_report_from_perception(engine: Engine) -> None:
+    _layout(engine)
+    engine.blackboard.set("characters.lao_zhou.current.location", "第三码头")
+    engine.blackboard.set("in_game_time.phase", "昼")
+    _blocker(engine)
+    report = engine._perception.occlusion("lao_zhou", "废弃仓库")
+    assert report["within"] is True
+    assert report["sight"] == 0.0
+    assert report["sound"] == 0.75
+    assert report["blockers"] == ["crowd"]
+
+
+def test_occlusion_report_omits_distant_targets(engine: Engine) -> None:
+    _layout(engine)
+    engine.blackboard.set("characters.lao_zhou.current.location", "第三码头")
+    report = engine._perception.occlusion("lao_zhou", "警局")
+    assert report["within"] is False
+    assert report["sight"] == 0.0
+    assert report["blockers"] == []
+
+
+def test_occluders_merge_by_id() -> None:
+    base = [{"occluder_id": "crowd", "x": 0.0}, {"occluder_id": "gate", "x": 4.0}]
+    patch = [{"occluder_id": "cart", "x": 8.0}]
+    merged = apply_diff({"world": {"occluders": base}}, {"world": {"occluders": patch}})
+    assert [item["occluder_id"] for item in merged["world"]["occluders"]] == ["crowd", "gate", "cart"]
+
+
+def test_occluder_without_id_fails(engine: Engine) -> None:
+    engine.blackboard.set("world.occluders", [{"x": 1.0}])
+    with pytest.raises(BlackboardError, match="occluder_id"):
+        engine._world.map.occlusion.all()
+
+
+def test_non_object_occluder_fails(engine: Engine) -> None:
+    engine.blackboard.set("world.occluders", ["crowd"])
+    with pytest.raises(BlackboardError, match="对象"):
+        engine._world.map.occlusion.all()
+
+
+def test_non_object_opacity_fails(engine: Engine) -> None:
+    engine.blackboard.set("world.occluders", [{"occluder_id": "crowd", "opacity": 1.0}])
+    with pytest.raises(BlackboardError, match="opacity"):
+        engine._world.map.occlusion.all()
+
+
+def test_unknown_occluder_fails(engine: Engine) -> None:
+    with pytest.raises(BlackboardError, match="遮蔽体不存在"):
+        engine._world.map.move_occluder("crowd", 1.0, 1.0)
+
+
+def test_transparent_medium_does_not_block(engine: Engine) -> None:
+    _layout(engine)
+    engine._world.place_occluder("crowd", 5.0, 0.0, 1.0, 2.0, 0.0, {"sight": 0.0})
+    assert engine._world.map.attenuation("第三码头", "废弃仓库", "sight") == 1.0
+    assert engine._world.map.blockers("第三码头", "废弃仓库", "sight") == ()
+
+
+def test_occlusion_close_removes_listeners(engine: Engine) -> None:
+    engine._world.map.close()
+    assert engine.blackboard.listener_count("world.occluders") == 0

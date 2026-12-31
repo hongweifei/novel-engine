@@ -151,3 +151,26 @@ class PerceptionSystem:
     def scent_types(self, character_id: str) -> set[str]:
         trait = self._bundle.character(character_id).perception or {}
         return {str(item) for item in trait.get("scent_types", []) if item}
+
+    def occlusion(self, character_id: str, target: str) -> dict[str, Any]:
+        """目标方向上的遮挡报告。超出感知范围时不提供任何数值。"""
+        observer = self._board.location(character_id)
+        distance = self._map.distance(observer, target)
+        ranges = self.ranges(character_id)
+        report: dict[str, Any] = {
+            "within": False,
+            "distance": distance,
+            "sight": 0.0,
+            "sound": 0.0,
+            "scent": 0.0,
+            "blockers": [],
+        }
+        if distance <= 0 or distance > max(ranges["sight"], ranges["hearing"], ranges["scent"]):
+            return report
+        eye_height, target_eye_height, _ = self._sight_params(character_id)
+        report["within"] = True
+        report["sight"] = self._map.attenuation(observer, target, "sight", eye_height, target_eye_height)
+        report["sound"] = self._map.attenuation(observer, target, "sound")
+        report["scent"] = self._map.attenuation(observer, target, "scent")
+        report["blockers"] = list(self._map.blockers(observer, target, "sight", eye_height, target_eye_height))
+        return report

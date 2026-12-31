@@ -184,6 +184,23 @@ def validate_bundle(bundle: ConfigBundle) -> GenreReport:
                         f"动作的关系轴线 {effect.axis} 未在 world.relation_axes 声明",
                     )
                 )
+    occluder_ids = [item.occluder_id for item in bundle.world.occluders]
+    if len(set(occluder_ids)) != len(occluder_ids):
+        report.issues.append(GenreIssue("error", "duplicate_occluder", "遮蔽体编号重复"))
+    for occluder in bundle.world.occluders:
+        if not occluder.occluder_id:
+            report.issues.append(GenreIssue("error", "empty_occluder", "遮蔽体编号为空"))
+        for medium, value in occluder.opacity.items():
+            if medium not in {"sight", "sound", "scent"}:
+                report.issues.append(
+                    GenreIssue("warning", "unknown_medium", f"遮蔽体 {occluder.occluder_id} 的介质 {medium} 未被识别")
+                )
+            if not 0.0 <= value <= 1.0:
+                report.issues.append(
+                    GenreIssue(
+                        "error", "opacity_out_of_range", f"遮蔽体 {occluder.occluder_id} 的 {medium} 不透明度超出范围"
+                    )
+                )
     weather = bundle.world.weather
     if weather.enabled:
         state_ids = {state.id for state in weather.states}

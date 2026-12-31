@@ -11,6 +11,7 @@ from novel_engine.config.schemas import WorldMapLocation
 from novel_engine.core.blackboard import Blackboard
 from novel_engine.core.listeners import ListenerScope
 from novel_engine.core.locations import location_type
+from novel_engine.world.occlusion import OcclusionField
 
 
 class WorldMap:
@@ -23,13 +24,16 @@ class WorldMap:
         self._listeners = ListenerScope()
         self._listeners.watch(blackboard, "instance.locations", self._invalidate_views, priority=100)
         self._listeners.watch(blackboard, "config.revision", self._invalidate_views, priority=100)
+        self.occlusion = OcclusionField(blackboard, bundle)
 
     def close(self) -> None:
         self._listeners.close()
+        self.occlusion.close()
 
     def reload(self) -> None:
         """按当前配置重建静态地点索引，并失效地点视图缓存。"""
         self._locations = self._bundle.world.world_map.locations
+        self.occlusion.reload()
         self._invalidate_views()
 
     def _invalidate_views(self, value: Any = None) -> None:
@@ -151,6 +155,62 @@ class WorldMap:
             first.obstructions or first.ceiling is not None or first.elevation != 0.0 or second.elevation != 0.0
         )
 
+    def attenuation(
+        self,
+        start: str,
+        target: str,
+        medium: str,
+        eye_height: float = 1.6,
+        target_eye_height: float = 1.6,
+    ) -> float:
+        """空间遮蔽对两点之间信号的剩余强度，范围零到一。"""
+        first = self.coordinates(start)
+        second = self.coordinates(target)
+        if first is None or second is None:
+            return 1.0
+        source_z = self.elevation(start) + eye_height
+        target_z = self.elevation(target) + target_eye_height
+        return self.occlusion.attenuation(first, second, source_z, target_z, medium)
+
+    def blockers(
+        self,
+        start: str,
+        target: str,
+        medium: str,
+        eye_height: float = 1.6,
+        target_eye_height: float = 1.6,
+    ) -> tuple[str, ...]:
+        """位于两点连线上的遮蔽体编号。"""
+        first = self.coordinates(start)
+        second = self.coordinates(target)
+        if first is None or second is None:
+            return ()
+        source_z = self.elevation(start) + eye_height
+        target_z = self.elevation(target) + target_eye_height
+        return self.occlusion.blockers(first, second, source_z, target_z, medium)
+
+    def place_occluder(
+        self,
+        occluder_id: str,
+        x: float,
+        y: float,
+        radius: float = 1.0,
+        height: float = 2.0,
+        base: float = 0.0,
+        opacity: dict[str, float] | None = None,
+        mobile: bool = False,
+    ) -> None:
+        self.occlusion.place(occluder_id, x, y, radius, height, base, opacity, mobile)
+
+    def move_occluder(self, occluder_id: str, x: float, y: float) -> None:
+        self.occlusion.move(occluder_id, x, y)
+
+    def shade_occluder(self, occluder_id: str, medium: str, value: float) -> None:
+        self.occlusion.shade(occluder_id, medium, value)
+
+    def remove_occluder(self, occluder_id: str) -> None:
+        self.occlusion.remove(occluder_id)
+
     def sight_signal(
         self,
         start: str,
@@ -180,6 +240,7 @@ class WorldMap:
                 if not self.ray_clear(current, neighbor, eye_height, target_eye_height):
                     continue
                 candidate = product * self.media(neighbor).get("sight", 1.0)
+                candidate *= self.attenuation(current, neighbor, "sight", eye_height, target_eye_height)
                 if candidate > best.get(neighbor, 0.0):
                     best[neighbor] = candidate
                     frontier.append((neighbor, depth + 1))
@@ -231,6 +292,7 @@ class WorldMap:
             product = best[current]
             for neighbor in self.neighbors(current):
                 candidate = product * self.media(neighbor).get(medium, 1.0)
+                candidate *= self.attenuation(current, neighbor, medium)
                 if candidate > best.get(neighbor, 0.0):
                     best[neighbor] = candidate
                     queue.append(neighbor)

@@ -287,11 +287,23 @@ class ConflictConfig(FlexibleModel):
     movement_capacity: int = Field(default=0, ge=0, le=1000)
 
 
+class OccluderConfig(FlexibleModel):
+    occluder_id: str
+    x: float = 0.0
+    y: float = 0.0
+    radius: float = Field(default=1.0, ge=0.0)
+    height: float = Field(default=2.0, ge=0.0)
+    base: float = 0.0
+    opacity: dict[str, float] = Field(default_factory=dict)
+    mobile: bool = False
+
+
 class WorldConfig(FlexibleModel):
     name: str
     tagline: str = ""
     power_system: PowerSystemConfig = Field(default_factory=PowerSystemConfig)
     world_map: WorldMapConfig
+    occluders: list[OccluderConfig] = Field(default_factory=list)
     time: TimeConfig = Field(default_factory=TimeConfig)
     npc_schedules: dict[str, Any] = Field(default_factory=dict)
     rumor_settings: dict[str, Any] = Field(default_factory=dict)
@@ -442,6 +454,11 @@ class EffectConfig(FlexibleModel):
     failure_flag: str = ""
     confidence: float | None = None
     value: Any = None
+    x: float | None = None
+    y: float | None = None
+    radius: float | None = None
+    height: float | None = None
+    medium: str = ""
 
 
 class SceneEffectConfig(FlexibleModel):
