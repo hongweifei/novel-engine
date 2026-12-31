@@ -6,7 +6,12 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from novel_engine.config.schemas import LLMConfig, LLMModelConfig
+from novel_engine.config.schemas import (
+    ContinuationConfig,
+    LLMConfig,
+    LLMModelConfig,
+    LLMProviderConfig,
+)
 from novel_engine.errors import ConfigError
 
 
@@ -91,8 +96,12 @@ class ABRequest(StrictModel):
 
 class LLMSettingsRequest(StrictModel):
     renderer: Literal["template", "llm"]
+    prompting: Literal["instructions", "demonstration"] = "instructions"
     active_model: str
+    providers: list[LLMProviderConfig] = Field(default_factory=list)
     models: list[LLMModelConfig]
+    tasks: dict[str, str] = Field(default_factory=dict)
+    continuation: ContinuationConfig = Field(default_factory=ContinuationConfig)
     cache: bool = True
     cache_dir: str = ".cache/llm"
     secrets: dict[str, str] = Field(default_factory=dict)
@@ -101,8 +110,12 @@ class LLMSettingsRequest(StrictModel):
         try:
             return LLMConfig(
                 renderer=self.renderer,
+                prompting=self.prompting,
                 active_model=self.active_model,
+                providers=self.providers,
                 models=self.models,
+                tasks=self.tasks,
+                continuation=self.continuation,
                 cache=self.cache,
                 cache_dir=self.cache_dir,
             )

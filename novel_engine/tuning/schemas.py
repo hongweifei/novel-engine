@@ -112,7 +112,6 @@ class MarketTuning(TuningModel):
 
 class DiagnosisTuning(TuningModel):
     enabled: bool = True
-    model: str = ""
     mode: Literal["rules", "llm"] = "rules"
     min_severity: int = Field(default=60, ge=0, le=100)
     repair_budget: int = Field(default=1, ge=0, le=5)
@@ -122,7 +121,6 @@ class DiagnosisTuning(TuningModel):
 
 class ReaderTuning(TuningModel):
     enabled: bool = False
-    model: str = ""
     calibration: float = Field(default=0.0, ge=-20, le=20)
     temperature: float = Field(default=0.8, ge=0, le=2)
     mode: Literal["shadow", "online"] = "shadow"
@@ -205,7 +203,6 @@ class DecisionTuning(TuningModel):
 
 class EditorialTuning(TuningModel):
     enabled: bool = False
-    model: str = ""
     weight: float = Field(default=0.5, ge=0, le=1)
     max_tokens: int = Field(default=16384, ge=64, le=262144)
     thinking: Literal["auto", "enabled", "disabled"] = "auto"

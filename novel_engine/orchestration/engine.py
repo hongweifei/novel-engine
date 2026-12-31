@@ -692,7 +692,7 @@ class Engine:
         )
         llm_diagnostician = None
         if tuning.diagnosis.enabled and tuning.diagnosis.mode == "llm" and llm_allowed:
-            diagnostic_model = self._bundle.llm.get_model(tuning.diagnosis.model or None)
+            diagnostic_model = self._bundle.llm.get_model(task="diagnosis")
             llm_diagnostician = LLMSceneDiagnostician(
                 self._bundle.llm,
                 tuning,
@@ -706,8 +706,8 @@ class Engine:
                 tuning.readers,
                 load_profiles(self._repository.global_root / "readers.json"),
                 client=self._clients.get(
-                    self._bundle.llm.get_model(tuning.readers.model or None).base_url,
-                    self._bundle.llm.get_model(tuning.readers.model or None).timeout,
+                    self._bundle.llm.get_model(task="readers").base_url,
+                    self._bundle.llm.get_model(task="readers").timeout,
                 ),
             )
             if tuning.readers.enabled and llm_allowed
@@ -766,14 +766,14 @@ class Engine:
         self._behavior.bind_relations(self._relations)
         lexicon = LexiconRegistry(self._bundle)
         llm_enabled = self._bundle.llm.renderer == "llm" and not os.environ.get("NOVEL_LLM_DISABLED")
+        scene_task = "polish" if tuning.llm.mode == "polish" else "scene"
+        scene_model = self._bundle.llm.get_model(task=scene_task)
         llm_renderer = (
             LLMRenderer(
                 self._bundle.llm,
-                client=self._clients.get(
-                    self._bundle.llm.get_model().base_url,
-                    self._bundle.llm.get_model().timeout,
-                ),
+                client=self._clients.get(scene_model.base_url, scene_model.timeout),
                 budget=self._budget,
+                task=scene_task,
             )
             if llm_enabled
             else None
@@ -857,8 +857,8 @@ class Engine:
                 self._bundle.llm,
                 tuning.editorial,
                 client=self._clients.get(
-                    self._bundle.llm.get_model(tuning.editorial.model or None).base_url,
-                    self._bundle.llm.get_model(tuning.editorial.model or None).timeout,
+                    self._bundle.llm.get_model(task="editorial").base_url,
+                    self._bundle.llm.get_model(task="editorial").timeout,
                 ),
             )
             if tuning.editorial.enabled and llm_allowed
@@ -878,8 +878,8 @@ class Engine:
             tuning,
             self._budget,
             self._clients.get(
-                self._bundle.llm.get_model(tuning.editorial.model or None).base_url,
-                self._bundle.llm.get_model(tuning.editorial.model or None).timeout,
+                self._bundle.llm.get_model(task="repair").base_url,
+                self._bundle.llm.get_model(task="repair").timeout,
             ),
         )
         self._objective = QualityObjective(tuning, evaluator, self._market, self._editorial)

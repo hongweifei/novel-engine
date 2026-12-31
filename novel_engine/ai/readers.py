@@ -176,7 +176,7 @@ class VirtualReader:
         client: httpx.Client | None = None,
     ) -> None:
         require_structured(config)
-        self._model = config.get_model(tuning.model or None)
+        self._model = config.get_model(task="readers")
         self._tuning = tuning
         self._profile = profile
         self._client = client or httpx.Client(timeout=tuning.timeout)
@@ -238,7 +238,7 @@ class ReaderPanel:
         client: httpx.Client | None = None,
     ) -> None:
         self._tuning = tuning
-        self._model_name = config.get_model(tuning.model or None).model
+        self._model_name = config.get_model(task="readers").model
         self._profiles = (profiles or default_profiles())[: tuning.budget]
         self._readers = [VirtualReader(config, tuning, profile, client=client) for profile in self._profiles]
 

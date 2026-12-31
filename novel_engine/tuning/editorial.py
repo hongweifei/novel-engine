@@ -23,7 +23,7 @@ class EditorialReviewer:
         client: httpx.Client | None = None,
     ) -> None:
         require_structured(config)
-        self._model = config.get_model(tuning.model or None)
+        self._model = config.get_model(task="editorial")
         self._tuning = tuning
         self._client = client or httpx.Client(timeout=tuning.timeout)
 

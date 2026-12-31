@@ -85,7 +85,7 @@ class ChapterRepairer:
         client: Any,
     ) -> None:
         require_structured(config)
-        self._model = config.get_model(tuning.editorial.model or None)
+        self._model = config.get_model(task="repair")
         self._tuning = tuning
         self._budget = budget
         self._client = client

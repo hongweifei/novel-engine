@@ -2,6 +2,21 @@
 
 格式遵循 Keep a Changelog，版本号遵循语义化版本。
 
+## [0.1.49] - 2026-12-31
+
+### 新增
+
+- 供应商：`llm.providers` 给出地址、密钥环境变量、接口与超时，多个模型共用一份连接参数。
+- 模型归属：`llm.models[].provider` 指向供应商，留空的连接字段继承供应商，显式填写则覆盖。
+- 任务分配：`llm.tasks` 把 `scene`、`polish`、`dialogue`、`diagnosis`、`readers`、`editorial`、`repair` 各自指向一个模型。
+- 控制台「模型管理」：增删供应商、把模型归到供应商、给七个任务各自选择模型、切换提示方式，并对补全接口与续写式提示的冲突给出提示。
+
+### 变更
+
+- 调参删除 `diagnosis.model`、`readers.model`、`editorial.model`，模型归属统一到 `llm.tasks`。
+- 请求地址、超时与密钥环境变量改为按任务取模型，不再从调参读取模型编号。
+- 接口 `GET/PUT /api/llm/config` 返回并接收 `providers`、`tasks`、`prompting`、`continuation` 与 `task_options`。
+
 ## [0.1.48] - 2026-12-31
 
 ### 新增

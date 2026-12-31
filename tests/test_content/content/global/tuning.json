@@ -105,8 +105,7 @@
     "temperature": 0.2,
     "timeout": 60.0,
     "persona": "资深连载编辑，看过大量同类作品，判断直接，给建设性意见。",
-    "rubric": "你是小说编辑。读完这一章，按你的职业判断输出 JSON，不要套用固定评分维度。给出 0 到 100 的总分、结论、具体问题与修改建议。结论只能是 continue、revise、drop。只输出 JSON：{\"score\":0,\"verdict\":\"continue\",\"issues\":[\"...\"],\"suggestions\":[\"...\"],\"comment\":\"\"}",
-    "model": ""
+    "rubric": "你是小说编辑。读完这一章，按你的职业判断输出 JSON，不要套用固定评分维度。给出 0 到 100 的总分、结论、具体问题与修改建议。结论只能是 continue、revise、drop。只输出 JSON：{\"score\":0,\"verdict\":\"continue\",\"issues\":[\"...\"],\"suggestions\":[\"...\"],\"comment\":\"\"}"
   },
   "decision": {
     "mode": "cascade",
@@ -162,8 +161,7 @@
     "min_severity": 60,
     "repair_budget": 1,
     "llm_budget": 2,
-    "max_evidence": 80,
-    "model": ""
+    "max_evidence": 80
   },
   "readers": {
     "enabled": false,
@@ -173,7 +171,6 @@
     "timeout": 90.0,
     "thinking": "auto",
     "rubric": "你是网络小说读者。读完这一章，只输出 JSON：{\"score\":0,\"would_read_next\":false,\"drop_point\":\"\",\"expectation\":\"\",\"comment\":\"\",\"evidence\":\"\"}",
-    "model": "",
     "calibration": 0.0,
     "temperature": 0.8
   },

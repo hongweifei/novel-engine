@@ -41,7 +41,7 @@ from novel_engine.ai.config_generator import ConfigGenerator
 from novel_engine.ai.style_analyzer import StyleAnalyzer
 from novel_engine.config.env import key_source, read_key, write_key
 from novel_engine.config.repository import ConfigRepository
-from novel_engine.config.schemas import MODALITIES, LLMConfig
+from novel_engine.config.schemas import LLM_TASKS, MODALITIES, LLMConfig
 from novel_engine.core.events import EventHub, utc_now
 from novel_engine.core.models import Chapter
 from novel_engine.errors import ConfigError, EngineStateError, NovelEngineError
@@ -75,6 +75,17 @@ def _chapter_summary(chapter: Chapter) -> dict[str, Any]:
     }
 
 
+TASK_LABELS = {
+    "scene": "场景正文",
+    "polish": "语言提升",
+    "dialogue": "对白",
+    "diagnosis": "场景诊断",
+    "readers": "虚拟读者",
+    "editorial": "编辑评审",
+    "repair": "章节重写",
+}
+
+
 def _llm_view(config: LLMConfig) -> dict[str, Any]:
     models = []
     for model in config.models:
@@ -84,11 +95,20 @@ def _llm_view(config: LLMConfig) -> dict[str, Any]:
         models.append(entry)
     return {
         "renderer": config.renderer,
+        "prompting": config.prompting,
         "active_model": config.active_model,
+        "providers": [provider.model_dump() for provider in config.providers],
         "models": models,
+        "tasks": dict(config.tasks),
+        "continuation": config.continuation.model_dump(),
+        "task_options": [
+            {"id": task, "label": TASK_LABELS.get(task, task), "model": config.tasks.get(task, "")}
+            for task in LLM_TASKS
+        ],
         "modalities": [{"id": key, "label": label} for key, label in MODALITIES],
         "cache": config.cache,
         "cache_dir": config.cache_dir,
+        "structured_capable": config.structured_capable,
     }
 
 

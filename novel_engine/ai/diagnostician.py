@@ -152,7 +152,7 @@ class LLMSceneDiagnostician:
         budget: Any = None,
     ) -> None:
         require_structured(config)
-        self._model = config.get_model(tuning.diagnosis.model or None)
+        self._model = config.get_model(task="diagnosis")
         self._tuning = tuning
         self._client = client or httpx.Client(timeout=tuning.editorial.timeout)
         self._calls: dict[int, int] = {}

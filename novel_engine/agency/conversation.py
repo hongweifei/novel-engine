@@ -115,7 +115,7 @@ class ConversationRenderer:
         location: str,
         strength: float,
     ) -> str:
-        model = self._config.get_model()
+        model = self._config.get_model(task="dialogue")
         prompt = (
             "你是小说编辑。写一段两个角色之间的短对话，一到三句，符合人物语气与关系。\n"
             f"说话人：{self._bundle.character(speaker).name}\n"

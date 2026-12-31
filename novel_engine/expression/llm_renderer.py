@@ -163,9 +163,10 @@ class LLMRenderer:
         config: LLMConfig,
         client: httpx.Client | None = None,
         budget: Any = None,
+        task: str = "scene",
     ) -> None:
         self._config = config
-        self._model = config.get_model()
+        self._model = config.get_model(task=task)
         self._client = client or httpx.Client(timeout=self._model.timeout)
         self._cache = LLMCache(config.cache_dir) if config.cache else None
         self._budget = budget

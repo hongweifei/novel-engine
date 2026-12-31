@@ -2827,7 +2827,48 @@ class ChapterRepairer:
 
 正文质量由一致性校验与约束修订负责，不靠指令。续写模型漏写道具、用错地点或写错姓名时，`ConsistencyChecker` 在渲染后修订，必要时回退模板。
 
-### 11.4 Web 控制台
+### 11.4 模型管理
+
+模型按供应商组织，任务各自选模型。供应商提供连接参数，模型只写差异。
+
+```json
+{
+  "llm": {
+    "prompting": "instructions",
+    "active_model": "chat",
+    "providers": [
+      { "id": "local", "label": "本地", "base_url": "http://127.0.0.1:11434/v1", "api_key_env": "LOCAL_KEY", "endpoint": "completion", "timeout": 120 }
+    ],
+    "models": [
+      { "id": "base", "provider": "local", "model": "qwen2.5" },
+      { "id": "chat", "provider": "local", "model": "qwen2.5:14b", "endpoint": "chat" },
+      { "id": "cloud", "base_url": "https://api.openai.com/v1", "model": "gpt-4o-mini" }
+    ],
+    "tasks": { "scene": "base", "diagnosis": "chat", "readers": "chat" }
+  }
+}
+```
+
+| 字段 | 含义 |
+|:--|:--|
+| `providers` | 供应商列表，给出地址、密钥环境变量、接口与超时 |
+| `models[].provider` | 所属供应商；留空表示连接参数写在该模型上 |
+| `models[].base_url` 等 | 留空时继承供应商，显式填写则覆盖 |
+| `tasks` | 任务到模型编号的映射，缺省跟随 `active_model` |
+
+| 任务 | 用途 |
+|:--|:--|
+| `scene` | 场景正文 |
+| `polish` | 语言提升 |
+| `dialogue` | 对白 |
+| `diagnosis` | 场景诊断 |
+| `readers` | 虚拟读者 |
+| `editorial` | 编辑评审 |
+| `repair` | 章节重写 |
+
+配置校验三条：模型引用的供应商必须存在，任务指向的模型必须存在，任务名必须在上面七项之内。`get_model` 先按任务取，取不到回落到 `active_model`；显式传模型编号时以编号为准。
+
+### 11.5 Web 控制台
 
 控制台是静态页面，通过 REST 与 WebSocket 与引擎通信。它提供：
 
@@ -2843,7 +2884,7 @@ class ChapterRepairer:
 | 模型 | 模型状态、预算、统计 |
 | 调参 | 查看与调整算法参数 |
 
-### 11.5 事件流
+### 11.6 事件流
 
 WebSocket 连接后先收到快照，然后接收事件：
 

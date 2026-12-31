@@ -884,8 +884,18 @@ class ContinuationConfig(FlexibleModel):
     demonstrations: list[DemonstrationConfig] = Field(default_factory=list)
 
 
+class LLMProviderConfig(FlexibleModel):
+    id: str = Field(min_length=1, max_length=64)
+    label: str = Field(default="", max_length=80)
+    base_url: str = Field(min_length=1, max_length=256)
+    api_key_env: str = Field(default="OPENAI_API_KEY", pattern=_ENV_NAME)
+    endpoint: Literal["chat", "completion"] = "chat"
+    timeout: float = Field(default=30.0, gt=0.0, le=600.0)
+
+
 class LLMModelConfig(FlexibleModel):
     id: str = Field(min_length=1, max_length=64)
+    provider: str = Field(default="", max_length=64)
     label: str = Field(default="", max_length=80)
     base_url: str = "https://api.openai.com/v1"
     model: str = Field(default="gpt-4o-mini", min_length=1, max_length=128)
@@ -903,6 +913,9 @@ class LLMModelConfig(FlexibleModel):
         return "text" in self.input_modalities and "text" in self.output_modalities
 
 
+LLM_TASKS = ("scene", "polish", "dialogue", "diagnosis", "readers", "editorial", "repair")
+
+
 class LLMConfig(FlexibleModel):
     renderer: Literal["template", "llm"] = "template"
     prompting: Literal["instructions", "demonstration"] = "instructions"
@@ -912,8 +925,36 @@ class LLMConfig(FlexibleModel):
         default_factory=lambda: [LLMModelConfig(id="default", label="默认模型")],
         min_length=1,
     )
+    providers: list[LLMProviderConfig] = Field(default_factory=list)
+    tasks: dict[str, str] = Field(default_factory=dict)
     cache: bool = True
     cache_dir: str = ".cache/llm"
+
+    @model_validator(mode="before")
+    @classmethod
+    def _inherit_providers(cls, data: Any) -> Any:
+        """模型只写归属与差异，连接参数从供应商继承。"""
+        if not isinstance(data, dict):
+            return data
+        providers = {str(item.get("id", "")): item for item in data.get("providers") or [] if isinstance(item, dict)}
+        if data.get("models") is None:
+            return data
+        models: list[Any] = []
+        for raw in data["models"]:
+            if not isinstance(raw, dict):
+                models.append(raw)
+                continue
+            provider_id = str(raw.get("provider") or "")
+            merged = dict(raw)
+            if provider_id:
+                provider = providers.get(provider_id)
+                if provider is None:
+                    raise ValueError(f"模型 {raw.get('id')} 引用了不存在的供应商：{provider_id}")
+                for key in ("base_url", "api_key_env", "endpoint", "timeout"):
+                    if not merged.get(key):
+                        merged[key] = provider.get(key)
+            models.append(merged)
+        return {**data, "models": models}
 
     @model_validator(mode="after")
     def _check_models(self) -> LLMConfig:
@@ -928,6 +969,12 @@ class LLMConfig(FlexibleModel):
             raise ValueError("补全接口没有指令通道，prompting 必须是 demonstration")
         if self.prompting == "demonstration" and not self.continuation.demonstrations:
             raise ValueError("续写模式至少需要一组示例，否则模型不知道要写什么")
+        ids = {model.id for model in self.models}
+        for task, model_id in self.tasks.items():
+            if task not in LLM_TASKS:
+                raise ValueError(f"未知的任务：{task}")
+            if model_id not in ids:
+                raise ValueError(f"任务 {task} 指向不存在的模型：{model_id}")
         return self
 
     @property
@@ -939,8 +986,9 @@ class LLMConfig(FlexibleModel):
         """结构化任务要求对话接口加指令式提示，续写模型做不到。"""
         return self.prompting == "instructions" and self.endpoint_style == "chat"
 
-    def get_model(self, model_id: str | None = None) -> LLMModelConfig:
-        target = model_id or self.active_model
+    def get_model(self, model_id: str | None = None, task: str = "") -> LLMModelConfig:
+        """按模型编号取模型；给了任务名时先查任务分配。"""
+        target = model_id or self.tasks.get(task) or self.active_model
         for model in self.models:
             if model.id == target:
                 return model

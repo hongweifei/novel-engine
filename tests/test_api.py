@@ -201,3 +201,21 @@ def test_llm_test_endpoint(tmp_path: Path, monkeypatch) -> None:
     response = client.post("/api/llm/test", json={"model": {"id": "local"}})
     assert response.status_code == 200
     assert response.json()["ok"] is True
+
+
+def test_llm_config_exposes_providers_and_tasks(tmp_path: Path) -> None:
+    client = _client(tmp_path)
+    view = client.get("/api/llm/config").json()
+    assert "providers" in view
+    assert view["tasks"] == {}
+    assert [item["id"] for item in view["task_options"]] == [
+        "scene",
+        "polish",
+        "dialogue",
+        "diagnosis",
+        "readers",
+        "editorial",
+        "repair",
+    ]
+    assert view["structured_capable"] is True
+    assert "demonstrations" in view["continuation"]

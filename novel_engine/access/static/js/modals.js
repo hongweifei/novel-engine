@@ -526,17 +526,18 @@ export async function openLLMConfig({ onSaved } = {}) {
     return;
   }
   const modalities = config.modalities || [];
+  const taskOptions = config.task_options || [];
   const modalityLabel = (id) => modalities.find((item) => item.id === id)?.label || id;
   const textCapable = (model) =>
     model.input_modalities.includes("text") && model.output_modalities.includes("text");
-  const capability = (model) =>
-    `${model.input_modalities.map(modalityLabel).join("/")} → ${model.output_modalities.map(modalityLabel).join("/")}`;
   const publicModel = (model) => ({
     id: model.id,
     label: model.label,
-    base_url: model.base_url,
+    provider: model.provider || "",
     model: model.model,
+    base_url: model.base_url,
     api_key_env: model.api_key_env,
+    endpoint: model.endpoint,
     input_modalities: model.input_modalities,
     output_modalities: model.output_modalities,
     temperature: model.temperature,
@@ -544,13 +545,23 @@ export async function openLLMConfig({ onSaved } = {}) {
     timeout: model.timeout,
     thinking: model.thinking,
   });
+  const publicProvider = (provider) => ({
+    id: provider.id,
+    label: provider.label,
+    base_url: provider.base_url,
+    api_key_env: provider.api_key_env,
+    endpoint: provider.endpoint,
+    timeout: provider.timeout,
+  });
 
   let models = (config.models || []).map((item) => ({
     id: item.id,
     label: item.label || item.model,
-    base_url: item.base_url,
+    provider: item.provider || "",
     model: item.model,
+    base_url: item.base_url,
     api_key_env: item.api_key_env,
+    endpoint: item.endpoint || "chat",
     input_modalities: [...(item.input_modalities || [])],
     output_modalities: [...(item.output_modalities || [])],
     temperature: Number(item.temperature ?? 0.7),
@@ -559,30 +570,69 @@ export async function openLLMConfig({ onSaved } = {}) {
     thinking: item.thinking || "auto",
     has_api_key: Boolean(item.has_api_key),
   }));
+  let providers = (config.providers || []).map((item) => ({
+    id: item.id,
+    label: item.label || item.id,
+    base_url: item.base_url,
+    api_key_env: item.api_key_env,
+    endpoint: item.endpoint || "chat",
+    timeout: Number(item.timeout ?? 30),
+    has_api_key: Boolean(item.has_api_key),
+  }));
+  let tasks = { ...(config.tasks || {}) };
+  let prompting = config.prompting || "instructions";
   let renderer = config.renderer;
   let activeModel = config.active_model;
   let selectedId = models.some((item) => item.id === activeModel) ? activeModel : models[0]?.id || "";
   const secrets = {};
+
+  const providerOf = (model) => providers.find((item) => item.id === model.provider) || null;
+  const resolved = (model) => {
+    const provider = providerOf(model);
+    return {
+      base_url: provider ? provider.base_url : model.base_url,
+      api_key_env: provider ? provider.api_key_env : model.api_key_env,
+      endpoint: provider ? provider.endpoint : model.endpoint,
+      timeout: provider ? provider.timeout : model.timeout,
+    };
+  };
 
   const content = document.createElement("div");
   content.className = "llm-config";
   content.innerHTML = `
     <aside class="llm-side">
       <div class="llm-mode" id="llm-mode"></div>
-      <p class="llm-hint">模板渲染不产生外部请求；大模型渲染把每个场景的动作序列交给模型改写，失败时回退到模板。</p>
+      <div class="llm-mode" id="llm-prompting"></div>
+      <p class="llm-hint">指令式要求模型遵循要求并输出结构；续写式只给示例与锚点，模型从锚点处接着写。</p>
       <div class="llm-health" id="llm-health"></div>
-      <label class="field-label" for="llm-active">渲染模型</label>
+      <div class="llm-warnings" id="llm-warnings"></div>
+
+      <label class="field-label" for="llm-active">默认模型</label>
       <div class="select-wrap">
         <select id="llm-active"></select>
         <svg class="icon"><use href="#i-chevron"></use></svg>
       </div>
+
+      <div class="llm-section-head">
+        <span class="field-label">供应商</span>
+        <button type="button" class="icon-btn" id="llm-add-provider" title="新增供应商">
+          <svg class="icon"><use href="#i-plus"></use></svg>
+        </button>
+      </div>
+      <div class="llm-providers" id="llm-providers"></div>
+
+      <div class="llm-section-head">
+        <span class="field-label">任务分配</span>
+      </div>
+      <div class="llm-tasks" id="llm-tasks"></div>
+      <p class="llm-hint">留空表示跟随默认模型；同一供应商下的模型共用地址与密钥。</p>
+      <p class="llm-hint">密钥写入项目根目录的 .env，不进入配置堆叠与版本库。</p>
+    </aside>
+    <section class="llm-main">
       <div class="llm-models" id="llm-models"></div>
       <button class="ghost-btn wide" id="llm-add" type="button">
         <svg class="icon"><use href="#i-plus"></use></svg>新增模型
       </button>
-      <p class="llm-hint">密钥写入项目根目录的 .env，不进入配置堆叠与版本库。</p>
-    </aside>
-    <section class="llm-main">
       <div class="llm-editor" id="llm-editor"></div>
     </section>
   `;
@@ -594,8 +644,10 @@ export async function openLLMConfig({ onSaved } = {}) {
     if (!model) return;
     model.label = editor.querySelector("#llm-label").value.trim();
     model.model = editor.querySelector("#llm-model").value.trim();
+    model.provider = editor.querySelector("#llm-provider").value;
     model.base_url = editor.querySelector("#llm-base-url").value.trim();
     model.api_key_env = editor.querySelector("#llm-key-env").value.trim();
+    model.endpoint = editor.querySelector("#llm-endpoint").value;
     model.temperature = Number(editor.querySelector("#llm-temperature").value);
     model.max_tokens = Number(editor.querySelector("#llm-max-tokens").value);
     model.timeout = Number(editor.querySelector("#llm-timeout").value);
@@ -613,6 +665,53 @@ export async function openLLMConfig({ onSaved } = {}) {
     }
   };
 
+  const collectProviders = () => {
+    const box = content.querySelector("#llm-providers");
+    if (!box) return;
+    box.querySelectorAll("[data-provider]").forEach((card) => {
+      const provider = providers.find((item) => item.id === card.dataset.provider);
+      if (!provider) return;
+      provider.label = card.querySelector("[data-field='label']").value.trim();
+      provider.base_url = card.querySelector("[data-field='base_url']").value.trim();
+      provider.api_key_env = card.querySelector("[data-field='api_key_env']").value.trim();
+      provider.endpoint = card.querySelector("[data-field='endpoint']").value;
+      provider.timeout = Number(card.querySelector("[data-field='timeout']").value);
+      const key = card.querySelector("[data-field='key']").value;
+      if (key) {
+        secrets[provider.api_key_env] = key;
+        provider.has_api_key = true;
+      }
+    });
+  };
+
+  const collectTasks = () => {
+    const box = content.querySelector("#llm-tasks");
+    if (!box) return;
+    box.querySelectorAll("select[data-task]").forEach((select) => {
+      const task = select.dataset.task;
+      if (select.value) {
+        tasks[task] = select.value;
+      } else {
+        delete tasks[task];
+      }
+    });
+  };
+
+  const renderWarnings = () => {
+    const box = content.querySelector("#llm-warnings");
+    if (!box) return;
+    const completion = models.some((model) => resolved(model).endpoint === "completion");
+    const samples = (config.continuation?.demonstrations || []).length;
+    const messages = [];
+    if (completion && prompting !== "demonstration") {
+      messages.push("补全接口没有指令通道，提示方式必须是续写式。");
+    }
+    if (prompting === "demonstration" && samples === 0) {
+      messages.push("续写式提示至少需要一组示例，请在 llm.json 的 continuation.demonstrations 中填写。");
+    }
+    box.innerHTML = messages.map((item) => `<p class="llm-warning">${esc(item)}</p>`).join("");
+  };
+
   const renderHealth = () => {
     const health = content.querySelector("#llm-health");
     if (!health) return;
@@ -623,17 +722,94 @@ export async function openLLMConfig({ onSaved } = {}) {
   };
 
   const renderMode = () => {
-    const box = content.querySelector("#llm-mode");
-    box.innerHTML = `
+    content.querySelector("#llm-mode").innerHTML = `
       <button type="button" data-mode="template" class="${renderer === "template" ? "active" : ""}">模板渲染</button>
       <button type="button" data-mode="llm" class="${renderer === "llm" ? "active" : ""}">大模型渲染</button>
     `;
-    box.querySelectorAll("button").forEach((button) => {
+    content.querySelectorAll("#llm-mode button").forEach((button) => {
       button.addEventListener("click", () => {
         renderer = button.dataset.mode;
         renderMode();
       });
     });
+    content.querySelector("#llm-prompting").innerHTML = `
+      <button type="button" data-prompting="instructions" class="${prompting === "instructions" ? "active" : ""}">指令式</button>
+      <button type="button" data-prompting="demonstration" class="${prompting === "demonstration" ? "active" : ""}">续写式</button>
+    `;
+    content.querySelectorAll("#llm-prompting button").forEach((button) => {
+      button.addEventListener("click", () => {
+        prompting = button.dataset.prompting;
+        renderMode();
+        renderEditor();
+        renderWarnings();
+      });
+    });
+  };
+
+  const renderProviders = () => {
+    const box = content.querySelector("#llm-providers");
+    box.innerHTML = providers.length
+      ? providers
+          .map(
+            (provider) => `
+          <details class="llm-provider" data-provider="${esc(provider.id)}">
+            <summary>
+              <b>${esc(provider.label || provider.id)}</b>
+              <small>${esc(provider.endpoint === "completion" ? "补全" : "对话")}</small>
+            </summary>
+            <div class="state-form">
+              <label>名称<input data-field="label" value="${esc(provider.label)}" maxlength="80" /></label>
+              <label class="full">接口地址<input data-field="base_url" value="${esc(provider.base_url)}" /></label>
+              <label>密钥环境变量<input data-field="api_key_env" value="${esc(provider.api_key_env)}" /></label>
+              <label>密钥<input data-field="key" type="password" value="" placeholder="${provider.has_api_key ? "已设置" : "未设置"}" /></label>
+              <label>接口
+                <select data-field="endpoint">
+                  <option value="chat" ${provider.endpoint === "chat" ? "selected" : ""}>对话</option>
+                  <option value="completion" ${provider.endpoint === "completion" ? "selected" : ""}>补全</option>
+                </select>
+              </label>
+              <label>超时（秒）<input data-field="timeout" type="number" min="1" max="600" step="1" value="${esc(provider.timeout)}" /></label>
+            </div>
+            <button type="button" class="ghost-btn danger wide" data-remove-provider>
+              <svg class="icon"><use href="#i-trash"></use></svg>删除供应商
+            </button>
+          </details>`,
+          )
+          .join("")
+      : `<p class="empty-copy">还没有供应商，模型可以直接填写接口地址。</p>`;
+    box.querySelectorAll("[data-provider]").forEach((card) => {
+      card.querySelector("[data-remove-provider]").addEventListener("click", () => {
+        const provider = providers.find((item) => item.id === card.dataset.provider);
+        if (!provider) return;
+        const using = models.filter((model) => model.provider === provider.id);
+        if (using.length) {
+          toast(`还有 ${using.length} 个模型归属该供应商`, "error");
+          return;
+        }
+        providers = providers.filter((item) => item.id !== provider.id);
+        renderProviders();
+      });
+    });
+  };
+
+  const renderTasks = () => {
+    const box = content.querySelector("#llm-tasks");
+    box.innerHTML = taskOptions
+      .map((task) => {
+        const current = tasks[task.id] || "";
+        return `<label class="llm-task"><span>${esc(task.label)}</span>
+          <select data-task="${esc(task.id)}">
+            <option value="">跟随默认</option>
+            ${models
+              .filter(textCapable)
+              .map(
+                (model) =>
+                  `<option value="${esc(model.id)}" ${model.id === current ? "selected" : ""}>${esc(model.label || model.model)}</option>`,
+              )
+              .join("")}
+          </select></label>`;
+      })
+      .join("");
   };
 
   const renderActive = () => {
@@ -661,7 +837,7 @@ export async function openLLMConfig({ onSaved } = {}) {
           <button type="button" class="llm-model ${model.id === selectedId ? "active" : ""}" data-id="${esc(model.id)}">
             <b>${esc(model.label || model.model)}</b>
             <small>${esc(model.model)}</small>
-            <span>${esc(capability(model))}</span>
+            <span>${esc(providerOf(model)?.label || "独立")}</span>
           </button>
         `,
       )
@@ -681,9 +857,11 @@ export async function openLLMConfig({ onSaved } = {}) {
     const model = models.find((item) => item.id === selectedId);
     if (!model) {
       editor.dataset.ready = "";
-      editor.innerHTML = `<p class="empty-copy">还没有模型，点击左侧新增。</p>`;
+      editor.innerHTML = `<p class="empty-copy">还没有模型，点击上方新增。</p>`;
       return;
     }
+    const connection = resolved(model);
+    const inherit = Boolean(providerOf(model));
     const chips = (group) =>
       modalities
         .map((item) => {
@@ -699,9 +877,27 @@ export async function openLLMConfig({ onSaved } = {}) {
       <div class="state-form">
         <label>显示名称<input id="llm-label" maxlength="80" value="${esc(model.label)}" /></label>
         <label>模型名称<input id="llm-model" maxlength="128" value="${esc(model.model)}" /></label>
-        <label class="full">接口地址<input id="llm-base-url" value="${esc(model.base_url)}" placeholder="https://api.openai.com/v1" /></label>
-        <label>密钥环境变量<input id="llm-key-env" value="${esc(model.api_key_env)}" /></label>
+        <label>所属供应商
+          <select id="llm-provider">
+            <option value="">独立配置</option>
+            ${providers
+              .map(
+                (provider) =>
+                  `<option value="${esc(provider.id)}" ${provider.id === model.provider ? "selected" : ""}>${esc(provider.label || provider.id)}</option>`,
+              )
+              .join("")}
+          </select>
+        </label>
+        <label>接口
+          <select id="llm-endpoint" ${inherit ? "disabled" : ""}>
+            <option value="chat" ${connection.endpoint === "chat" ? "selected" : ""}>对话</option>
+            <option value="completion" ${connection.endpoint === "completion" ? "selected" : ""}>补全</option>
+          </select>
+        </label>
+        <label class="full">接口地址<input id="llm-base-url" value="${esc(connection.base_url)}" ${inherit ? "disabled" : ""} /></label>
+        <label>密钥环境变量<input id="llm-key-env" value="${esc(connection.api_key_env)}" ${inherit ? "disabled" : ""} /></label>
         <label>密钥<input id="llm-key" type="password" value="" placeholder="${model.has_api_key ? "已设置，留空表示不修改" : "未设置"}" /></label>
+        <label>超时（秒）<input id="llm-timeout" type="number" min="1" max="600" step="1" value="${esc(connection.timeout)}" ${inherit ? "disabled" : ""} /></label>
         <div class="llm-field full">
           <span class="llm-field-label">输入类型</span>
           <div class="modality-row">${chips("input")}</div>
@@ -712,7 +908,6 @@ export async function openLLMConfig({ onSaved } = {}) {
         </div>
         <label>温度<input id="llm-temperature" type="number" step="0.1" min="0" max="2" value="${esc(model.temperature)}" /></label>
         <label>最大输出 token<input id="llm-max-tokens" type="number" min="64" max="262144" step="1" value="${esc(model.max_tokens)}" /></label>
-        <label>超时（秒）<input id="llm-timeout" type="number" min="1" max="600" step="1" value="${esc(model.timeout)}" /></label>
         <label>思考模式
           <select id="llm-thinking">
             <option value="auto" ${model.thinking === "auto" ? "selected" : ""}>跟随模型</option>
@@ -721,7 +916,16 @@ export async function openLLMConfig({ onSaved } = {}) {
           </select>
         </label>
       </div>
-      <p class="llm-hint">大模型渲染要求模型同时支持文本输入与文本输出；其余模态留给后续的图像、音频与视频任务。</p>
+      <p class="llm-hint">${
+        inherit
+          ? `地址、密钥、接口与超时继承供应商「${esc(providerOf(model).label || providerOf(model).id)}」。`
+          : "模型不归属供应商时，连接参数写在这里。"
+      }</p>
+      ${
+        prompting === "demonstration"
+          ? `<p class="llm-hint">续写式提示下诊断、虚拟读者、编辑评审、决策顾问与章节重写不可用。</p>`
+          : ""
+      }
       <div class="llm-editor-actions">
         <button type="button" class="ghost-btn" id="llm-test">
           <svg class="icon"><use href="#i-bolt"></use></svg>测试连接
@@ -748,13 +952,22 @@ export async function openLLMConfig({ onSaved } = {}) {
       });
     });
 
+    editor.querySelector("#llm-provider").addEventListener("change", () => {
+      collectProviders();
+      collectEditor();
+      renderModels();
+      renderEditor();
+      renderWarnings();
+    });
+
     editor.querySelector("#llm-test").addEventListener("click", async () => {
       collectEditor();
       const resultBox = editor.querySelector("#llm-test-result");
       const key = editor.querySelector("#llm-key").value;
       resultBox.hidden = false;
       try {
-        const result = await api.testLlm({ model: publicModel(model), api_key: key || null });
+        const candidate = { ...publicModel(model), ...resolved(model) };
+        const result = await api.testLlm({ model: candidate, api_key: key || null });
         resultBox.className = `llm-result ${result.ok ? "ok" : "error"}`;
         resultBox.textContent = result.ok
           ? `连接正常 · ${result.latency_ms} ms · ${result.reply}`
@@ -772,17 +985,21 @@ export async function openLLMConfig({ onSaved } = {}) {
       }
       delete secrets[selectedId];
       models = models.filter((item) => item.id !== selectedId);
+      Object.keys(tasks).forEach((task) => {
+        if (tasks[task] === selectedId) delete tasks[task];
+      });
       if (activeModel === selectedId) activeModel = models[0].id;
       selectedId = models[0].id;
       renderModels();
       renderActive();
+      renderTasks();
       renderEditor();
     });
   };
 
   openModal({
-    title: "模型配置",
-    subtitle: "程序掌握决策与一致性，大模型只负责场景渲染",
+    title: "模型管理",
+    subtitle: "供应商统一管理地址与密钥，任务各自选择模型",
     content,
     size: "wide",
     actions: [
@@ -793,32 +1010,40 @@ export async function openLLMConfig({ onSaved } = {}) {
         icon: "i-check",
         onClick: async () => {
           collectEditor();
+          collectProviders();
+          collectTasks();
           const model = models.find((item) => item.id === selectedId);
           if (model) {
             if (!model.label) throw new Error("显示名称不能为空");
             if (!model.model) throw new Error("模型名称不能为空");
-            if (!model.base_url) throw new Error("接口地址不能为空");
-            if (!model.api_key_env) throw new Error("密钥环境变量不能为空");
-            if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(model.api_key_env)) {
+            const connection = resolved(model);
+            if (!connection.base_url) throw new Error("接口地址不能为空");
+            if (!connection.api_key_env) throw new Error("密钥环境变量不能为空");
+            if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(connection.api_key_env)) {
               throw new Error("密钥环境变量只能包含字母、数字与下划线，且不能以数字开头");
-            }
-            if (!model.input_modalities.length || !model.output_modalities.length) {
-              throw new Error("输入类型与输出类型都不能为空");
             }
             if (!(model.temperature >= 0 && model.temperature <= 2)) {
               throw new Error("温度必须在 0 到 2 之间");
             }
-            if (!Number.isInteger(model.max_tokens) || model.max_tokens < 64) {
-              throw new Error("最大输出词条数必须是不小于 64 的整数");
-            }
-            if (!(model.timeout > 0 && model.timeout <= 300)) {
+            if (!(connection.timeout > 0 && connection.timeout <= 300)) {
               throw new Error("超时必须在 0 到 300 秒之间");
             }
           }
+          providers.forEach((provider) => {
+            if (!provider.label) throw new Error("供应商名称不能为空");
+            if (!provider.base_url) throw new Error(`供应商 ${provider.label} 的接口地址不能为空`);
+            if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(provider.api_key_env)) {
+              throw new Error(`供应商 ${provider.label} 的密钥环境变量不合法`);
+            }
+          });
           const saved = await api.saveLlmConfig({
             renderer,
+            prompting,
             active_model: activeModel,
+            providers: providers.map(publicProvider),
             models: models.map(publicModel),
+            tasks,
+            continuation: config.continuation,
             cache: config.cache,
             cache_dir: config.cache_dir,
             secrets,
@@ -839,14 +1064,16 @@ export async function openLLMConfig({ onSaved } = {}) {
         const created = {
           id: `model_${sequence}`,
           label: `模型 ${sequence}`,
-          base_url: "https://api.openai.com/v1",
+          provider: providers[0]?.id || "",
+          base_url: providers[0]?.base_url || "https://api.openai.com/v1",
           model: "gpt-4o-mini",
-          api_key_env: "OPENAI_API_KEY",
+          api_key_env: providers[0]?.api_key_env || "OPENAI_API_KEY",
+          endpoint: providers[0]?.endpoint || "chat",
           input_modalities: ["text"],
           output_modalities: ["text"],
           temperature: 0.7,
           max_tokens: 800,
-          timeout: 30,
+          timeout: providers[0]?.timeout || 30,
           thinking: "auto",
           has_api_key: false,
         };
@@ -854,16 +1081,39 @@ export async function openLLMConfig({ onSaved } = {}) {
         selectedId = created.id;
         renderModels();
         renderActive();
+        renderTasks();
+        renderEditor();
+      });
+      body.querySelector("#llm-add-provider").addEventListener("click", () => {
+        collectProviders();
+        let sequence = providers.length + 1;
+        while (providers.some((item) => item.id === `provider_${sequence}`)) sequence += 1;
+        providers.push({
+          id: `provider_${sequence}`,
+          label: `供应商 ${sequence}`,
+          base_url: "https://api.openai.com/v1",
+          api_key_env: "OPENAI_API_KEY",
+          endpoint: "chat",
+          timeout: 30,
+          has_api_key: false,
+        });
+        renderProviders();
+        renderModels();
+        renderTasks();
         renderEditor();
       });
       renderMode();
       renderActive();
+      renderProviders();
+      renderTasks();
       renderModels();
       renderEditor();
       renderHealth();
+      renderWarnings();
     },
   });
 }
+
 
 export async function openTuningEditor({ onSaved } = {}) {
   let config;
