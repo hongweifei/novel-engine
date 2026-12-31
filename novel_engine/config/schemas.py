@@ -287,8 +287,16 @@ class ConflictConfig(FlexibleModel):
     movement_capacity: int = Field(default=0, ge=0, le=1000)
 
 
+class DriftConfig(FlexibleModel):
+    path: list[list[float]] = Field(default_factory=list)
+    speed: float = Field(default=1.0, ge=0.0)
+    loop: bool = False
+
+
 class OccluderConfig(FlexibleModel):
     occluder_id: str
+    label: str = ""
+    location: str = ""
     x: float = 0.0
     y: float = 0.0
     radius: float = Field(default=1.0, ge=0.0)
@@ -296,6 +304,9 @@ class OccluderConfig(FlexibleModel):
     base: float = 0.0
     opacity: dict[str, float] = Field(default_factory=dict)
     mobile: bool = False
+    born: float = 0.0
+    lifetime: float | None = Field(default=None, ge=0.0)
+    drift: DriftConfig | None = None
 
 
 class WorldConfig(FlexibleModel):
@@ -459,6 +470,11 @@ class EffectConfig(FlexibleModel):
     radius: float | None = None
     height: float | None = None
     medium: str = ""
+    path: list[list[float]] | None = None
+    speed: float | None = None
+    loop: bool = False
+    label: str = ""
+    lifetime: float | None = None
 
 
 class SceneEffectConfig(FlexibleModel):

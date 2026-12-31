@@ -8,6 +8,7 @@ from typing import Any
 
 from novel_engine.config.repository import ConfigBundle
 from novel_engine.core.action_categories import RESERVED
+from novel_engine.world.occlusion import MEDIUMS
 from novel_engine.world.perception import BASE_SCENT_TYPES
 
 PLACEHOLDER = re.compile(r"\{([^{}]+)\}")
@@ -191,7 +192,7 @@ def validate_bundle(bundle: ConfigBundle) -> GenreReport:
         if not occluder.occluder_id:
             report.issues.append(GenreIssue("error", "empty_occluder", "遮蔽体编号为空"))
         for medium, value in occluder.opacity.items():
-            if medium not in {"sight", "sound", "scent"}:
+            if medium not in MEDIUMS:
                 report.issues.append(
                     GenreIssue("warning", "unknown_medium", f"遮蔽体 {occluder.occluder_id} 的介质 {medium} 未被识别")
                 )
@@ -201,6 +202,18 @@ def validate_bundle(bundle: ConfigBundle) -> GenreReport:
                         "error", "opacity_out_of_range", f"遮蔽体 {occluder.occluder_id} 的 {medium} 不透明度超出范围"
                     )
                 )
+        if occluder.drift is not None and not occluder.drift.path:
+            report.issues.append(
+                GenreIssue("error", "empty_drift_path", f"遮蔽体 {occluder.occluder_id} 的漂移路径为空")
+            )
+        if occluder.location and occluder.location not in location_names:
+            report.issues.append(
+                GenreIssue(
+                    "warning",
+                    "unknown_occluder_location",
+                    f"遮蔽体 {occluder.occluder_id} 的所在地点 {occluder.location} 未在地图声明",
+                )
+            )
     weather = bundle.world.weather
     if weather.enabled:
         state_ids = {state.id for state in weather.states}

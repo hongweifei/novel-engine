@@ -888,6 +888,11 @@ flowchart TB
 | `base` | 底部世界高度 |
 | `opacity` | 逐介质不透明度，范围零到一 |
 | `mobile` | 是否会移动 |
+| `label` | 可读名称，用于事件与简报 |
+| `location` | 所在地点，用于投递消失事件 |
+| `born` | 放置时刻 |
+| `lifetime` | 生存刻数，为空表示常驻 |
+| `drift` | 漂移路径、每刻速度与是否循环 |
 
 信号沿两点连线穿过遮蔽体时，剩余强度乘以 `1 - opacity`。视线还要比较射线高度与遮蔽体顶面，射线高于顶面时不被挡住。端点位于遮蔽体内部时不算遮挡，观察者站在人群里仍能看见外面。
 
@@ -921,14 +926,37 @@ flowchart LR
 
 | 操作 | 含义 |
 |:--|:--|
-| `place_occluder` | 放下遮蔽体 |
-| `move_occluder` | 移动遮蔽体 |
+| `place_occluder` | 放下遮蔽体，可带生存刻数与漂移路径 |
+| `move_occluder` | 移动遮蔽体，同时清除漂移 |
+| `drift_occluder` | 改写漂移路径 |
 | `shade_occluder` | 调整某一介质的不透明度 |
 | `remove_occluder` | 移除遮蔽体 |
 
 初始位置来自 `world.occluders` 配置。一旦写入黑板，状态以黑板为准，配置只提供起点。隔离推演中两个行动各自新增的遮蔽体按编号合并。
 
-动作可以声明 `place_occluder`、`move_occluder`、`shade_occluder` 与 `remove_occluder` 四种效果，表达人群散开、闸门落下与雾气吹散。
+动作可以声明 `place_occluder`、`move_occluder`、`drift_occluder`、`shade_occluder` 与 `remove_occluder` 五种效果，表达人群散开、闸门落下与雾气吹散。
+
+**时间演化**：世界每推进一次时间，遮蔽体先按刻数重算位置，再移除活满生存刻数的遮蔽体。
+
+| 机制 | 说明 |
+|:--|:--|
+| 漂移 | 路径按弧长等分，位置等于经过刻数乘以速度 |
+| 循环 | 声明 `loop` 时沿路径循环，否则停在末点 |
+| 生存 | `lifetime` 到达后遮蔽体消失，视线与声音恢复 |
+| 事件 | 消失时广播 `occluder_gone`，内容为可读名称，所在地点为 `location` |
+| 分块无关 | 位置是刻数的函数，时间跳跃分成几块结果相同 |
+
+位置只由刻数决定，不累加增量，因此隔离推演回滚与时间跳跃分块都不会让遮蔽体漂到错误的位置。
+
+```json
+{
+  "occluder_id": "cart",
+  "born": 0,
+  "lifetime": 12,
+  "drift": { "path": [[5, 0], [5, 12], [9, 12]], "speed": 2, "loop": false }
+}
+```
+
 
 **遮挡报告**：`PerceptionSystem.occlusion` 返回目标方向上的剩余强度与遮挡体编号，超出感知范围时不提供数值。角色因此知道那里看不透，而不必知道后面有什么。
 
@@ -2944,6 +2972,7 @@ flowchart LR
 | `resource_critical` | 资源跌破临界 | 同地即刻 |
 | `trap` | 叙事陷阱 | 同地即刻 |
 | `gossip` | 角色交流 | 写入已知事件 |
+| `occluder_gone` | 遮蔽体活满生存刻数 | 同地即刻，相邻延迟 |
 
 ## 附录 D：接口契约总览
 

@@ -1,9 +1,11 @@
-"""空间遮蔽：按几何求交计算视线、声音与气味的剩余强度。"""
+"""空间遮蔽：按几何求交计算视线、声音与气味的剩余强度，并随时间推进位置与存在。"""
 
 from __future__ import annotations
 
+import bisect
 import math
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
+from itertools import accumulate
 from typing import Any
 
 from novel_engine.core.blackboard import Blackboard
@@ -16,6 +18,54 @@ PATH = "world.occluders"
 
 
 @dataclass(frozen=True)
+class Drift:
+    path: tuple[tuple[float, float], ...]
+    speed: float = 1.0
+    loop: bool = False
+
+    def position(self, elapsed: float) -> tuple[float, float]:
+        """按经过的刻数求路径上的位置。位置只由经过的刻数决定，因此时间跳跃的分块方式不影响结果。"""
+        if not self.path:
+            raise BlackboardError("漂移路径不能为空")
+        lengths = [
+            math.hypot(second[0] - first[0], second[1] - first[1]) for first, second in zip(self.path, self.path[1:])
+        ]
+        ends = list(accumulate(lengths))
+        total = ends[-1] if ends else 0.0
+        if total <= 0.0 or self.speed <= 0.0:
+            return self.path[0]
+        travelled = elapsed * self.speed
+        if self.loop:
+            travelled %= total
+        index = min(bisect.bisect_left(ends, travelled), len(ends) - 1)
+        offset = 0.0 if index == 0 else ends[index - 1]
+        length = lengths[index]
+        ratio = min(1.0, max(0.0, (travelled - offset) / length)) if length > 0.0 else 0.0
+        first = self.path[index]
+        second = self.path[index + 1]
+        return (first[0] + (second[0] - first[0]) * ratio, first[1] + (second[1] - first[1]) * ratio)
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "path": [[x, y] for x, y in self.path],
+            "speed": self.speed,
+            "loop": self.loop,
+        }
+
+    @staticmethod
+    def from_dict(value: Any) -> Drift | None:
+        if value is None:
+            return None
+        if not isinstance(value, dict):
+            raise BlackboardError(f"漂移必须是对象：{value!r}")
+        raw = value.get("path") or []
+        path = tuple((float(point[0]), float(point[1])) for point in raw)
+        if not path:
+            raise BlackboardError("漂移路径不能为空")
+        return Drift(path=path, speed=float(value.get("speed", 1.0) or 0.0), loop=bool(value.get("loop", False)))
+
+
+@dataclass(frozen=True)
 class Occluder:
     occluder_id: str
     x: float
@@ -25,12 +75,27 @@ class Occluder:
     base: float
     opacity: dict[str, float] = field(default_factory=dict)
     mobile: bool = False
+    label: str = ""
+    location: str = ""
+    born: float = 0.0
+    lifetime: float | None = None
+    drift: Drift | None = None
 
     def opacity_for(self, medium: str) -> float:
         return max(0.0, min(1.0, float(self.opacity.get(medium, DEFAULT_OPACITY.get(medium, 0.0)))))
 
+    def expired(self, tick: float) -> bool:
+        return self.lifetime is not None and tick - self.born >= self.lifetime
+
+    def at(self, tick: float) -> Occluder:
+        """指定时刻的位置。漂移遮蔽体的位置只由刻数决定。"""
+        if self.drift is None:
+            return self
+        x, y = self.drift.position(max(0.0, tick - self.born))
+        return replace(self, x=x, y=y)
+
     def to_dict(self) -> dict[str, Any]:
-        return {
+        data = {
             "occluder_id": self.occluder_id,
             "x": self.x,
             "y": self.y,
@@ -39,7 +104,15 @@ class Occluder:
             "base": self.base,
             "opacity": dict(self.opacity),
             "mobile": self.mobile,
+            "label": self.label,
+            "location": self.location,
+            "born": self.born,
         }
+        if self.lifetime is not None:
+            data["lifetime"] = self.lifetime
+        if self.drift is not None:
+            data["drift"] = self.drift.to_dict()
+        return data
 
 
 def _closest(x0: float, y0: float, x1: float, y1: float, cx: float, cy: float) -> tuple[float, float]:
@@ -70,18 +143,33 @@ class OcclusionField:
     def reload(self) -> None:
         self._cache = None
 
-    def all(self) -> tuple[Occluder, ...]:
+    def raw(self) -> tuple[Occluder, ...]:
+        """声明的遮蔽体状态，包含已经到期的条目。"""
         if self._cache is None:
             raw = self._board.get(PATH)
             entries = raw if isinstance(raw, list) else [item.model_dump() for item in self._bundle.world.occluders]
             self._cache = {item.occluder_id: item for item in (self._parse(entry) for entry in entries)}
         return tuple(self._cache.values())
 
-    def get(self, occluder_id: str) -> Occluder:
-        for item in self.all():
+    def all(self, tick: float | None = None) -> tuple[Occluder, ...]:
+        """指定时刻存在的遮蔽体，位置已按漂移推进。"""
+        moment = self._board.sim_tick() if tick is None else float(tick)
+        return tuple(item.at(moment) for item in self.raw() if not item.expired(moment))
+
+    def get(self, occluder_id: str, tick: float | None = None) -> Occluder:
+        moment = self._board.sim_tick() if tick is None else float(tick)
+        for item in self.all(moment):
             if item.occluder_id == occluder_id:
                 return item
         raise BlackboardError(f"遮蔽体不存在：{occluder_id}")
+
+    def advance(self, tick: float) -> tuple[tuple[str, str, str], ...]:
+        """移除到期的遮蔽体，返回编号、可读名称与所在地点。"""
+        moment = float(tick)
+        gone = [(item.occluder_id, item.label, item.location) for item in self.raw() if item.expired(moment)]
+        if gone:
+            self._save([item for item in self.raw() if not item.expired(moment)])
+        return tuple(gone)
 
     @staticmethod
     def _parse(entry: Any) -> Occluder:
@@ -93,6 +181,7 @@ class OcclusionField:
         opacity = entry.get("opacity") or {}
         if not isinstance(opacity, dict):
             raise BlackboardError(f"遮蔽体 {occluder_id} 的 opacity 必须是对象")
+        lifetime = entry.get("lifetime")
         return Occluder(
             occluder_id=occluder_id,
             x=float(entry.get("x", 0.0) or 0.0),
@@ -102,6 +191,11 @@ class OcclusionField:
             base=float(entry.get("base", 0.0) or 0.0),
             opacity={str(key): float(value) for key, value in opacity.items()},
             mobile=bool(entry.get("mobile", False)),
+            label=str(entry.get("label", "")),
+            location=str(entry.get("location", "")),
+            born=float(entry.get("born", 0.0) or 0.0),
+            lifetime=None if lifetime is None else max(0.0, float(lifetime)),
+            drift=Drift.from_dict(entry.get("drift")),
         )
 
     def _save(self, items: list[Occluder]) -> None:
@@ -109,7 +203,7 @@ class OcclusionField:
         self._board.set(PATH, [item.to_dict() for item in items])
 
     def _replace(self, occluder_id: str, item: Occluder) -> Occluder:
-        self._save([entry if entry.occluder_id != occluder_id else item for entry in self.all()])
+        self._save([entry if entry.occluder_id != occluder_id else item for entry in self.raw()])
         return item
 
     def place(
@@ -122,8 +216,15 @@ class OcclusionField:
         base: float = 0.0,
         opacity: dict[str, float] | None = None,
         mobile: bool = False,
+        label: str = "",
+        location: str = "",
+        born: float | None = None,
+        lifetime: float | None = None,
+        path: tuple[tuple[float, float], ...] | None = None,
+        speed: float = 1.0,
+        loop: bool = False,
     ) -> Occluder:
-        items = [entry for entry in self.all() if entry.occluder_id != occluder_id]
+        items = [entry for entry in self.raw() if entry.occluder_id != occluder_id]
         occluder = Occluder(
             occluder_id=occluder_id,
             x=float(x),
@@ -133,46 +234,49 @@ class OcclusionField:
             base=float(base),
             opacity=dict(opacity or DEFAULT_OPACITY),
             mobile=mobile,
+            label=label,
+            location=location,
+            born=self._board.sim_tick() if born is None else float(born),
+            lifetime=None if lifetime is None else max(0.0, float(lifetime)),
+            drift=None
+            if path is None
+            else Drift(tuple((float(a), float(b)) for a, b in path), float(speed), bool(loop)),
         )
         self._save([*items, occluder])
         return occluder
 
     def move(self, occluder_id: str, x: float, y: float) -> Occluder:
-        current = self.get(occluder_id)
+        current = self._raw_get(occluder_id)
         return self._replace(
             occluder_id,
-            Occluder(
-                occluder_id=current.occluder_id,
-                x=float(x),
-                y=float(y),
-                radius=current.radius,
-                height=current.height,
-                base=current.base,
-                opacity=dict(current.opacity),
-                mobile=current.mobile,
-            ),
+            replace(current, x=float(x), y=float(y), drift=None),
         )
+
+    def drift_path(
+        self,
+        occluder_id: str,
+        path: tuple[tuple[float, float], ...],
+        speed: float = 1.0,
+        loop: bool = False,
+    ) -> Occluder:
+        current = self._raw_get(occluder_id)
+        drift = Drift(tuple((float(a), float(b)) for a, b in path), float(speed), bool(loop))
+        return self._replace(occluder_id, replace(current, drift=drift, x=drift.path[0][0], y=drift.path[0][1]))
 
     def shade(self, occluder_id: str, medium: str, value: float) -> Occluder:
-        current = self.get(occluder_id)
+        current = self._raw_get(occluder_id)
         opacity = dict(current.opacity)
         opacity[medium] = max(0.0, min(1.0, float(value)))
-        return self._replace(
-            occluder_id,
-            Occluder(
-                occluder_id=current.occluder_id,
-                x=current.x,
-                y=current.y,
-                radius=current.radius,
-                height=current.height,
-                base=current.base,
-                opacity=opacity,
-                mobile=current.mobile,
-            ),
-        )
+        return self._replace(occluder_id, replace(current, opacity=opacity))
 
     def remove(self, occluder_id: str) -> None:
-        self._save([item for item in self.all() if item.occluder_id != occluder_id])
+        self._save([item for item in self.raw() if item.occluder_id != occluder_id])
+
+    def _raw_get(self, occluder_id: str) -> Occluder:
+        for item in self.raw():
+            if item.occluder_id == occluder_id:
+                return item
+        raise BlackboardError(f"遮蔽体不存在：{occluder_id}")
 
     @staticmethod
     def _covers(
@@ -198,10 +302,11 @@ class OcclusionField:
         first_z: float,
         second_z: float,
         medium: str,
+        tick: float | None = None,
     ) -> float:
         """信号穿过两点连线后的剩余强度，范围零到一。"""
         remaining = 1.0
-        for occluder in self.all():
+        for occluder in self.all(tick):
             if occluder.opacity_for(medium) <= 0.0:
                 continue
             if not self._covers(occluder, first, second, first_z, second_z, medium):
@@ -218,10 +323,11 @@ class OcclusionField:
         first_z: float,
         second_z: float,
         medium: str,
+        tick: float | None = None,
     ) -> tuple[str, ...]:
         """与两点连线相交并对该介质有不透明度的遮蔽体编号。"""
         return tuple(
             occluder.occluder_id
-            for occluder in self.all()
+            for occluder in self.all(tick)
             if occluder.opacity_for(medium) > 0.0 and self._covers(occluder, first, second, first_z, second_z, medium)
         )

@@ -13,6 +13,12 @@ from novel_engine.orchestration.negotiation import FAILURE, SUCCESS, WALKAWAY, N
 from novel_engine.world.scene_state import build_scene_state
 
 
+def _drift_path(value: list[list[float]] | None) -> tuple[tuple[float, float], ...] | None:
+    if not value:
+        return None
+    return tuple((float(point[0]), float(point[1])) for point in value)
+
+
 @dataclass
 class ActionStep:
     action: ActionResult
@@ -433,28 +439,42 @@ class ActionExecutor:
                 occluder_id = str(effect.key or "")
                 if not occluder_id:
                     raise BlackboardError("place_occluder 效果缺少 key")
-                self._world.map.place_occluder(
+                self._world.place_occluder(
                     occluder_id,
                     float(effect.x or 0.0),
                     float(effect.y or 0.0),
                     radius=float(effect.radius if effect.radius is not None else 1.0),
                     height=float(effect.height if effect.height is not None else 2.0),
+                    label=effect.label,
+                    location=effect.location,
+                    lifetime=effect.lifetime,
+                    path=_drift_path(effect.path),
+                    speed=float(effect.speed if effect.speed is not None else 1.0),
+                    loop=effect.loop,
+                )
+            elif effect_type == "drift_occluder":
+                occluder_id = str(effect.key or "")
+                path = _drift_path(effect.path)
+                if not occluder_id or path is None:
+                    raise BlackboardError("drift_occluder 效果缺少 key 或 path")
+                self._world.drift_occluder(
+                    occluder_id, path, float(effect.speed if effect.speed is not None else 1.0), effect.loop
                 )
             elif effect_type == "move_occluder":
                 occluder_id = str(effect.key or "")
                 if not occluder_id:
                     raise BlackboardError("move_occluder 效果缺少 key")
-                self._world.map.move_occluder(occluder_id, float(effect.x or 0.0), float(effect.y or 0.0))
+                self._world.move_occluder(occluder_id, float(effect.x or 0.0), float(effect.y or 0.0))
             elif effect_type == "shade_occluder":
                 occluder_id = str(effect.key or "")
                 if not occluder_id or not effect.medium:
                     raise BlackboardError("shade_occluder 效果缺少 key 或 medium")
-                self._world.map.shade_occluder(occluder_id, effect.medium, float(effect.amount or 0.0))
+                self._world.shade_occluder(occluder_id, effect.medium, float(effect.amount or 0.0))
             elif effect_type == "remove_occluder":
                 occluder_id = str(effect.key or "")
                 if not occluder_id:
                     raise BlackboardError("remove_occluder 效果缺少 key")
-                self._world.map.remove_occluder(occluder_id)
+                self._world.remove_occluder(occluder_id)
         transition = profile.state_transition
         if transition is not None:
             self._board.apply_state_transition(

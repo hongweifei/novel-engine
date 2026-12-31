@@ -199,11 +199,42 @@ class WorldMap:
         base: float = 0.0,
         opacity: dict[str, float] | None = None,
         mobile: bool = False,
+        label: str = "",
+        location: str = "",
+        lifetime: float | None = None,
+        path: tuple[tuple[float, float], ...] | None = None,
+        speed: float = 1.0,
+        loop: bool = False,
     ) -> None:
-        self.occlusion.place(occluder_id, x, y, radius, height, base, opacity, mobile)
+        self.occlusion.place(
+            occluder_id,
+            x,
+            y,
+            radius,
+            height,
+            base,
+            opacity,
+            mobile,
+            label,
+            location,
+            None,
+            lifetime,
+            path,
+            speed,
+            loop,
+        )
 
     def move_occluder(self, occluder_id: str, x: float, y: float) -> None:
         self.occlusion.move(occluder_id, x, y)
+
+    def drift_occluder(
+        self,
+        occluder_id: str,
+        path: tuple[tuple[float, float], ...],
+        speed: float = 1.0,
+        loop: bool = False,
+    ) -> None:
+        self.occlusion.drift_path(occluder_id, path, speed, loop)
 
     def shade_occluder(self, occluder_id: str, medium: str, value: float) -> None:
         self.occlusion.shade(occluder_id, medium, value)

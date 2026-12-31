@@ -457,7 +457,8 @@ config/genres/your-genre/
 - **视线几何**：地点可声明能直接看见哪些地点，`sight_hops` 限制视线跳数，`sealed` 与 `media` 控制遮挡与透过率；`view_directions` 配合角色朝向形成视线锥，`block_path` 与 `open_path` 提供动态遮挡。
 - **三维视线**：地点可声明平面坐标、地面高度、顶面高度与遮挡墙；按方位角判断视野锥，按射线中点高度判断是否被墙或顶面挡住；未声明三维数据的地点保持二维可见关系。
 - **持续感知**：`current.alertness` 缩放视觉、听觉与嗅觉范围，睡着或分心时范围归零；拓扑遮蔽随时可以开关。
-- **空间遮蔽**：遮蔽体带位置、半径与高度，信号穿过连线时按 `1 - opacity` 衰减；视线额外比较射线高度与顶面，端点落在遮蔽体内部时不算遮挡；`place_occluder`、`move_occluder`、`shade_occluder` 与 `remove_occluder` 让遮蔽体随时间改变，`PerceptionSystem.occlusion` 给出目标方向的剩余强度与遮挡体编号。
+- **空间遮蔽**：遮蔽体带位置、半径与高度，信号穿过连线时按 `1 - opacity` 衰减；视线额外比较射线高度与顶面，端点落在遮蔽体内部时不算遮挡。
+- **遮蔽体演化**：`drift` 声明路径与每刻速度，位置是刻数的函数，时间跳跃分成几块结果相同；`lifetime` 到期后遮蔽体消失并广播 `occluder_gone`；`place_occluder`、`move_occluder`、`drift_occluder`、`shade_occluder` 与 `remove_occluder` 五种效果驱动变化，`PerceptionSystem.occlusion` 给出目标方向的剩余强度与遮挡体编号。
 - **认知简报**：场景简报包含阵营、资源、信念与意图摘要，传闻按可信度写入信念，角色会带着误判行动。
 - **跳跃结算**：时间跳跃按 `max_skip_ticks` 分块运行世界模拟，非玩家角色在跳跃期间继续行动。
 - **阵营演化**：个人声望越过阈值后推动阵营关系，支持加入与退出；经济价格随买卖压力变化，并向目标价回归。

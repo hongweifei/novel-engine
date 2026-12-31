@@ -2,10 +2,12 @@ from __future__ import annotations
 
 import pytest
 
-from novel_engine.config.schemas import OccluderConfig
+from novel_engine.config.schemas import EffectConfig, OccluderConfig
+from novel_engine.core.models import ActionResult
 from novel_engine.errors import BlackboardError
 from novel_engine.orchestration.engine import Engine
 from novel_engine.orchestration.patches import apply_diff
+from novel_engine.world.occlusion import Drift
 
 CROWD = {"sight": 1.0, "sound": 0.25, "scent": 0.15}
 
@@ -144,6 +146,8 @@ def test_non_object_opacity_fails(engine: Engine) -> None:
 def test_unknown_occluder_fails(engine: Engine) -> None:
     with pytest.raises(BlackboardError, match="遮蔽体不存在"):
         engine._world.map.move_occluder("crowd", 1.0, 1.0)
+    with pytest.raises(BlackboardError, match="遮蔽体不存在"):
+        engine._world.map.occlusion.get("crowd")
 
 
 def test_transparent_medium_does_not_block(engine: Engine) -> None:
@@ -156,3 +160,173 @@ def test_transparent_medium_does_not_block(engine: Engine) -> None:
 def test_occlusion_close_removes_listeners(engine: Engine) -> None:
     engine._world.map.close()
     assert engine.blackboard.listener_count("world.occluders") == 0
+
+
+def _drift(engine: Engine, **overrides: object) -> None:
+    engine.blackboard.set("sim_tick", 0.0)
+    options = {
+        "radius": 1.0,
+        "height": 2.0,
+        "base": 0.0,
+        "opacity": CROWD,
+        "path": ((5.0, 0.0), (5.0, 30.0)),
+        "speed": 5.0,
+    }
+    options.update(overrides)
+    engine._world.place_occluder("cart", 5.0, 0.0, **options)
+
+
+def test_drift_moves_occluder_along_path(engine: Engine) -> None:
+    _layout(engine)
+    _drift(engine)
+    assert engine._world.map.occlusion.get("cart").y == 0.0
+    engine.blackboard.set("sim_tick", 1.0)
+    assert engine._world.map.occlusion.get("cart").y == 5.0
+
+
+def test_drift_position_comes_from_total_elapsed(engine: Engine) -> None:
+    _layout(engine)
+    _drift(engine)
+    engine._world.tick(1)
+    engine._world.tick(2)
+    assert engine._world.map.occlusion.get("cart").y == 15.0
+
+
+def test_drift_stops_at_last_point(engine: Engine) -> None:
+    _layout(engine)
+    _drift(engine)
+    engine.blackboard.set("sim_tick", 10.0)
+    assert engine._world.map.occlusion.get("cart").y == 30.0
+
+
+def test_drift_loops_back_to_start(engine: Engine) -> None:
+    _layout(engine)
+    _drift(engine, loop=True)
+    engine.blackboard.set("sim_tick", 6.0)
+    assert engine._world.map.occlusion.get("cart").y == 0.0
+
+
+def test_move_clears_drift(engine: Engine) -> None:
+    _layout(engine)
+    _drift(engine)
+    engine._world.move_occluder("cart", 1.0, 1.0)
+    engine.blackboard.set("sim_tick", 5.0)
+    assert engine._world.map.occlusion.get("cart").x == 1.0
+
+
+def test_occluder_expires_after_lifetime(engine: Engine) -> None:
+    _layout(engine)
+    _drift(engine, lifetime=2.0)
+    engine.blackboard.set("sim_tick", 1.0)
+    assert engine._world.map.occlusion.get("cart").occluder_id == "cart"
+    engine.blackboard.set("sim_tick", 2.0)
+    assert engine._world.map.occlusion.all() == ()
+
+
+def test_expired_occluder_stops_blocking(engine: Engine) -> None:
+    _layout(engine)
+    _drift(engine, lifetime=2.0)
+    assert not engine._world.map.visible_between("第三码头", "废弃仓库")
+    engine.blackboard.set("sim_tick", 2.0)
+    assert engine._world.map.visible_between("第三码头", "废弃仓库")
+
+
+def test_advance_reports_removed_occluders(engine: Engine) -> None:
+    _layout(engine)
+    _drift(engine, lifetime=1.0, label="货车")
+    engine.blackboard.set("sim_tick", 1.0)
+    assert engine._world.map.occlusion.advance(1.0) == (("cart", "货车", ""),)
+    assert engine._world.map.occlusion.advance(1.0) == ()
+
+
+def test_world_tick_broadcasts_expiry(engine: Engine) -> None:
+    _layout(engine)
+    _drift(engine, lifetime=1.0, label="货车", location="第三码头")
+    engine._world.tick(1)
+    events = [item for item in engine.blackboard.get("world_events", []) if item["type"] == "occluder_gone"]
+    assert [(item["content"], item["location"]) for item in events] == [("货车消失了", "第三码头")]
+    assert engine._world.map.occlusion.raw() == ()
+
+
+def test_drift_path_effect_replaces_path(engine: Engine) -> None:
+    _layout(engine)
+    _drift(engine)
+    engine.bundle.actions["investigate"].completion_effects.append(
+        EffectConfig(type="drift_occluder", key="cart", path=[[5.0, 0.0], [0.0, 0.0]], speed=10.0)
+    )
+    action = ActionResult("investigate", "lin_mo", category="investigation")
+    engine._simulation._executor._apply_effects(action, "lin_mo")
+    engine.blackboard.set("sim_tick", 0.0)
+    assert engine._world.map.occlusion.get("cart").y == 0.0
+    engine.blackboard.set("sim_tick", 0.25)
+    assert engine._world.map.occlusion.get("cart").x == 2.5
+
+
+def test_place_occluder_effect_writes_state(engine: Engine) -> None:
+    _layout(engine)
+    engine.bundle.actions["investigate"].completion_effects.append(
+        EffectConfig(
+            type="place_occluder",
+            key="crowd",
+            x=5.0,
+            y=0.0,
+            opacity=dict(CROWD),
+            label="人群",
+            lifetime=3.0,
+        )
+    )
+    action = ActionResult("investigate", "lin_mo", category="investigation")
+    engine._simulation._executor._apply_effects(action, "lin_mo")
+    assert engine._world.map.occlusion.get("crowd").label == "人群"
+    assert engine._world.map.attenuation("第三码头", "废弃仓库", "sight") == 0.0
+
+
+def test_place_occluder_effect_requires_key(engine: Engine) -> None:
+    engine.bundle.actions["investigate"].completion_effects.append(EffectConfig(type="place_occluder", x=1.0))
+    action = ActionResult("investigate", "lin_mo", category="investigation")
+    with pytest.raises(BlackboardError, match="key"):
+        engine._simulation._executor._apply_effects(action, "lin_mo")
+
+
+def test_drift_occluder_effect_requires_path(engine: Engine) -> None:
+    engine.bundle.actions["investigate"].completion_effects.append(EffectConfig(type="drift_occluder", key="cart"))
+    action = ActionResult("investigate", "lin_mo", category="investigation")
+    with pytest.raises(BlackboardError, match="path"):
+        engine._simulation._executor._apply_effects(action, "lin_mo")
+
+
+def test_single_point_drift_stays_in_place() -> None:
+    drift = Drift(path=((3.0, 4.0),), speed=5.0)
+    assert drift.position(9.0) == (3.0, 4.0)
+
+
+def test_zero_speed_drift_stays_in_place() -> None:
+    drift = Drift(path=((0.0, 0.0), (10.0, 0.0)), speed=0.0)
+    assert drift.position(9.0) == (0.0, 0.0)
+
+
+def test_degenerate_drift_stays_at_start() -> None:
+    drift = Drift(path=((2.0, 2.0), (2.0, 2.0)), speed=5.0)
+    assert drift.position(9.0) == (2.0, 2.0)
+
+
+def test_empty_drift_path_fails() -> None:
+    with pytest.raises(BlackboardError, match="漂移路径不能为空"):
+        Drift(path=()).position(0.0)
+
+
+def test_non_object_drift_fails() -> None:
+    with pytest.raises(BlackboardError, match="漂移必须是对象"):
+        Drift.from_dict([[0.0, 0.0]])
+
+
+def test_drift_without_points_fails() -> None:
+    with pytest.raises(BlackboardError, match="漂移路径不能为空"):
+        Drift.from_dict({"path": []})
+
+
+def test_drift_round_trip() -> None:
+    drift = Drift(path=((0.0, 0.0), (4.0, 0.0)), speed=2.0, loop=True)
+    restored = Drift.from_dict(drift.to_dict())
+    assert restored == drift
+    assert restored.position(3.0) == drift.position(3.0)

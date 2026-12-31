@@ -130,3 +130,23 @@ def test_occluder_opacity_range_rejected() -> None:
     bundle.world.occluders = [OccluderConfig(occluder_id="gate", opacity={"sight": 2.0})]
     report = validate_bundle(bundle)
     assert any(item.code == "opacity_out_of_range" for item in report.issues)
+
+
+def test_unknown_occluder_location_rejected() -> None:
+    from novel_engine.config.schemas import OccluderConfig
+    from novel_engine.config.validate import validate_bundle
+
+    bundle = ConfigRepository().load_stack("wuxia")
+    bundle.world.occluders = [OccluderConfig(occluder_id="gate", location="龙宫")]
+    report = validate_bundle(bundle)
+    assert any(item.code == "unknown_occluder_location" for item in report.issues)
+
+
+def test_empty_drift_path_rejected() -> None:
+    from novel_engine.config.schemas import DriftConfig, OccluderConfig
+    from novel_engine.config.validate import validate_bundle
+
+    bundle = ConfigRepository().load_stack("wuxia")
+    bundle.world.occluders = [OccluderConfig(occluder_id="gate", drift=DriftConfig(path=[]))]
+    report = validate_bundle(bundle)
+    assert any(item.code == "empty_drift_path" for item in report.issues)

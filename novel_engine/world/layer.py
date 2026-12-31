@@ -38,6 +38,7 @@ class WorldLayer:
     def tick(self, ticks: int, blackboard: Blackboard | None = None) -> list[WorldEvent]:
         board = blackboard or self._blackboard
         self.time.advance(ticks)
+        self._expire_occluders()
         self.weather.tick(ticks)
         self.map.tick(ticks)
         self.economy.tick(ticks)
@@ -105,11 +106,28 @@ class WorldLayer:
         base: float = 0.0,
         opacity: dict[str, float] | None = None,
         mobile: bool = False,
+        label: str = "",
+        location: str = "",
+        lifetime: float | None = None,
+        path: tuple[tuple[float, float], ...] | None = None,
+        speed: float = 1.0,
+        loop: bool = False,
     ) -> None:
-        self.map.place_occluder(occluder_id, x, y, radius, height, base, opacity, mobile)
+        self.map.place_occluder(
+            occluder_id, x, y, radius, height, base, opacity, mobile, label, location, lifetime, path, speed, loop
+        )
 
     def move_occluder(self, occluder_id: str, x: float, y: float) -> None:
         self.map.move_occluder(occluder_id, x, y)
+
+    def drift_occluder(
+        self,
+        occluder_id: str,
+        path: tuple[tuple[float, float], ...],
+        speed: float = 1.0,
+        loop: bool = False,
+    ) -> None:
+        self.map.drift_occluder(occluder_id, path, speed, loop)
 
     def shade_occluder(self, occluder_id: str, medium: str, value: float) -> None:
         self.map.shade_occluder(occluder_id, medium, value)
@@ -119,6 +137,21 @@ class WorldLayer:
 
     def attenuation(self, start: str, target: str, medium: str) -> float:
         return self.map.attenuation(start, target, medium)
+
+    def _expire_occluders(self) -> None:
+        """移除到期的遮蔽体，并广播它们的消失。"""
+        tick = self.time.tick
+        for occluder_id, label, location in self.map.occlusion.advance(tick):
+            self.broadcast(
+                WorldEvent(
+                    event_id=f"occluder_gone_{int(tick)}_{occluder_id}",
+                    type="occluder_gone",
+                    source=occluder_id,
+                    location=location,
+                    tick=tick,
+                    content=f"{label or occluder_id}消失了",
+                )
+            )
 
     def schedule_action(
         self, character_id: str, tick: int, context: ConditionContext | None = None
