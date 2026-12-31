@@ -41,6 +41,8 @@ def check(name: str, actual: str, expected: str) -> list[str]:
 
 
 def main() -> None:
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description="检查版本号一致性")
     default_tag = os.environ.get("GITHUB_REF_NAME", "") if os.environ.get("GITHUB_REF_TYPE") == "tag" else ""
     parser.add_argument("--tag", default=default_tag, help="发布标签，例如 v0.1.53")
