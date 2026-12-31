@@ -222,8 +222,8 @@ config/genres/your-genre/
 | `meta.json` | `phases[].goal_factor` | 阶段对目标权重的影响 |
 | `arcs.json` | `phase_intensity` | 卷阶段到情绪强度的默认值 |
 | `narrative.json` | `pov` | 多主角优先级参数 |
-| `narrative.json` | `chapter_source` | `outline` 按大纲与节拍，`situation` 按局势认领，`simulated` 由目标里程碑结束 |
-| `narrative.json` | `scene_settings` | 场景长度、章节场景数、完成标志、局势权重、探测与模拟参数 |
+| `narrative.json` | `chapter_source` | `simulated` 由目标里程碑结束，`outline` 按大纲与节拍 |
+| `narrative.json` | `scene_settings` | 场景长度、章节场景数、完成标志、局势权重、节拍开关与模拟参数 |
 | `narrative.json` | `scene_text` | 场景阻碍、转折、出口、开篇钩子、章末钩子、再次进入的场景框、释放场景、局势目标与局势阻碍 |
 | `narrative.json` | `betrayal_events[].narration` | 背叛事件的叙述句 |
 | `recipe.json` | `pace` / `market` / `contract` / `beats` | 类型配方：目标字数、场景数、追读、释放节拍、成长代价 |
@@ -399,7 +399,7 @@ config/genres/your-genre/
 
 场景目标由角色目标里的 `scene_goals` 轮换给出，目标写成可核对的证据动作，例如「核对值班表缺掉的那一天」。目标可以按地点类型写成 `scene_goals_by_location`。修车铺核对工具架，码头核对浮标编号，避免在码头找抽屉。
 
-`narrative.chapter_source` 决定章节的来源。`outline` 按章节大纲与节拍推进；`situation` 先读取局势，再按局势认领场景；`simulated` 去掉大纲与节拍，由目标里程碑结束章节。局势按威胁、移动中的计划、新事件、代价与平静的顺序判定，分别指向对峙、移动、调查、休整与自由行动。场景目标与阻碍从 `scene_text.situation_goals` 与 `situation_obstacles` 取模板，填入相关角色、地点与事件；场景的第一个动作从推荐类别中选取，后续动作回到行为树。`scene_settings.situation_boost` 提高推荐类别的权重，`situation_probe_ticks` 控制平静时推进的世界时间。场景结算读取谈判结果，转折与出口按 `situation_turns` 与 `situation_exits` 写成预期与实际的差值。
+`narrative.chapter_source` 决定章节的来源，取 `simulated` 或 `outline`，默认 `simulated`。`simulated` 先读取局势，再按局势认领场景，章节由目标里程碑结束；`outline` 按章节大纲与节拍推进，章节按字数结束。`simulated` 把 `scene_settings.beats` 设为真时保留大纲用于节奏，场景目标仍来自局势。局势按威胁、移动中的计划、新事件、代价与平静的顺序判定，分别指向对峙、移动、调查、休整与自由行动。场景目标与阻碍从 `scene_text.situation_goals` 与 `situation_obstacles` 取模板，填入相关角色、地点与事件；场景的第一个动作从推荐类别中选取，后续动作回到行为树。`scene_settings.situation_boost` 提高推荐类别的权重，`situation_scan_ticks` 控制平静时逐刻推进的世界时间。场景结算读取谈判结果，转折与出口按 `situation_turns` 与 `situation_exits` 写成预期与实际的差值。
 
 `simulated` 用动作的 `goal_affinity` 累加主导目标进度，达到 `goals[].completion.target` 且篇幅达到 `scene_settings.simulated_min_ratio` 时结束章节；`simulated_scene_actions` 限制单场动作数，`situation_scan_ticks` 控制平静时逐刻推进的世界时间。有局势的场景登记到承诺账本，场景结束时写入回收结果，状态接口的 `commitments` 与 `chapter.situation` 可以查看。
 
