@@ -394,13 +394,14 @@ export function renderEditToolbar(chapter) {
 function paragraphEditor(index, value) {
   return `
     <div class="paragraph-edit" data-edit-index="${index}">
-      <div class="paragraph-edit-head"><b>第 ${index + 1} 段</b><span>${fmtNumber(
-        countWords(value),
-      )} 字</span></div>
+      <div class="paragraph-edit-head">
+        <b>第 ${index + 1} 段</b><span>${fmtNumber(countWords(value))} 字</span>
+        <span class="paragraph-edit-hint">Ctrl ↵ 保存 · Esc 取消</span>
+      </div>
       <textarea id="paragraph-edit-text" spellcheck="false">${esc(value)}</textarea>
       <div class="paragraph-edit-actions">
-        <button class="primary-btn small" id="paragraph-edit-save" type="button">保存这一段</button>
-        <button class="ghost-btn small" id="paragraph-edit-cancel" type="button">取消</button>
+        <button class="primary-btn" id="paragraph-edit-save" type="button">保存</button>
+        <button class="ghost-btn" id="paragraph-edit-cancel" type="button">取消</button>
       </div>
     </div>`;
 }
@@ -409,12 +410,18 @@ function bindParagraphEditor(chapter) {
   const edit = state.paragraphEdit;
   const field = $("#paragraph-edit-text");
   if (!edit || !field) return;
+  const autosize = () => {
+    field.style.height = "1px";
+    field.style.height = `${field.scrollHeight}px`;
+  };
   field.focus({ preventScroll: true });
   field.setSelectionRange(0, 0);
+  autosize();
   field.addEventListener("input", () => {
     const head = field.closest(".paragraph-edit").querySelector(".paragraph-edit-head span");
     if (head) head.textContent = `${fmtNumber(countWords(field.value))} 字`;
     state.paragraphEdit = { ...edit, value: field.value };
+    autosize();
   });
   const submit = () => {
     window.dispatchEvent(

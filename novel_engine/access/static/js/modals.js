@@ -401,6 +401,7 @@ export function openChapterDrawer({ onSelect } = {}) {
         <span class="chapter-row-tone">
           <span class="chapter-status ${tone}">${ready ? "可发布" : tone === "warn" ? "未达标" : "未评审"}</span>
         </span>
+        <svg class="icon chapter-row-go"><use href="#i-chevron"></use></svg>
       </button>`;
   };
 
@@ -411,9 +412,9 @@ export function openChapterDrawer({ onSelect } = {}) {
     return `
       <section class="chapter-group">
         <button class="chapter-group-head" data-group="${esc(key)}" type="button">
+          <svg class="icon ${folded ? "folded" : ""}"><use href="#i-chevron"></use></svg>
           <span class="chapter-group-name">${esc(arcName(arc))}</span>
           <span class="chapter-group-meta">${items.length} 章 · ${fmtNumber(words)} 字</span>
-          <svg class="icon ${folded ? "folded" : ""}"><use href="#i-chevron"></use></svg>
         </button>
         ${folded ? "" : `<div class="chapter-drawer-list">${items.map(row).join("")}</div>`}
       </section>`;
@@ -425,7 +426,7 @@ export function openChapterDrawer({ onSelect } = {}) {
       <div class="chapter-drawer-progress">
         <span>总字数 <b>${fmtNumber(totalWords)}</b>${target ? ` / 目标 ${fmtNumber(target)}` : ""}</span>
         <span class="chapter-drawer-track"><i style="width:${percent}%"></i></span>
-        <span>${target ? `${percent}%` : "未设目标"}</span>
+        <span class="chapter-drawer-percent">${target ? `${percent}%` : "—"}</span>
       </div>`;
   };
 
@@ -433,14 +434,15 @@ export function openChapterDrawer({ onSelect } = {}) {
   content.className = "chapter-drawer";
   content.innerHTML = `
     <div class="chapter-drawer-tools">
-      <div class="command-search chapter-search">
+      <div class="chapter-search">
         <svg class="icon"><use href="#i-search"></use></svg>
         <input id="chapter-search" placeholder="搜索章号、标题或摘要…" autocomplete="off" />
       </div>
-      <span class="chapter-drawer-count" id="chapter-drawer-count"></span>
+      <span class="chapter-drawer-count" id="chapter-drawer-count" hidden></span>
     </div>
     ${progress()}
     <div class="chapter-drawer-body" id="chapter-drawer-body"></div>
+    <p class="chapter-drawer-hint">↑ ↓ 选择 · Enter 打开 · Esc 关闭</p>
   `;
 
   const body = content.querySelector("#chapter-drawer-body");
@@ -448,7 +450,8 @@ export function openChapterDrawer({ onSelect } = {}) {
 
   const render = () => {
     const items = visible();
-    count.textContent = query ? `${items.length} / ${chapters.length} 章` : `${chapters.length} 章`;
+    count.hidden = !query;
+    count.textContent = query ? `${items.length} / ${chapters.length} 章` : "";
     if (!items.length) {
       body.innerHTML = `<p class="empty-copy">没有匹配的章节。</p>`;
       return;
@@ -513,9 +516,9 @@ export function openChapterDrawer({ onSelect } = {}) {
 
   openModal({
     title: "目录",
-    subtitle: `${chapters.length} 章 · ${fmtNumber(totalWords)} 字`,
+    subtitle: state.status?.project?.title || state.status?.stack_name || "",
     content,
-    size: "normal",
+    size: "drawer",
     onMount: (modal) => {
       render();
       modal.querySelector("#chapter-search")?.focus();
