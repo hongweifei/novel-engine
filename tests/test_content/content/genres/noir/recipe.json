@@ -19,9 +19,5 @@
     "opening_hook": true,
     "mid_beats": 2,
     "closing_hook": true
-  },
-  "beats": {
-    "release_every": 1,
-    "repression_ratio": 0.65
   }
 }

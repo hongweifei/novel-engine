@@ -6,7 +6,6 @@ from novel_engine.market.evaluator import MarketEvaluator, MarketResult
 from novel_engine.market.growth import GrowthLedger, GrowthResult
 from novel_engine.market.recipe import (
     GenreRecipe,
-    RecipeBeats,
     RecipeContract,
     RecipeMarket,
     RecipePace,
@@ -21,7 +20,6 @@ __all__ = [
     "GrowthResult",
     "MarketEvaluator",
     "MarketResult",
-    "RecipeBeats",
     "RecipeContract",
     "RecipeMarket",
     "RecipePace",

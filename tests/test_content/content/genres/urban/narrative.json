@@ -85,21 +85,6 @@
       "周启明发来一条消息：你很重要。",
       "屏幕暗下去之前，他看见自己的等级被改成了零。"
     ],
-    "release_goals": [
-      "把任务奖励换成真正的手感",
-      "在系统反噬前拿到关键信息",
-      "逼周启明露出一次破绽"
-    ],
-    "release_obstacles": [
-      "系统正在扣除记忆",
-      "林乔也在场",
-      "点数只够做一次升级"
-    ],
-    "release_closes": [
-      "他升了一级，也忘掉了一个人的名字。",
-      "任务完成了，系统没有解释代价。",
-      "他把点数压在手里，第一次拒绝系统的下一步。"
-    ],
     "frame_template": "{time}，{location}。{protagonist}要{goal}，{obstacle}。",
     "frame_templates": [
       "{time}，{location}。{protagonist}要{goal}，{obstacle}。",

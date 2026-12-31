@@ -35,11 +35,6 @@ class RecipeContract(RecipeModel):
     min_scenes: int = Field(default=2, ge=1, le=8)
 
 
-class RecipeBeats(RecipeModel):
-    release_every: int = Field(default=1, ge=1, le=5)
-    repression_ratio: float = Field(default=0.65, ge=0, le=1)
-
-
 class GenreRecipe(RecipeModel):
     id: str = ""
     name: str = ""
@@ -47,4 +42,3 @@ class GenreRecipe(RecipeModel):
     pace: RecipePace = Field(default_factory=RecipePace)
     market: RecipeMarket = Field(default_factory=RecipeMarket)
     contract: RecipeContract = Field(default_factory=RecipeContract)
-    beats: RecipeBeats = Field(default_factory=RecipeBeats)

@@ -741,7 +741,7 @@ class Engine:
             self._bundle.world.power_system.model_dump(),
             tuning.power.skill_threshold,
         )
-        self._beats = BeatLedger(self._blackboard, self._bundle.recipe)
+        self._beats = BeatLedger(self._blackboard)
         self._growth = GrowthLedger(self._blackboard, self._bundle.recipe, tuning.market, self._power)
         self._market = MarketEvaluator(
             self._bundle,

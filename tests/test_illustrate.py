@@ -23,13 +23,13 @@ def test_plan_inserts_after_first_paragraph_of_scene() -> None:
     assert [item.after for item in result] == [2]
 
 
-def test_plan_prefers_release_beats() -> None:
+def test_plan_prefers_tension() -> None:
     scenes = [
-        {"scene_id": "low", "start": TEXT.index("第一段"), "tension": 90},
-        {"scene_id": "release", "start": TEXT.index("第三段"), "tension": 10, "release": True},
+        {"scene_id": "low", "start": TEXT.index("第一段"), "tension": 10},
+        {"scene_id": "high", "start": TEXT.index("第三段"), "tension": 90},
     ]
     result = plan(TEXT, scenes, 1, lambda scene: scene["scene_id"])
-    assert [item.scene_id for item in result] == ["release"]
+    assert [item.scene_id for item in result] == ["high"]
 
 
 def test_plan_caps_and_keeps_document_order() -> None:

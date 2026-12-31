@@ -6,7 +6,7 @@ from novel_engine.market.beats import BeatLedger
 from novel_engine.market.contract import ChapterContract
 from novel_engine.market.evaluator import MarketEvaluator
 from novel_engine.market.growth import GrowthLedger
-from novel_engine.market.recipe import GenreRecipe, RecipeBeats, RecipeContract, RecipeMarket, RecipePace
+from novel_engine.market.recipe import GenreRecipe, RecipeContract, RecipeMarket, RecipePace
 from novel_engine.orchestration.engine import Engine
 from novel_engine.tuning.schemas import TuningConfig
 
@@ -80,15 +80,13 @@ def test_contract_uses_structural_flags(engine: Engine) -> None:
     assert result.closing is True
 
 
-def test_beat_ledger_forces_release(engine: Engine) -> None:
-    recipe = GenreRecipe(beats=RecipeBeats(release_every=2))
-    ledger = BeatLedger(engine.blackboard, recipe)
-    assert ledger.should_force_release(1) is True
+def test_beat_ledger_records_release(engine: Engine) -> None:
+    ledger = BeatLedger(engine.blackboard)
+    assert ledger.released_in(1) is False
     ledger.record(1, True)
-    assert ledger.should_force_release(2) is False
     assert ledger.released_in(1) is True
     ledger.record(2, False)
-    assert ledger.should_force_release(3) is True
+    assert ledger.released_in(2) is False
 
 
 def test_growth_requires_cost(engine: Engine) -> None:

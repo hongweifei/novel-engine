@@ -7,7 +7,6 @@ from typing import Any
 from novel_engine.ai.diagnostician import SceneDiagnosis
 from novel_engine.core.action_categories import is_movement
 from novel_engine.core.models import ActionResult, ArbitrationResult, Chapter, Goal, Scene
-from novel_engine.narrative.outline import ChapterOutline, OutlinePlanner
 from novel_engine.orchestration.assembler import ChapterAssembler
 from novel_engine.orchestration.briefing import BriefingBuilder
 from novel_engine.orchestration.commitments import register as register_commitment
@@ -45,31 +44,15 @@ class ChapterRunner:
         self._assembler = assembler
         self._executor = executor
         self._ab_mode = False
-        self._release_due = False
-        self._release_planned = False
-        self._released = False
         self._opening_hook = ""
         self._closing_hook = ""
         self._repair_budget = 0
         self._scene_diagnoses: list[dict] = []
-        self._outline: ChapterOutline | None = None
-        self._active_outline: ChapterOutline | None = None
-        self._planner: OutlinePlanner | None = None
         self._dominant: Goal | None = None
         self._scene_props: list[dict[str, Any]] = []
         self._scene_reports: list[dict[str, Any]] = []
         self._briefing = BriefingBuilder(context, context.world)
         self._situation: Situation | None = None
-
-    @property
-    def source(self) -> str:
-        return self._bundle.narrative.chapter_source
-
-    @property
-    def with_beats(self) -> bool:
-        if self.source == "outline":
-            return True
-        return bool(self._bundle.narrative.scene_settings.beats)
 
     @property
     def ab_mode(self) -> bool:
@@ -91,9 +74,6 @@ class ChapterRunner:
         chapter_no = int(pending.get("chapter_no", 0) or 0)
         protagonist = str(pending.get("protagonist") or self._bundle.meta.protagonist)
         self._behavior.interactive_mode = False
-        self._release_due = False
-        self._release_planned = False
-        self._released = False
         self._goals.activate(protagonist, self._board.scene())
         arbitration = self._goals.arbitrate(protagonist)
         self._board.set("arbitration", arbitration.to_dict())
@@ -143,9 +123,6 @@ class ChapterRunner:
         opening = self._expression.scene_opening(self._board.location(protagonist))
         if opening:
             draft.add_scene(opening)
-        self._release_due = self._beats.should_force_release(chapter_no) if self.with_beats else False
-        self._release_planned = False
-        self._released = False
         self._growth.begin(chapter_no, protagonist)
 
         for character_id in self._pov.protagonists():
@@ -160,22 +137,6 @@ class ChapterRunner:
         self._board.set("arbitration", arbitration.to_dict())
         self._refresh_situation(protagonist, probe=True)
         self._dominant = arbitration.dominant
-        if not self.with_beats:
-            self._planner = None
-            self._outline = None
-            self._active_outline = None
-            self._board.delete("current_outline")
-        else:
-            self._planner = OutlinePlanner(self._bundle, self._board)
-            self._outline = self._planner.plan(
-                chapter_no,
-                protagonist,
-                arbitration.dominant,
-                self._release_due,
-            )
-            self._active_outline = self._outline
-            self._board.set("current_outline", self._outline.to_dict())
-            self._board.set(f"outlines.{chapter_no}", self._outline.to_dict())
         self._scene_props = self._context.props.snapshot()
         self._briefing.world_start_tick = self._board.sim_tick()
         self._context.emit(
@@ -228,16 +189,10 @@ class ChapterRunner:
                 chapter_no,
                 protagonist,
                 arbitration.dominant,
-                self._release_due and not self._release_planned and max_scenes <= 1,
-                beat=self._current_beat(protagonist),
                 situation=self._situation,
             )
-            if self.source == "outline":
-                self._board.set("current_beat_action", scene.primary_action)
             self._register_commitment(scene)
             self._scene_props = self._context.props.snapshot()
-            if scene.release:
-                self._release_planned = True
             scene_actions = []
             scene_count = 1
             scene_framed = False
@@ -320,16 +275,10 @@ class ChapterRunner:
                     chapter_no,
                     protagonist,
                     arbitration.dominant,
-                    self._release_due and not self._release_planned and scene_count + 1 >= 2,
-                    beat=self._current_beat(protagonist),
                     situation=self._situation,
                 )
-                if self.source == "outline":
-                    self._board.set("current_beat_action", scene.primary_action)
                 self._register_commitment(scene)
                 self._scene_props = self._context.props.snapshot()
-                if scene.release:
-                    self._release_planned = True
                 scene_framed = False
                 scene_count += 1
                 scene_start = len(draft.blocks)
@@ -378,16 +327,10 @@ class ChapterRunner:
                     chapter_no,
                     protagonist,
                     arbitration.dominant,
-                    self._release_due and not self._release_planned and scene_count + 1 >= 2,
-                    beat=self._current_beat(protagonist),
                     situation=self._situation,
                 )
-                if self.source == "outline":
-                    self._board.set("current_beat_action", scene.primary_action)
                 self._register_commitment(scene)
                 self._scene_props = self._context.props.snapshot()
-                if scene.release:
-                    self._release_planned = True
                 scene_framed = False
                 scene_count += 1
                 scene_start = len(draft.blocks)
@@ -429,29 +372,14 @@ class ChapterRunner:
         arbitration = self._goals.arbitrate(protagonist)
         self._board.set("arbitration", arbitration.to_dict())
         self._refresh_situation(protagonist)
-        if not self.with_beats:
-            self._active_outline = None
-        else:
-            self._active_outline = OutlinePlanner(self._bundle, self._board).plan(
-                chapter_no,
-                protagonist,
-                arbitration.dominant,
-                self._release_due and not self._release_planned,
-            )
         scene = self._narrative.scenes.plan_scene(
             chapter_no,
             protagonist,
             arbitration.dominant,
-            self._release_due and not self._release_planned,
-            beat=self._current_beat(protagonist),
             situation=self._situation,
         )
-        if self.source == "outline":
-            self._board.set("current_beat_action", scene.primary_action)
         self._register_commitment(scene)
         self._scene_props = self._context.props.snapshot()
-        if scene.release:
-            self._release_planned = True
         frame_prefix = ""
         frame_revisit: bool | None = None
         frame_bare = False
@@ -513,31 +441,25 @@ class ChapterRunner:
         if scene_actions:
             self._close_scene(draft, scene, scene_actions, 0, arbitration.constraints)
         self._context.simulation.set_active_character("")
-        self._active_outline = self._outline
         return draft
 
     def _calm_exhausted(self, draft: ChapterDraft, actions: list[ActionResult]) -> bool:
         """平静局势下缩短单场长度，避免无事的拖沓。"""
-        if self.source != "simulated" or self._situation is None:
+        if self._situation is None:
             return False
         if self._situation.kind != KIND_CALM or len(actions) < 6:
             return False
         return draft.word_count() >= int(self._minimum_words() * 0.75)
 
     def _register_commitment(self, scene: Scene) -> None:
-        if self.source == "simulated":
-            register_commitment(self._board, scene)
+        register_commitment(self._board, scene)
 
     def _scene_limit_reached(self, actions: list[ActionResult]) -> bool:
-        """纯模拟下单场动作达到上限时切场。"""
-        if self.source != "simulated":
-            return False
+        """单场动作达到上限时切场。"""
         return len(actions) >= self._bundle.narrative.scene_settings.simulated_scene_actions
 
     def _simulated_ready(self, draft: ChapterDraft, protagonist: str, dominant: Goal | None) -> bool:
         """主导目标到达里程碑且篇幅足够，或主角无法继续时结束本章。"""
-        if self.source != "simulated":
-            return False
         if int(self._board.current(protagonist).get("hp", 100) or 0) <= 20:
             return True
         if dominant is None or not self._goals.milestone(protagonist, dominant.id):
@@ -551,8 +473,7 @@ class ChapterRunner:
     def _settled(self, draft: ChapterDraft) -> bool:
         """局势回到平静且字数足够时收束本章。"""
         return (
-            self.source == "simulated"
-            and self._situation is not None
+            self._situation is not None
             and self._situation.kind == KIND_CALM
             and draft.word_count() >= self._minimum_words()
         )
@@ -584,13 +505,9 @@ class ChapterRunner:
     ) -> None:
         for action in actions:
             action.scene["scene_id"] = scene.scene_id
-            action.metadata["release"] = scene.release
-        if scene.release:
-            self._released = True
         scene.turn = self._narrative.scenes.pick_turn(scene, actions, self._board)
         self._narrative.scenes.write_exit(scene, actions, self._board)
-        if self.source == "simulated":
-            resolve_commitment(self._board, scene, self._narrative.scenes.outcome(scene, actions))
+        resolve_commitment(self._board, scene, self._narrative.scenes.outcome(scene, actions))
         close_blocks = [DraftBlock("scene", text) for text in self._expression.scene_close(scene)]
         first_action = len(draft.actions) - len(actions)
         texts = {block.action_index: block.text for block in draft.action_blocks(start)}
@@ -605,16 +522,7 @@ class ChapterRunner:
         ]
 
         template_text = "\n\n".join(item for item in [frame, *action_paragraphs, *close_texts] if item)
-        outline = self._active_outline
-        beat = (
-            next(
-                (item for item in outline.beats if item.index == scene.beat_index),
-                None,
-            )
-            if outline
-            else None
-        )
-        brief = self._briefing.build(scene, beat, outline, recent_phrases)
+        brief = self._briefing.build(scene, recent_phrases)
         scene_warnings: list[str] = []
         scene_repairs: list[str] = []
         if self._ab_mode:
@@ -683,14 +591,11 @@ class ChapterRunner:
         final_text = llm_text if llm_text else template_text
         self._context.props.move_with(scene.protagonist, scene.location, scene.scene_id, scene.chapter)
         self._context.props.apply_text(final_text, scene, self._context.names, scene.protagonist)
-        self._advance_beat(scene, actions)
         props_after = self._context.props.snapshot()
         self._scene_reports.append(
             {
                 "scene_id": scene.scene_id,
                 "location": scene.location,
-                "beat_index": scene.beat_index,
-                "beat_goal": beat.goal if beat else scene.goal,
                 "time": self._context.clock.marker(self._context.clock.now(), scene.location),
                 "source": "llm" if llm_text else "template",
                 "error": error,
@@ -715,9 +620,6 @@ class ChapterRunner:
                 "situation": scene.situation,
                 "text": final_text,
                 "action_ids": [action.action_id for action in actions],
-                "release": scene.release,
-                "beat_index": scene.beat_index,
-                "beat_goal": beat.goal if beat else scene.goal,
                 "time": self._context.clock.marker(self._context.clock.now(), scene.location),
                 "props": self._context.props.prompt_lines(),
                 "warnings": scene_warnings,
@@ -725,20 +627,7 @@ class ChapterRunner:
             }
         )
 
-    def _current_beat(self, protagonist: str) -> Any:
-        outline = self._active_outline
-        if outline is None or self._planner is None:
-            return None
-        beat = outline.current()
-        if beat is None:
-            beat = self._planner.extend(outline, protagonist, self._dominant)
-            self._board.set("current_outline", outline.to_dict())
-        return beat
-
     def _refresh_situation(self, protagonist: str, probe: bool = False) -> None:
-        if self.source == "outline":
-            self._situation = None
-            return
         floor = int(
             self._board.get(
                 "chapter_end_tick",
@@ -776,21 +665,6 @@ class ChapterRunner:
             self._context.simulation.tick(ticks)
         else:
             self._world.tick(ticks)
-
-    def _advance_beat(self, scene: Scene, actions: list[ActionResult]) -> None:
-        outline = self._active_outline
-        if outline is None:
-            return
-        beat = next((item for item in outline.beats if item.index == scene.beat_index), None)
-        if beat is None:
-            return
-        primary_used = any(action.action_id == beat.primary_action for action in actions)
-        moved = any(is_movement(action.category) for action in actions)
-        changed = self._scene_props != self._context.props.snapshot()
-        beat.completed = True
-        beat.stalled = not (primary_used or moved or changed or len(actions) >= 5)
-        self._board.set("current_outline", outline.to_dict())
-        self._scene_props = self._context.props.snapshot()
 
     def _diagnose(
         self,
@@ -892,26 +766,24 @@ class ChapterRunner:
             draft.add_scene(hook)
             self._closing_hook = hook
         chapter = self._assembler.assemble(chapter_no, draft)
-        chapter.outline = self._outline.to_dict() if self._outline else None
+        milestone = bool(self._board.flag("goal_milestone"))
         chapter.report = build_chapter_report(
             chapter,
             self._scene_reports,
             chapter.actions,
             self._context.props.snapshot(),
-            chapter.outline,
         )
         chapter.market = {
             "opening_hook": bool(self._opening_hook),
             "closing_hook": bool(self._closing_hook),
-            "release": self._released,
+            "release": milestone,
         }
         self._context.chapters.append(chapter)
         self._board.set("total_words", int(self._board.get("total_words", 0) or 0) + chapter.word_count)
         self._board.set("chapter_duration", draft.duration)
         self._board.set("chapter_end_tick", int(self._board.sim_tick()))
         self._board.set(f"diagnoses.{chapter_no}", self._scene_diagnoses)
-        if self.with_beats:
-            self._beats.record(chapter_no, self._released)
+        self._beats.record(chapter_no, milestone)
         self._context.persist()
         self._context.evaluate(chapter)
         self._context.emit("render.summary", self._context.render_stats.to_dict())

@@ -401,21 +401,6 @@
       "铁面判官把令牌放在桌上，令牌上刻着断剑门的山门。",
       "破庙墙上的字还没干，写的是今晚的日期。"
     ],
-    "release_goals": [
-      "先把剑拿回来",
-      "让该死的人死在剑下",
-      "给山门一个交代"
-    ],
-    "release_obstacles": [
-      "对手已经把剑架在苏晚脖子边",
-      "退路已经被封死",
-      "再拖下去，渡口那条船就走了"
-    ],
-    "release_closes": [
-      "剑出鞘时，山门里的钟响了一声。",
-      "他终于把剑指了过去。",
-      "这一剑，不能再留手。"
-    ],
     "frame_template": "{time}，{location}。{protagonist}要{goal}。{obstacle}。",
     "frame_templates": [
       "{time}，{location}。{protagonist}要{goal}。{obstacle}。",

@@ -157,25 +157,6 @@ def test_outcome_reads_negotiation_result(engine: Engine) -> None:
     assert engine.narrative.scenes.check_completion(scene, [success, failure], engine.blackboard) is True
 
 
-def test_outline_mode_disables_situation(engine: Engine) -> None:
-    assert engine.bundle.narrative.chapter_source == "simulated"
-    engine.bundle.narrative.chapter_source = "outline"
-
-    engine.runner._refresh_situation("lin_mo")
-
-    assert engine.runner._situation is None
-
-
-def test_simulated_with_beats_keeps_outline(engine: Engine) -> None:
-    engine.bundle.narrative.chapter_source = "simulated"
-    engine.bundle.narrative.scene_settings.beats = True
-
-    chapter = engine.generate_chapter()
-
-    assert chapter.outline is not None
-    assert engine.blackboard.get("current_beat_action") in {None, ""}
-
-
 def test_chapter_claims_hostile_situation(engine: Engine) -> None:
     context = context_of(engine)
     location = engine.blackboard.location("lin_mo")
@@ -189,12 +170,6 @@ def test_chapter_claims_hostile_situation(engine: Engine) -> None:
     assert "黑夹克" in scene["goal"]
 
 
-def test_outline_mode_keeps_beat_pinning(engine: Engine) -> None:
-    engine.bundle.narrative.chapter_source = "outline"
-    engine.generate_chapter()
-    assert engine.blackboard.get("current_beat_action")
-
-
 def test_goal_progress_reaches_milestone(engine: Engine) -> None:
     assert engine.runner is not None
     goals = engine.runner._goals
@@ -205,18 +180,14 @@ def test_goal_progress_reaches_milestone(engine: Engine) -> None:
     assert goals.milestone("lin_mo", "goal_find_truth") is True
 
 
-def test_simulated_chapter_skips_outline(engine: Engine) -> None:
-    engine.bundle.narrative.chapter_source = "simulated"
-
+def test_chapter_runs_without_outline(engine: Engine) -> None:
     chapter = engine.generate_chapter()
 
-    assert chapter.outline is None
     assert engine.blackboard.get("current_beat_action") in {None, ""}
     assert chapter.scenes[0]["situation"]["kind"]
 
 
-def test_simulated_chapter_records_commitments(engine: Engine) -> None:
-    engine.bundle.narrative.chapter_source = "simulated"
+def test_chapter_records_commitments(engine: Engine) -> None:
     engine.generate_chapter()
 
     commitments = engine.blackboard.get("commitments") or []

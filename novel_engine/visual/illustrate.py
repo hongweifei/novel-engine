@@ -40,7 +40,7 @@ def paragraph_at(spans: list[tuple[int, int]], offset: int) -> int:
 def plan(text: str, scenes: list[dict[str, Any]], limit: int, build_prompt) -> list[Plan]:
     """挑选插图位置。
 
-    释放节拍所在的场景优先，其次取张力最高的场景；同分时按正文先后。插图放在该场景首段之后。
+    取张力最高的场景；同分时按正文先后。插图放在该场景首段之后。
     """
     if limit <= 0 or not scenes:
         return []
@@ -50,7 +50,6 @@ def plan(text: str, scenes: list[dict[str, Any]], limit: int, build_prompt) -> l
     ranked = sorted(
         scenes,
         key=lambda item: (
-            -int(bool(item.get("release"))),
             -float(item.get("tension", 0) or 0),
             int(item.get("start", 0) or 0),
         ),

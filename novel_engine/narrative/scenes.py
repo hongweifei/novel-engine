@@ -36,8 +36,6 @@ class SceneLayer:
         chapter: int,
         protagonist: str,
         dominant_goal: Goal | None,
-        release: bool = False,
-        beat: Any = None,
         situation: Any = None,
     ) -> Scene:
         self._counter += 1
@@ -45,19 +43,11 @@ class SceneLayer:
         location = str(current.get("location", "") or "")
         scene = self._blackboard.scene()
         participants = self._world.get_present_characters(location) if self._world else []
-        situation_goal = self._situation_text("situation_goals", situation, dominant_goal)
-        if situation_goal:
-            goal = situation_goal
-        elif release:
-            goal = self._release_text(self._text.release_goals, self._goal_text(protagonist, dominant_goal))
-        elif beat is not None:
-            goal = beat.goal
-        else:
-            goal = self._goal_text(protagonist, dominant_goal)
-        obstacle = (
-            self._situation_text("situation_obstacles", situation, dominant_goal)
-            or (self._release_text(self._text.release_obstacles, "") if release else "")
-            or self._obstacle(scene, participants)
+        goal = self._situation_text("situation_goals", situation, dominant_goal) or self._goal_text(
+            protagonist, dominant_goal
+        )
+        obstacle = self._situation_text("situation_obstacles", situation, dominant_goal) or self._obstacle(
+            scene, participants
         )
         if situation is not None:
             participants = sorted(set(participants) | set(situation.participants))
@@ -75,9 +65,6 @@ class SceneLayer:
             tension_curve=[round(tension, 3)],
             status="running",
             goal_id=dominant_goal.id if dominant_goal else "",
-            release=bool(beat.release) if beat is not None else release,
-            beat_index=int(beat.index) if beat is not None else 0,
-            primary_action=str(beat.primary_action) if beat is not None else "",
             situation=situation.to_dict() if situation is not None else {},
         )
 
@@ -96,9 +83,6 @@ class SceneLayer:
             event=situation.event,
             goal=situation.thread_goal or (dominant_goal.statement if dominant_goal else ""),
         )
-
-    def _release_text(self, pool: list[str], fallback: str) -> str:
-        return pool[self._counter % len(pool)] if pool else fallback
 
     def _goal_text(self, protagonist: str, dominant_goal: Goal | None) -> str:
         if dominant_goal is None:
@@ -121,14 +105,8 @@ class SceneLayer:
                 return pool[self._counter % len(pool)]
         return config.scene_goals[self._counter % len(config.scene_goals)]
 
-    def next_scene(
-        self,
-        chapter: int,
-        protagonist: str,
-        dominant_goal: Goal | None,
-        release: bool = False,
-    ) -> Scene:
-        return self.plan_scene(chapter, protagonist, dominant_goal, release)
+    def next_scene(self, chapter: int, protagonist: str, dominant_goal: Goal | None) -> Scene:
+        return self.plan_scene(chapter, protagonist, dominant_goal)
 
     def check_completion(self, scene: Scene, actions: list[ActionResult], blackboard: Blackboard) -> bool:
         if self._boundary.complete(scene, actions, blackboard):
