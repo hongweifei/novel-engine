@@ -294,6 +294,13 @@ class DriftConfig(FlexibleModel):
     loop: bool = False
 
 
+class OpeningConfig(FlexibleModel):
+    width: float = Field(default=1.0, gt=0.0)
+    offset: float = 0.0
+    bottom: float = 0.0
+    height: float = Field(default=2.0, gt=0.0)
+
+
 class OccluderConfig(FlexibleModel):
     occluder_id: str
     label: str = ""
@@ -310,6 +317,7 @@ class OccluderConfig(FlexibleModel):
     born: float = 0.0
     lifetime: float | None = Field(default=None, ge=0.0)
     drift: DriftConfig | None = None
+    openings: list[OpeningConfig] = Field(default_factory=list)
 
 
 class WorldConfig(FlexibleModel):
@@ -478,6 +486,7 @@ class EffectConfig(FlexibleModel):
     path: list[list[float]] | None = None
     speed: float | None = None
     loop: bool = False
+    openings: list[OpeningConfig] | None = None
     label: str = ""
     lifetime: float | None = None
 

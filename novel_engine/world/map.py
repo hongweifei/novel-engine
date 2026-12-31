@@ -12,7 +12,7 @@ from novel_engine.config.schemas import WorldMapLocation
 from novel_engine.core.blackboard import Blackboard
 from novel_engine.core.listeners import ListenerScope
 from novel_engine.core.locations import location_type
-from novel_engine.world.occlusion import DEFAULT_EXTENT, CoverProfile, OcclusionField
+from novel_engine.world.occlusion import DEFAULT_EXTENT, CoverProfile, OcclusionField, Opening
 
 DEFAULT_BODY_HEIGHT = 1.8
 DEFAULT_BODY_WIDTH = 0.6
@@ -232,12 +232,12 @@ class WorldMap:
         target_eye_height: float = 1.6,
     ) -> float:
         """空间遮蔽对两点之间信号的剩余强度，范围零到一。"""
-        first = self.coordinates(start)
-        second = self.coordinates(target)
+        first = self.point(start)
+        second = self.point(target)
         if first is None or second is None:
             return 1.0
-        source_z = self.elevation(start) + eye_height
-        target_z = self.elevation(target) + target_eye_height
+        source_z = self.elevation(self.entity_location(start)) + eye_height
+        target_z = self.elevation(self.entity_location(target)) + target_eye_height
         return self.occlusion.attenuation(first, second, source_z, target_z, medium)
 
     def blockers(
@@ -249,12 +249,12 @@ class WorldMap:
         target_eye_height: float = 1.6,
     ) -> tuple[str, ...]:
         """位于两点连线上的遮蔽体编号。"""
-        first = self.coordinates(start)
-        second = self.coordinates(target)
+        first = self.point(start)
+        second = self.point(target)
         if first is None or second is None:
             return ()
-        source_z = self.elevation(start) + eye_height
-        target_z = self.elevation(target) + target_eye_height
+        source_z = self.elevation(self.entity_location(start)) + eye_height
+        target_z = self.elevation(self.entity_location(target)) + target_eye_height
         return self.occlusion.blockers(first, second, source_z, target_z, medium)
 
     def place_occluder(
@@ -275,6 +275,7 @@ class WorldMap:
         path: tuple[tuple[float, float], ...] | None = None,
         speed: float = 1.0,
         loop: bool = False,
+        openings: tuple[Opening, ...] = (),
     ) -> None:
         self.occlusion.place(
             occluder_id,
@@ -294,6 +295,7 @@ class WorldMap:
             path,
             speed,
             loop,
+            openings,
         )
 
     def move_occluder(self, occluder_id: str, x: float, y: float) -> None:
@@ -325,7 +327,10 @@ class WorldMap:
         target_eye_height: float = 1.6,
         fov: float = 360.0,
     ) -> float:
-        """沿可见关系传播的视觉信号强度，超过跳数上限即不可达。"""
+        """沿可见关系传播的视觉信号强度，超过跳数上限即不可达。
+
+        只计介质透过率与静态遮挡，空间遮蔽体由覆盖率单独表达，两者在感知处相乘。
+        """
         if not start or not target:
             return 0.0
         if start == target:
@@ -343,7 +348,6 @@ class WorldMap:
                 if not self.ray_clear(current, neighbor, eye_height, target_eye_height):
                     continue
                 candidate = product * self.media(neighbor).get("sight", 1.0)
-                candidate *= self.attenuation(current, neighbor, "sight", eye_height, target_eye_height)
                 if candidate > best.get(neighbor, 0.0):
                     best[neighbor] = candidate
                     frontier.append((neighbor, depth + 1))
@@ -402,9 +406,10 @@ class WorldMap:
         return best.get(target, 0.0)
 
     def visible_between(self, start: str, target: str) -> bool:
+        """起点与目标之间是否有可见轮廓。空间遮蔽按覆盖率扣除。"""
         if start == target:
             return True
-        return self.sight_signal(start, target, 1) > 0.0
+        return self.sight_signal(start, target, 1) * (1.0 - self.cover(start, target)) > 0.0
 
     def scent_open(self, start: str, target: str) -> bool:
         return self.signal(start, target, "scent") > 0.0

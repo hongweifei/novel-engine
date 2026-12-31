@@ -26,6 +26,70 @@ class CoverProfile:
     width: float = 0.6
 
 
+Rect = tuple[float, float, float, float]
+"""方位角与高度构成的矩形，依次是方位下界、方位上界、高度下界、高度上界。"""
+
+
+def _clip(rect: Rect, base: Rect) -> Rect | None:
+    """矩形与基准矩形的交集。"""
+    low = max(rect[0], base[0])
+    high = min(rect[1], base[1])
+    bottom = max(rect[2], base[2])
+    top = min(rect[3], base[3])
+    if high <= low or top <= bottom:
+        return None
+    return (low, high, bottom, top)
+
+
+def _subtract(rect: Rect, hole: Rect) -> list[Rect]:
+    """从矩形中挖去开孔，最多得到四块。"""
+    piece = _clip(hole, rect)
+    if piece is None:
+        return [rect]
+    low, high, bottom, top = piece
+    result: list[Rect] = []
+    if rect[0] < low:
+        result.append((rect[0], low, rect[2], rect[3]))
+    if high < rect[1]:
+        result.append((high, rect[1], rect[2], rect[3]))
+    if rect[2] < bottom:
+        result.append((low, high, rect[2], bottom))
+    if top < rect[3]:
+        result.append((low, high, top, rect[3]))
+    return result
+
+
+def _weighted_area(pieces: list[tuple[Rect, float]], base: Rect) -> float:
+    """按不透明度加权求覆盖面积。重叠处按透射率相乘，与物理叠放一致。"""
+    clipped: list[tuple[Rect, float]] = []
+    for rect, opacity in pieces:
+        piece = _clip(rect, base)
+        if piece is not None and opacity > 0.0:
+            clipped.append((piece, min(1.0, max(0.0, opacity))))
+    if not clipped:
+        return 0.0
+    bearings = sorted({value for rect, _ in clipped for value in rect[:2]})
+    total = 0.0
+    for index in range(len(bearings) - 1):
+        left, right = bearings[index], bearings[index + 1]
+        if right <= left:
+            continue
+        covering = [(rect, opacity) for rect, opacity in clipped if rect[0] <= left and rect[1] >= right]
+        if not covering:
+            continue
+        heights = sorted({value for rect, _ in covering for value in rect[2:]})
+        for row in range(len(heights) - 1):
+            low, high = heights[row], heights[row + 1]
+            if high <= low:
+                continue
+            passing = 1.0
+            for rect, opacity in covering:
+                if rect[2] <= low and rect[3] >= high:
+                    passing *= 1.0 - opacity
+            total += (right - left) * (high - low) * (1.0 - passing)
+    return total
+
+
 def _union(base: tuple[float, float], spans: list[tuple[float, float]]) -> float:
     """把若干区间裁到基准区间内，取并集的总长度。"""
     clipped: list[tuple[float, float]] = []
@@ -109,6 +173,41 @@ class Drift:
 
 
 @dataclass(frozen=True)
+class Opening:
+    """遮蔽体上的可穿透开孔：门、窗、栅栏缝隙。"""
+
+    width: float
+    offset: float = 0.0
+    bottom: float = 0.0
+    height: float = 2.0
+
+    def __post_init__(self) -> None:
+        if self.width <= 0.0 or self.height <= 0.0:
+            raise BlackboardError("开孔的宽与高必须大于零")
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "width": self.width,
+            "offset": self.offset,
+            "bottom": self.bottom,
+            "height": self.height,
+        }
+
+    @staticmethod
+    def from_dict(value: Any) -> Opening:
+        if not isinstance(value, dict):
+            raise BlackboardError(f"开孔必须是对象：{value!r}")
+        width = float(value.get("width", 1.0) or 0.0)
+        height = float(value.get("height", 2.0) or 0.0)
+        return Opening(
+            width=width,
+            offset=float(value.get("offset", 0.0) or 0.0),
+            bottom=float(value.get("bottom", 0.0) or 0.0),
+            height=height,
+        )
+
+
+@dataclass(frozen=True)
 class Occluder:
     occluder_id: str
     x: float
@@ -125,6 +224,7 @@ class Occluder:
     born: float = 0.0
     lifetime: float | None = None
     drift: Drift | None = None
+    openings: tuple[Opening, ...] = ()
 
     def opacity_for(self, medium: str) -> float:
         return max(0.0, min(1.0, float(self.opacity.get(medium, DEFAULT_OPACITY.get(medium, 0.0)))))
@@ -159,6 +259,8 @@ class Occluder:
             data["lifetime"] = self.lifetime
         if self.drift is not None:
             data["drift"] = self.drift.to_dict()
+        if self.openings:
+            data["openings"] = [item.to_dict() for item in self.openings]
         return data
 
 
@@ -239,11 +341,19 @@ def _crossing(
     return max(entry, 0.0), min(leave, 1.0)
 
 
-def _span(occluder: Occluder, first: tuple[float, float], reference: float) -> tuple[float, float]:
+def _span(
+    occluder: Occluder,
+    first: tuple[float, float],
+    reference: float,
+    along_low: float | None = None,
+    along_high: float | None = None,
+) -> tuple[float, float]:
     """遮蔽体相对观察者的角跨度，按目标的方位角展开，避免跨过正负三百六十度。"""
+    low = -occluder.length * 0.5 if along_low is None else along_low
+    high = occluder.length * 0.5 if along_high is None else along_high
     bearings: list[float] = []
     for across in (-occluder.width * 0.5, occluder.width * 0.5):
-        for along in (-occluder.length * 0.5, occluder.length * 0.5):
+        for along in (low, high):
             delta = _corner(occluder, across, along)
             bearing = math.atan2(delta[0] - first[0], delta[1] - first[1])
             while bearing - reference > math.pi:
@@ -252,6 +362,10 @@ def _span(occluder: Occluder, first: tuple[float, float], reference: float) -> t
                 bearing += math.tau
             bearings.append(bearing)
     return min(bearings), max(bearings)
+
+
+def _area(rect: Rect) -> float:
+    return max(0.0, rect[1] - rect[0]) * max(0.0, rect[3] - rect[2])
 
 
 def _extent(value: Any, occluder_id: str) -> float:
@@ -335,6 +449,7 @@ class OcclusionField:
             born=float(entry.get("born", 0.0) or 0.0),
             lifetime=None if lifetime is None else max(0.0, float(lifetime)),
             drift=Drift.from_dict(entry.get("drift")),
+            openings=tuple(Opening.from_dict(item) for item in entry.get("openings") or []),
         )
 
     def _save(self, items: list[Occluder]) -> None:
@@ -364,6 +479,7 @@ class OcclusionField:
         path: tuple[tuple[float, float], ...] | None = None,
         speed: float = 1.0,
         loop: bool = False,
+        openings: tuple[Opening, ...] = (),
     ) -> Occluder:
         items = [entry for entry in self.raw() if entry.occluder_id != occluder_id]
         occluder = Occluder(
@@ -384,6 +500,7 @@ class OcclusionField:
             drift=None
             if path is None
             else Drift(tuple((float(a), float(b)) for a, b in path), float(speed), bool(loop)),
+            openings=openings,
         )
         self._save([*items, occluder])
         return occluder
@@ -422,7 +539,60 @@ class OcclusionField:
         raise BlackboardError(f"遮蔽体不存在：{occluder_id}")
 
     @staticmethod
+    def _through(
+        occluder: Occluder,
+        first: tuple[float, float],
+        second: tuple[float, float],
+        first_z: float,
+        second_z: float,
+        crossing: tuple[float, float],
+    ) -> bool:
+        """射线在进入点是否穿过某个开孔。"""
+        if not occluder.openings:
+            return False
+        entry = crossing[0]
+        point = (first[0] + (second[0] - first[0]) * entry, first[1] + (second[1] - first[1]) * entry)
+        _, along = _local(occluder, point)
+        height = first_z + (second_z - first_z) * entry - occluder.base
+        return any(
+            abs(along - opening.offset) <= opening.width * 0.5
+            and opening.bottom <= height <= opening.bottom + opening.height
+            for opening in occluder.openings
+        )
+
+    @staticmethod
+    def _pieces(
+        occluder: Occluder,
+        first: tuple[float, float],
+        bearing: float,
+        gap: float,
+        first_z: float,
+    ) -> list[tuple[Rect, float]]:
+        """遮蔽体在目标轮廓上的投影，按开孔挖去，返回矩形与不透明度。"""
+        low, high = _span(occluder, first, bearing)
+        bottom = math.atan((occluder.base - first_z) / gap)
+        top = math.atan((occluder.base + occluder.height - first_z) / gap)
+        rects: list[Rect] = [(low, high, bottom, top)]
+        for opening in occluder.openings:
+            hole_low, hole_high = _span(
+                occluder,
+                first,
+                bearing,
+                opening.offset - opening.width * 0.5,
+                opening.offset + opening.width * 0.5,
+            )
+            hole = (
+                hole_low,
+                hole_high,
+                math.atan((occluder.base + opening.bottom - first_z) / gap),
+                math.atan((occluder.base + opening.bottom + opening.height - first_z) / gap),
+            )
+            rects = [piece for rect in rects for piece in _subtract(rect, hole)]
+        return [(rect, occluder.opacity_for("sight")) for rect in rects if _area(rect) > 0.0]
+
+    @classmethod
     def _covers(
+        cls,
         occluder: Occluder,
         first: tuple[float, float],
         second: tuple[float, float],
@@ -435,6 +605,8 @@ class OcclusionField:
             return False
         if medium != "sight":
             return True
+        if cls._through(occluder, first, second, first_z, second_z, crossing):
+            return False
         height = first_z + (second_z - first_z) * crossing[0]
         return height < occluder.base + occluder.height
 
@@ -484,11 +656,10 @@ class OcclusionField:
         profile: CoverProfile | None = None,
         tick: float | None = None,
     ) -> float:
-        """目标轮廓被遮蔽体遮住的比例，范围零到一。
+        """目标轮廓被遮蔽的比例，范围零到一。
 
-        目标按身高与肩宽张成角矩形。每个遮蔽体在水平与垂直两个方向各给出一个区间，
-        只统计落在目标前方并且与目标轮廓相交的部分，多个遮蔽体的区间取并集，
-        并集占目标轮廓的比例即为覆盖率。
+        目标按身高与肩宽张成角矩形。每个遮蔽体按朝向与长宽张成角矩形，按不透明度加权；
+        开孔从遮蔽体轮廓中挖去；重叠处按透射率相乘。加权面积占目标轮廓面积的比例即为覆盖率。
         """
         body = profile or CoverProfile()
         delta_x = second[0] - first[0]
@@ -504,10 +675,13 @@ class OcclusionField:
         height_span = height_top - height_bottom
         if width_span <= 0.0 or height_span <= 0.0:
             return 0.0
-        target_width = (bearing - half_width, bearing + half_width)
-        target_height = (height_bottom, height_top)
-        width_spans: list[tuple[float, float]] = []
-        height_spans: list[tuple[float, float]] = []
+        base = (
+            bearing - half_width,
+            bearing + half_width,
+            height_bottom,
+            height_top,
+        )
+        pieces: list[tuple[Rect, float]] = []
         for occluder in self.all(tick):
             if occluder.opacity_for("sight") <= 0.0:
                 continue
@@ -516,17 +690,7 @@ class OcclusionField:
             gap = _surface(occluder, first)
             if gap <= 0.0 or gap >= distance:
                 continue
-            occluder_top = math.atan((occluder.base + occluder.height - first_z) / gap)
-            occluder_bottom = math.atan((occluder.base - first_z) / gap)
-            if occluder_top <= height_bottom or occluder_bottom >= height_top:
-                continue
-            occluder_span = _span(occluder, first, bearing)
-            if occluder_span[1] <= target_width[0] or occluder_span[0] >= target_width[1]:
-                continue
-            width_spans.append(occluder_span)
-            height_spans.append((occluder_bottom, occluder_top))
-        if not width_spans:
+            pieces.extend(self._pieces(occluder, first, bearing, gap, first_z))
+        if not pieces:
             return 0.0
-        width_share = _union(target_width, width_spans) / width_span
-        height_share = _union(target_height, height_spans) / height_span
-        return _snap(width_share * height_share)
+        return _snap(_weighted_area(pieces, base) / (width_span * height_span))

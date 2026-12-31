@@ -206,7 +206,8 @@ config/genres/your-genre/
 | `world.json` | `world_map.locations[].placement_radius` | 角色未声明坐标时的站位半径 |
 | `world.json` | `world_map.locations[].obstructions` | 指向相邻地点的遮挡墙高度 |
 | `world.json` | `occluders[]` | 空间遮蔽体的位置、朝向、长宽、高度与逐介质不透明度 |
-| `world.json` | `perception.body_height` / `body_width` / `cover_weight` / `cover_hide_above` | 目标轮廓尺寸、察觉阈值放大系数与静默阈值 |
+| `world.json` | `perception.body_height` / `body_width` / `cover_hide_above` | 目标轮廓尺寸与静默阈值 |
+| `world.json` | `occluders[].openings` | 开孔的宽度、偏移、下沿与高度 |
 | `world.json` | `perception.eye_height` / `fov` | 视线高度与视野锥角度 |
 | `world.json` | `world_map.locations[].sealed` | 闭塞地点，阻断视觉与嗅觉，不阻断听觉 |
 | `world.json` | `world_map.locations[].media` | 地点对视觉、听觉、气味的逐通道透过率 |
@@ -461,7 +462,7 @@ config/genres/your-genre/
 - **持续感知**：`current.alertness` 缩放视觉、听觉与嗅觉范围，睡着或分心时范围归零；拓扑遮蔽随时可以开关。
 - **空间遮蔽**：遮蔽体在水平面上是旋转矩形，带朝向、长宽与高度；信号穿过连线时按 `1 - opacity` 衰减，视线额外比较进入点高度与顶面，端点落在矩形内部时不算遮挡。
 - **遮蔽体演化**：`drift` 声明路径与每刻速度，位置是刻数的函数，时间跳跃分成几块结果相同；`lifetime` 到期后遮蔽体消失并广播 `occluder_gone`；`place_occluder`、`move_occluder`、`drift_occluder`、`shade_occluder` 与 `remove_occluder` 五种效果驱动变化，`PerceptionSystem.occlusion` 给出目标方向的剩余强度与遮挡体编号。
-- **覆盖率**：目标按身高与肩宽张成角矩形，遮蔽体给出水平与垂直区间，取并集得到目标被挡住的比例，并排的遮蔽体不重复累加。覆盖率抬高视觉阈值，进入场景状态 `cover`，超过 `cover_hide_above` 时敌对行动静默完成，不广播 `action_visible`。
+- **覆盖率**：目标按身高与肩宽张成角矩形，遮蔽体在角空间占据矩形，开孔从矩形中挖去，重叠处按透射率相乘，加权面积占目标轮廓的比例即为覆盖率。感知强度等于路径强度乘以轮廓可见比例，两者各管介质与遮蔽，进入场景状态 `cover`，超过 `cover_hide_above` 时敌对行动静默完成，不广播 `action_visible`。
 - **角色站位**：角色可用 `current.x` 与 `current.y` 声明精细位置；未声明时按地点 `placement_radius` 与角色编号的摘要算出固定站位，同一地点内的掩体无需手工坐标。
 - **认知简报**：场景简报包含阵营、资源、信念与意图摘要，传闻按可信度写入信念，角色会带着误判行动。
 - **跳跃结算**：时间跳跃按 `max_skip_ticks` 分块运行世界模拟，非玩家角色在跳跃期间继续行动。

@@ -9,7 +9,7 @@ from novel_engine.core.models import ActionResult
 from novel_engine.errors import BlackboardError
 from novel_engine.orchestration.engine import Engine
 from novel_engine.orchestration.patches import apply_diff
-from novel_engine.world.occlusion import Drift, Occluder, _crossing
+from novel_engine.world.occlusion import Drift, Occluder, Opening, _crossing
 
 CROWD = {"sight": 1.0, "sound": 0.25, "scent": 0.15}
 
@@ -516,14 +516,12 @@ def test_cover_report_includes_coverage(engine: Engine) -> None:
     assert report["sight"] == 0.0
 
 
-def _sight_only(engine: Engine, cover_weight: float) -> None:
+def _sight_only(engine: Engine) -> None:
     engine.bundle.world.weather.enabled = False
     engine.bundle.world.world_map.locations["第三码头"].connections["废弃仓库"] = 1
     engine.bundle.world.world_map.locations["废弃仓库"].connections["第三码头"] = 1
     engine._world.map.reload()
-    engine.bundle.world.perception.update(
-        {"hearing_range": 0, "scent_range": 0, "night_penalty": 0, "cover_weight": cover_weight}
-    )
+    engine.bundle.world.perception.update({"hearing_range": 0, "scent_range": 0, "night_penalty": 0})
     engine.bundle.characters["lao_zhou"].perception = {}
     engine.blackboard.set("characters.lao_zhou.current.location", "第三码头")
     engine.blackboard.set("characters.lao_zhou.current.x", 0.0)
@@ -536,7 +534,7 @@ def _sight_only(engine: Engine, cover_weight: float) -> None:
     engine._perception.reload()
 
 
-def _semi_cover(engine: Engine) -> None:
+def _banner(engine: Engine, opacity: float) -> None:
     engine._world.place_occluder(
         "banner",
         x=3.0,
@@ -545,24 +543,31 @@ def _semi_cover(engine: Engine) -> None:
         width=1.0,
         height=0.5,
         base=1.2,
-        opacity={"sight": 0.5},
+        opacity={"sight": opacity},
     )
 
 
-def test_cover_without_weight_keeps_judgement(engine: Engine) -> None:
-    _layout(engine)
-    _sight_only(engine, 0.0)
-    _semi_cover(engine)
-    event = {"type": "npc_action", "source": "heijiake", "location": "废弃仓库", "loudness": 1.0}
-    assert engine._perception._visible("lao_zhou", event)
+EVENT = {"type": "npc_action", "source": "heijiake", "location": "废弃仓库", "loudness": 1.0}
 
 
-def test_cover_raises_sight_threshold(engine: Engine) -> None:
+def test_open_sight_is_visible(engine: Engine) -> None:
     _layout(engine)
-    _sight_only(engine, 3.0)
-    _semi_cover(engine)
-    event = {"type": "npc_action", "source": "heijiake", "location": "废弃仓库", "loudness": 1.0}
-    assert not engine._perception._visible("lao_zhou", event)
+    _sight_only(engine)
+    assert engine._perception._visible("lao_zhou", EVENT)
+
+
+def test_cover_reduces_clarity(engine: Engine) -> None:
+    _layout(engine)
+    _sight_only(engine)
+    _banner(engine, 1.0)
+    assert engine._perception._visible("lao_zhou", EVENT) is False
+
+
+def test_opacity_weights_coverage(engine: Engine) -> None:
+    _layout(engine)
+    _sight_only(engine)
+    _banner(engine, 0.5)
+    assert engine._perception._visible("lao_zhou", EVENT)
 
 
 def test_scene_state_reports_cover(engine: Engine) -> None:
@@ -852,3 +857,92 @@ def test_placement_enables_same_location_cover(engine: Engine) -> None:
         opacity={"sight": 1.0},
     )
     assert engine._world.map.cover("lao_zhou", "heijiake") == 1.0
+
+
+def _door(engine: Engine, **overrides: object) -> None:
+    options: dict[str, object] = {"width": 2.0, "offset": 0.0, "bottom": 0.0, "height": 2.0}
+    options.update(overrides)
+    engine._world.place_occluder(
+        "gate",
+        x=5.0,
+        y=0.0,
+        length=8.0,
+        width=0.4,
+        height=2.0,
+        base=0.0,
+        opacity={"sight": 1.0},
+        openings=(Opening(**options),),
+    )
+
+
+def test_opening_lets_ray_through(engine: Engine) -> None:
+    _duel(engine)
+    _door(engine)
+    assert engine._world.map.attenuation("lao_zhou", "heijiake", "sight") == 1.0
+    assert engine._world.map.visible_between("第三码头", "废弃仓库")
+
+
+def test_opening_cuts_coverage(engine: Engine) -> None:
+    _duel(engine)
+    _door(engine, width=0.05, bottom=0.9, height=1.0)
+    cover = engine._world.map.cover("lao_zhou", "heijiake")
+    assert 0.0 < cover < 1.0
+
+
+def test_opening_below_eye_does_not_help(engine: Engine) -> None:
+    _duel(engine)
+    _door(engine, width=2.0, bottom=0.0, height=0.5)
+    assert engine._world.map.attenuation("lao_zhou", "heijiake", "sight") == 0.0
+    assert not engine._world.map.visible_between("第三码头", "废弃仓库")
+
+
+def test_opening_survives_state_round_trip(engine: Engine) -> None:
+    _duel(engine)
+    _door(engine, width=1.5, offset=0.5, bottom=0.2, height=1.8)
+    stored = engine.blackboard.get("world.occluders")[0]["openings"][0]
+    assert stored == {"width": 1.5, "offset": 0.5, "bottom": 0.2, "height": 1.8}
+    assert engine._world.map.occlusion.get("gate").openings[0].width == 1.5
+
+
+def test_opening_must_be_positive(engine: Engine) -> None:
+    with pytest.raises(BlackboardError, match="大于零"):
+        engine._world.place_occluder("gate", x=0.0, y=0.0, openings=(Opening(width=0.0),))
+
+
+def test_stacked_occluders_multiply_transmission(engine: Engine) -> None:
+    _duel(engine)
+    for occluder_id in ("front", "back"):
+        engine._world.place_occluder(
+            occluder_id,
+            x=5.0,
+            y=0.0,
+            length=2.0,
+            width=2.0,
+            height=2.0,
+            base=0.0,
+            opacity={"sight": 0.5},
+        )
+    assert engine._world.map.cover("lao_zhou", "heijiake") == pytest.approx(0.75)
+
+
+def test_place_occluder_effect_writes_openings(engine: Engine) -> None:
+    from novel_engine.config.schemas import OpeningConfig
+
+    _duel(engine)
+    engine.bundle.actions["investigate"].completion_effects.append(
+        EffectConfig(
+            type="place_occluder",
+            key="gate",
+            x=5.0,
+            y=0.0,
+            length=8.0,
+            width=0.4,
+            height=2.0,
+            opacity={"sight": 1.0},
+            openings=[OpeningConfig(width=2.0)],
+        )
+    )
+    action = ActionResult("investigate", "lao_zhou", category="investigation")
+    engine._simulation._executor._apply_effects(action, "lao_zhou")
+    assert engine._world.map.occlusion.get("gate").openings[0].width == 2.0
+    assert engine._world.map.visible_between("第三码头", "废弃仓库")

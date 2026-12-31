@@ -10,7 +10,7 @@ from novel_engine.core.models import ActionResult, ArbitrationResult, WorldEvent
 from novel_engine.errors import BlackboardError, DecisionPending
 from novel_engine.orchestration.context import EngineContext
 from novel_engine.orchestration.negotiation import FAILURE, SUCCESS, WALKAWAY, NegotiationTracker
-from novel_engine.world.occlusion import DEFAULT_EXTENT
+from novel_engine.world.occlusion import DEFAULT_EXTENT, Opening
 from novel_engine.world.scene_state import build_scene_state
 
 
@@ -454,6 +454,7 @@ class ActionExecutor:
                     path=_drift_path(effect.path),
                     speed=float(effect.speed if effect.speed is not None else 1.0),
                     loop=effect.loop,
+                    openings=tuple(Opening.from_dict(item.model_dump()) for item in effect.openings or []),
                 )
             elif effect_type == "drift_occluder":
                 occluder_id = str(effect.key or "")

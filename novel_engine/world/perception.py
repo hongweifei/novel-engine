@@ -23,7 +23,6 @@ DEFAULTS = {
     "hearing_range": 2,
     "scent_range": 0,
     "night_penalty": 1,
-    "cover_weight": 1.0,
     "cover_hide_above": 0.8,
     "body_height": 1.8,
     "body_width": 0.6,
@@ -106,21 +105,17 @@ class PerceptionSystem:
         facing = str(self._board.get(f"characters.{character_id}.current.facing", "") or "")
         facing_enabled = bool(getattr(self._bundle.world, "facing_enabled", False))
         eye_height, target_eye_height, fov = self._sight_params(character_id)
-        if (
-            distance <= ranges["sight"]
-            and coverage < 1.0
-            and self._map.sight_signal(
-                observer_location,
-                event_location,
-                self._sight_hops(),
-                facing=facing,
-                facing_enabled=facing_enabled,
-                eye_height=eye_height,
-                target_eye_height=target_eye_height,
-                fov=fov,
-            )
-            >= thresholds["sight"] * (1.0 + self._cover_weight() * coverage)
-        ):
+        path = self._map.sight_signal(
+            observer_location,
+            event_location,
+            self._sight_hops(),
+            facing=facing,
+            facing_enabled=facing_enabled,
+            eye_height=eye_height,
+            target_eye_height=target_eye_height,
+            fov=fov,
+        )
+        if distance <= ranges["sight"] and path * (1.0 - coverage) >= thresholds["sight"]:
             return True
         loudness = float(event.get("loudness", 1.0) or 1.0)
         if (
@@ -141,9 +136,6 @@ class PerceptionSystem:
     def _thresholds(self) -> dict[str, float]:
         configured = dict(self._config.get("medium_thresholds", {}) or {})
         return {**DEFAULTS["medium_thresholds"], **configured}
-
-    def _cover_weight(self) -> float:
-        return float(self._config.get("cover_weight", DEFAULTS["cover_weight"]))
 
     def cover_profile(self) -> CoverProfile:
         return self._map.cover_profile()
