@@ -66,6 +66,12 @@ class ChapterRunner:
         return self._bundle.narrative.chapter_source
 
     @property
+    def with_beats(self) -> bool:
+        if self.source == "outline":
+            return True
+        return bool(self._bundle.narrative.scene_settings.beats)
+
+    @property
     def ab_mode(self) -> bool:
         return self._ab_mode
 
@@ -137,7 +143,7 @@ class ChapterRunner:
         opening = self._expression.scene_opening(self._board.location(protagonist))
         if opening:
             draft.add_scene(opening)
-        self._release_due = self._beats.should_force_release(chapter_no) if self.source != "simulated" else False
+        self._release_due = self._beats.should_force_release(chapter_no) if self.with_beats else False
         self._release_planned = False
         self._released = False
         self._growth.begin(chapter_no, protagonist)
@@ -154,7 +160,7 @@ class ChapterRunner:
         self._board.set("arbitration", arbitration.to_dict())
         self._refresh_situation(protagonist, probe=True)
         self._dominant = arbitration.dominant
-        if self.source == "simulated":
+        if not self.with_beats:
             self._planner = None
             self._outline = None
             self._active_outline = None
@@ -423,7 +429,7 @@ class ChapterRunner:
         arbitration = self._goals.arbitrate(protagonist)
         self._board.set("arbitration", arbitration.to_dict())
         self._refresh_situation(protagonist)
-        if self.source == "simulated":
+        if not self.with_beats:
             self._active_outline = None
         else:
             self._active_outline = OutlinePlanner(self._bundle, self._board).plan(
@@ -512,7 +518,7 @@ class ChapterRunner:
 
     def _calm_exhausted(self, draft: ChapterDraft, actions: list[ActionResult]) -> bool:
         """平静局势下缩短单场长度，避免无事的拖沓。"""
-        if self.source not in {"situation", "simulated"} or self._situation is None:
+        if self.source != "simulated" or self._situation is None:
             return False
         if self._situation.kind != KIND_CALM or len(actions) < 6:
             return False
@@ -545,7 +551,7 @@ class ChapterRunner:
     def _settled(self, draft: ChapterDraft) -> bool:
         """局势回到平静且字数足够时收束本章。"""
         return (
-            self.source in {"situation", "simulated"}
+            self.source == "simulated"
             and self._situation is not None
             and self._situation.kind == KIND_CALM
             and draft.word_count() >= self._minimum_words()
@@ -736,7 +742,7 @@ class ChapterRunner:
         floor = int(
             self._board.get(
                 "chapter_end_tick",
-                self._board.sim_tick() - self._bundle.narrative.scene_settings.situation_probe_ticks * 2,
+                self._board.sim_tick() - self._bundle.narrative.scene_settings.situation_scan_ticks * 2,
             )
             or 0
         )
@@ -757,16 +763,13 @@ class ChapterRunner:
 
     def _probe_situation(self, protagonist: str, floor: int) -> Situation:
         settings = self._bundle.narrative.scene_settings
-        if self.source == "simulated":
+        situation = build_situation(self._context, protagonist, floor)
+        for _ in range(settings.situation_scan_ticks):
+            self._advance_world(1)
             situation = build_situation(self._context, protagonist, floor)
-            for _ in range(settings.situation_scan_ticks):
-                self._advance_world(1)
-                situation = build_situation(self._context, protagonist, floor)
-                if situation.kind not in {KIND_CALM, KIND_COST}:
-                    return situation
-            return situation
-        self._advance_world(settings.situation_probe_ticks)
-        return build_situation(self._context, protagonist, floor)
+            if situation.kind not in {KIND_CALM, KIND_COST}:
+                return situation
+        return situation
 
     def _advance_world(self, ticks: int) -> None:
         if self._context.simulation is not None:
@@ -907,7 +910,7 @@ class ChapterRunner:
         self._board.set("chapter_duration", draft.duration)
         self._board.set("chapter_end_tick", int(self._board.sim_tick()))
         self._board.set(f"diagnoses.{chapter_no}", self._scene_diagnoses)
-        if self.source != "simulated":
+        if self.with_beats:
             self._beats.record(chapter_no, self._released)
         self._context.persist()
         self._context.evaluate(chapter)

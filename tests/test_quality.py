@@ -21,6 +21,7 @@ def _engine(tmp_path: Path, stack: str) -> Engine:
 
 def test_outline_has_three_beats(tmp_path: Path) -> None:
     engine = _engine(tmp_path, "wuxia")
+    engine.bundle.narrative.chapter_source = "outline"
     chapter = engine.generate_chapter()
     assert chapter is not None
     assert chapter.outline is not None

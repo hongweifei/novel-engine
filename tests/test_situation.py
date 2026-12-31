@@ -158,12 +158,22 @@ def test_outcome_reads_negotiation_result(engine: Engine) -> None:
 
 
 def test_outline_mode_disables_situation(engine: Engine) -> None:
-    assert engine.bundle.narrative.chapter_source == "situation"
+    assert engine.bundle.narrative.chapter_source == "simulated"
     engine.bundle.narrative.chapter_source = "outline"
 
     engine.runner._refresh_situation("lin_mo")
 
     assert engine.runner._situation is None
+
+
+def test_simulated_with_beats_keeps_outline(engine: Engine) -> None:
+    engine.bundle.narrative.chapter_source = "simulated"
+    engine.bundle.narrative.scene_settings.beats = True
+
+    chapter = engine.generate_chapter()
+
+    assert chapter.outline is not None
+    assert engine.blackboard.get("current_beat_action") in {None, ""}
 
 
 def test_chapter_claims_hostile_situation(engine: Engine) -> None:

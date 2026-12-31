@@ -772,10 +772,10 @@ class SceneSettingsConfig(FlexibleModel):
     completion_flag: str = ""
     completion_action: str = ""
     situation_boost: float = Field(default=1.6, ge=1.0, le=4.0)
-    situation_probe_ticks: int = Field(default=2, ge=1, le=12)
     situation_scan_ticks: int = Field(default=8, ge=1, le=48)
     simulated_min_ratio: float = Field(default=0.6, ge=0.2, le=1.0)
     simulated_scene_actions: int = Field(default=8, ge=2, le=40)
+    beats: bool = False
 
 
 class ObstacleRuleConfig(FlexibleModel):
@@ -813,7 +813,7 @@ class SceneTextConfig(FlexibleModel):
 class NarrativeConfig(FlexibleModel):
     phases: list[PhaseConfig] = Field(default_factory=list)
     phase_transitions: list[PhaseTransition] = Field(default_factory=list)
-    chapter_source: Literal["outline", "situation", "simulated"] = "situation"
+    chapter_source: Literal["outline", "simulated"] = "simulated"
     chapter_modes: ChapterMode = Field(default_factory=ChapterMode)
     authorial_intent: AuthorialIntentConfig | None = None
     emotion_curves: list[EmotionCurveConfig] = Field(default_factory=list)
