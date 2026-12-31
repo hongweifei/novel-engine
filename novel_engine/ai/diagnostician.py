@@ -14,7 +14,7 @@ import httpx
 from novel_engine.config.schemas import LLMConfig
 from novel_engine.core.models import ActionResult, Scene
 from novel_engine.core.text import count_words, repetition_ratio
-from novel_engine.expression.llm_renderer import chat
+from novel_engine.expression.llm_renderer import request_text, require_structured
 from novel_engine.tuning.schemas import TuningConfig
 
 PROBLEM_TYPES = {
@@ -151,6 +151,7 @@ class LLMSceneDiagnostician:
         client: httpx.Client | None = None,
         budget: Any = None,
     ) -> None:
+        require_structured(config)
         self._model = config.get_model(tuning.diagnosis.model or None)
         self._tuning = tuning
         self._client = client or httpx.Client(timeout=tuning.editorial.timeout)
@@ -177,7 +178,7 @@ class LLMSceneDiagnostician:
                 return []
         started = time.perf_counter()
         try:
-            content = chat(self._client, self._model, prompt)
+            content = request_text(self._client, self._model, prompt)
         except Exception as exc:
             if self._budget is not None:
                 self._budget.record(

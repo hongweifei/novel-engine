@@ -2780,7 +2780,54 @@ class ChapterRepairer:
 | 模型 | `/api/llm/config` | GET/PUT | 模型配置 |
 | 模型 | `/api/llm/test` | POST | 测试模型连接 |
 
-### 11.3 Web 控制台
+### 11.3 续写模型
+
+续写模型指只在原文后面接话的模型：它们没有指令遵循能力，靠示例与锚点决定写什么。
+
+| 能力 | 指令式 | 续写式 |
+|:--|:--|:--|
+| 接口 | `/chat/completions` | `/completions` |
+| 提示 | 完整指令加单轮问题 | 若干组示例加事实边界加续写锚点 |
+| 输出 | 直接是正文 | 正文加停止序列之后的复述 |
+| 结构化任务 | 可以 | 不可以 |
+
+```json
+{
+  "llm": {
+    "prompting": "demonstration",
+    "models": [{ "id": "base", "base_url": "http://127.0.0.1:11434/v1", "model": "qwen2.5", "endpoint": "completion" }],
+    "continuation": {
+      "suffix": "　　",
+      "stop": ["\n\n【", "\n\n\n"],
+      "drop_prefixes": ["事实边界", "场景目标"],
+      "demonstrations": [
+        { "facts": "- investigate：林墨翻开桌面。", "text": "林墨翻开桌面，指尖在灰上停了一下。" }
+      ]
+    }
+  }
+}
+```
+
+| 字段 | 含义 |
+|:--|:--|
+| `prompting` | `instructions` 给指令，`demonstration` 给示例 |
+| `models[].endpoint` | `chat` 或 `completion` |
+| `continuation.suffix` | 续写锚点，模型从这里往下写 |
+| `continuation.stop` | 停止序列，正文到此处截断 |
+| `continuation.drop_prefixes` | 模型复述事实边界时丢弃这些行 |
+| `continuation.demonstrations` | 事实边界与期望续写成对的示例 |
+
+约束有三条：
+
+| 约束 | 含义 |
+|:--|:--|
+| 接口一致 | 补全接口必须配续写式提示，配置校验拒绝 `endpoint=completion` 加 `prompting=instructions` |
+| 示例必需 | 续写式提示至少要有一组示例，否则模型不知道要写什么 |
+| 结构化任务关闭 | 诊断、虚拟读者、编辑评审、决策顾问与章节重写都要求结构化输出，续写模型下由构造函数拒绝，配置校验同时报错 |
+
+正文质量由一致性校验与约束修订负责，不靠指令。续写模型漏写道具、用错地点或写错姓名时，`ConsistencyChecker` 在渲染后修订，必要时回退模板。
+
+### 11.4 Web 控制台
 
 控制台是静态页面，通过 REST 与 WebSocket 与引擎通信。它提供：
 
@@ -2796,7 +2843,7 @@ class ChapterRepairer:
 | 模型 | 模型状态、预算、统计 |
 | 调参 | 查看与调整算法参数 |
 
-### 11.4 事件流
+### 11.5 事件流
 
 WebSocket 连接后先收到快照，然后接收事件：
 

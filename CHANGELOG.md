@@ -2,6 +2,22 @@
 
 格式遵循 Keep a Changelog，版本号遵循语义化版本。
 
+## [0.1.48] - 2026-12-31
+
+### 新增
+
+- 续写式提示：`llm.prompting: demonstration`，只给示例、事实边界与续写锚点，不给指令。
+- 补全接口：`llm.models[].endpoint: completion`，请求 `/completions` 并读取 `choices[].text`。
+- 续写参数 `llm.continuation`：锚点 `suffix`、停止序列 `stop`、丢弃行 `drop_prefixes` 与示例 `demonstrations`。
+- 续写输出的确定性清理：截断停止序列之后的复述，丢弃模型复述的事实边界行。
+- 配置校验：补全接口必须配续写式提示，续写式提示至少要有一组示例。
+- 续写模型下结构化任务被拒绝：诊断、虚拟读者、编辑评审、决策顾问与章节重写。
+
+### 变更
+
+- 模型请求函数由 `chat` 改为 `request_text`，按模型声明的接口选择对话或补全。
+- 连接测试在补全接口下改用续写前缀探测。
+
 ## [0.1.47] - 2026-12-31
 
 ### 新增

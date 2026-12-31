@@ -12,7 +12,7 @@ import httpx
 
 from novel_engine.config.schemas import LLMConfig
 from novel_engine.core.models import Chapter
-from novel_engine.expression.llm_renderer import chat
+from novel_engine.expression.llm_renderer import request_text, require_structured
 from novel_engine.tuning.schemas import ReaderTuning
 
 
@@ -175,6 +175,7 @@ class VirtualReader:
         profile: ReaderProfile,
         client: httpx.Client | None = None,
     ) -> None:
+        require_structured(config)
         self._model = config.get_model(tuning.model or None)
         self._tuning = tuning
         self._profile = profile
@@ -184,7 +185,7 @@ class VirtualReader:
         review = ReaderReview(reader_id=self._profile.id, reader_name=self._profile.name)
         prompt = self._prompt(chapter, genre)
         try:
-            content = chat(
+            content = request_text(
                 self._client,
                 self._model,
                 prompt,

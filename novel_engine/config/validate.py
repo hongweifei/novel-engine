@@ -185,6 +185,36 @@ def validate_bundle(bundle: ConfigBundle) -> GenreReport:
                         f"动作的关系轴线 {effect.axis} 未在 world.relation_axes 声明",
                     )
                 )
+    llm = bundle.llm
+    if not llm.structured_capable:
+        tuning = bundle.tuning
+        if tuning.diagnosis.mode == "llm":
+            report.issues.append(
+                GenreIssue("error", "llm_structured_required", "续写模型无法输出结构化诊断，请把诊断模式改为 rules")
+            )
+        if tuning.readers.enabled:
+            report.issues.append(
+                GenreIssue("error", "llm_structured_required", "续写模型无法输出结构化读者意见，请关闭虚拟读者")
+            )
+        if tuning.editorial.enabled:
+            report.issues.append(
+                GenreIssue("error", "llm_structured_required", "续写模型无法输出结构化编辑意见，请关闭编辑评审")
+            )
+        if tuning.decision.mode != "off":
+            report.issues.append(
+                GenreIssue(
+                    "error", "llm_structured_required", "续写模型无法输出结构化决策，请把决策模式改为 off 或 jev"
+                )
+            )
+        if tuning.review.chapter_repair:
+            report.issues.append(
+                GenreIssue("error", "llm_structured_required", "续写模型无法执行章节重写，请关闭章节修复")
+            )
+    if llm.prompting == "demonstration" and not llm.continuation.suffix and not llm.continuation.demonstrations:
+        report.issues.append(
+            GenreIssue("warning", "continuation_without_anchor", "续写模式没有锚点，模型不知道从哪里开始写")
+        )
+
     occluder_ids = [item.occluder_id for item in bundle.world.occluders]
     if len(set(occluder_ids)) != len(occluder_ids):
         report.issues.append(GenreIssue("error", "duplicate_occluder", "遮蔽体编号重复"))

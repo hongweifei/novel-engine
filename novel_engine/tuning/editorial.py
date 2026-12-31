@@ -9,7 +9,7 @@ import httpx
 
 from novel_engine.config.schemas import LLMConfig
 from novel_engine.core.models import Chapter
-from novel_engine.expression.llm_renderer import chat
+from novel_engine.expression.llm_renderer import request_text, require_structured
 from novel_engine.tuning.schemas import EditorialTuning
 
 VERDICTS = {"continue", "revise", "drop"}
@@ -22,6 +22,7 @@ class EditorialReviewer:
         tuning: EditorialTuning,
         client: httpx.Client | None = None,
     ) -> None:
+        require_structured(config)
         self._model = config.get_model(tuning.model or None)
         self._tuning = tuning
         self._client = client or httpx.Client(timeout=tuning.timeout)
@@ -38,7 +39,7 @@ class EditorialReviewer:
             f"章节正文：\n{chapter.text}\n"
         )
         try:
-            text = chat(
+            text = request_text(
                 self._client,
                 self._model,
                 prompt,

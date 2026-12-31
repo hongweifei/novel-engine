@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from novel_engine.core.text import count_words
-from novel_engine.expression.llm_renderer import chat
+from novel_engine.expression.llm_renderer import request_text, require_structured
 from novel_engine.review.models import ReviewReport
 from novel_engine.tuning.schemas import TuningConfig
 
@@ -84,6 +84,7 @@ class ChapterRepairer:
         budget: Any,
         client: Any,
     ) -> None:
+        require_structured(config)
         self._model = config.get_model(tuning.editorial.model or None)
         self._tuning = tuning
         self._budget = budget
@@ -130,9 +131,9 @@ class ChapterRepairer:
             f"场景正文：\n{old}\n\n"
             "输出完整场景正文，不要解释、不要标题。"
         )
-        text = self._chat(prompt)
+        text = self._request_text(prompt)
         if not text:
-            text = self._chat(prompt)
+            text = self._request_text(prompt)
         if not text:
             return False, ""
         scene["text"] = text
@@ -180,7 +181,7 @@ class ChapterRepairer:
             f"正文：\n{chapter.text}\n\n"
             "输出完整正文，不要解释、不要标题。"
         )
-        text = self._chat(prompt)
+        text = self._request_text(prompt)
         if not text:
             return False, ""
         chapter.text = text
@@ -188,7 +189,7 @@ class ChapterRepairer:
         chapter.scenes = []
         return True, "chapter"
 
-    def _chat(self, prompt: str) -> str | None:
+    def _request_text(self, prompt: str) -> str | None:
         if self._budget is not None:
             try:
                 self._budget.reserve("render")
@@ -196,7 +197,7 @@ class ChapterRepairer:
                 return None
         started = time.perf_counter()
         try:
-            text = chat(self._client, self._model, prompt)
+            text = request_text(self._client, self._model, prompt)
         except Exception as exc:
             if self._budget is not None:
                 self._budget.record(

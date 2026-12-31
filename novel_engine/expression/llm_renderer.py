@@ -19,6 +19,18 @@ class LLMResponseError(RuntimeError):
     """模型响应缺少对话内容。"""
 
 
+class LLMUnsupportedError(RuntimeError):
+    """续写模型不能执行需要指令遵循的结构化任务。"""
+
+
+def require_structured(config: LLMConfig) -> None:
+    """结构化任务要求对话接口加指令式提示，续写模型做不到，当场拒绝。"""
+    if not config.structured_capable:
+        raise LLMUnsupportedError(
+            "当前模型使用续写式提示或补全接口，无法执行需要输出结构的任务；请改用对话接口与指令式提示，或关闭该功能"
+        )
+
+
 @dataclass
 class SceneRenderContext:
     scene: Scene
@@ -61,7 +73,7 @@ class LLMCache:
         (self._directory / f"{key}.txt").write_text(text, encoding="utf-8")
 
 
-def chat(
+def request_text(
     client: httpx.Client,
     model: LLMModelConfig,
     prompt: str,
@@ -69,10 +81,32 @@ def chat(
     api_key: str | None = None,
     temperature: float | None = None,
     thinking: str | None = None,
+    stop: list[str] | None = None,
 ) -> str:
+    """按模型声明的接口请求文本。补全接口没有指令通道，只接收续写前缀。"""
     key = api_key if api_key is not None else read_key(model.api_key_env)
     headers = {"Authorization": f"Bearer {key}"} if key else {}
-    body: dict[str, Any] = {
+    base = model.base_url.rstrip("/")
+    if model.endpoint == "completion":
+        body: dict[str, Any] = {
+            "model": model.model,
+            "prompt": prompt,
+            "temperature": model.temperature if temperature is None else temperature,
+            "max_tokens": max_tokens or model.max_tokens,
+        }
+        if stop:
+            body["stop"] = stop
+        response = client.post(f"{base}/completions", headers=headers, json=body)
+        response.raise_for_status()
+        payload = response.json()
+        try:
+            content = payload["choices"][0]["text"]
+        except (KeyError, IndexError, TypeError) as exc:
+            raise LLMResponseError(f"模型响应缺少补全内容：{payload}") from exc
+        if not content:
+            raise LLMResponseError(f"模型响应缺少补全内容：{payload}")
+        return str(content).strip()
+    body = {
         "model": model.model,
         "messages": [{"role": "user", "content": prompt}],
         "temperature": model.temperature if temperature is None else temperature,
@@ -81,11 +115,9 @@ def chat(
     mode = thinking if thinking is not None else model.thinking
     if mode != "auto":
         body["thinking"] = {"type": mode}
-    response = client.post(
-        f"{model.base_url.rstrip('/')}/chat/completions",
-        headers=headers,
-        json=body,
-    )
+    if stop:
+        body["stop"] = stop
+    response = client.post(f"{base}/chat/completions", headers=headers, json=body)
     response.raise_for_status()
     payload = response.json()
     try:
@@ -114,7 +146,8 @@ def probe_model(
     started = time.perf_counter()
     connection = client or httpx.Client(timeout=model.timeout)
     try:
-        content = chat(connection, model, "只回复四个字：连接正常", max_tokens=16384, api_key=api_key)
+        prefix = "夜色落在青石板上" if model.endpoint == "completion" else "只回复四个字：连接正常"
+        content = request_text(connection, model, prefix, max_tokens=16384, api_key=api_key)
     except (httpx.HTTPError, LLMResponseError) as exc:
         return {"ok": False, "error": str(exc)}
     return {
@@ -147,7 +180,10 @@ class LLMRenderer:
     ) -> LLMRenderResult:
         if not force and self._config.renderer != "llm":
             return LLMRenderResult()
-        prompt = self._build_prompt(context, retry=retry, polish=polish, diagnosis=diagnosis)
+        if self._config.prompting == "demonstration":
+            prompt = self._build_continuation(context)
+        else:
+            prompt = self._build_prompt(context, retry=retry, polish=polish, diagnosis=diagnosis)
         key = self._cache_key(prompt)
         if self._cache:
             cached = self._cache.get(key)
@@ -160,7 +196,7 @@ class LLMRenderer:
                 return LLMRenderResult(error=str(exc))
         started = time.perf_counter()
         try:
-            text = chat(self._client, self._model, prompt)
+            text = request_text(self._client, self._model, prompt, stop=self._stop())
         except Exception as exc:
             if self._budget is not None:
                 self._budget.record(
@@ -178,11 +214,54 @@ class LLMRenderer:
                 ok=True,
                 latency_ms=round((time.perf_counter() - started) * 1000),
             )
+        if self._config.prompting == "demonstration":
+            text = self._clean_continuation(text)
         if not text:
             return LLMRenderResult(error="模型返回空内容")
         if self._cache:
             self._cache.set(key, text)
         return LLMRenderResult(text=text)
+
+    def _stop(self) -> list[str] | None:
+        """续写模式用停止序列截断，指令模式不设置。"""
+        if self._config.prompting != "demonstration":
+            return None
+        return list(self._config.continuation.stop)
+
+    def _clean_continuation(self, text: str) -> str:
+        """截掉停止序列之后的内容，去掉模型复述的事实边界。"""
+        value = text
+        for stop in self._config.continuation.stop:
+            if not stop:
+                continue
+            index = value.find(stop)
+            if index >= 0:
+                value = value[:index]
+        prefixes = self._config.continuation.drop_prefixes
+        lines = [line for line in value.splitlines() if not any(line.strip().startswith(item) for item in prefixes)]
+        cleaned = "\n".join(lines).strip()
+        return cleaned.strip("`").strip()
+
+    def _build_continuation(self, context: SceneRenderContext) -> str:
+        """续写式提示：只给示例、事实边界与续写锚点，不给指令。"""
+        config = self._config.continuation
+        blocks: list[str] = []
+        for index, sample in enumerate(config.demonstrations, start=1):
+            blocks.append(f"【样例{index}】\n事实边界：\n{sample.facts}\n续写：\n{sample.text}")
+        actions = "\n".join(
+            f"- {action.action_id}：{paragraph}"
+            for action, paragraph in zip(context.actions, context.paragraphs, strict=False)
+        )
+        blocks.append(
+            "事实边界：\n"
+            f"{actions}\n"
+            f"场景目标：{context.scene.goal}\n"
+            f"阻碍：{context.scene.obstacle}\n"
+            f"地点：{context.scene.location}\n"
+            f"在场人物：{'、'.join(context.scene.participants) or '无'}\n"
+            f"{config.suffix}"
+        )
+        return "\n\n".join(blocks)
 
     def _cache_key(self, prompt: str) -> str:
         identity = f"{self._model.base_url}|{self._model.model}|{self._model.temperature}|{self._model.max_tokens}"

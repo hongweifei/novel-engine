@@ -909,6 +909,32 @@ novel-engine serve --host 127.0.0.1 --port 8000
 
 写入使用文件锁，未变化的文件跳过。每次覆盖前保留 `.bak` 备份，加载遇到损坏文件会提示备份路径。三者都在 `.gitignore` 中。
 
+## 续写模型
+
+续写模型没有指令遵循能力，只会在原文后面接话。引擎用示例与锚点代替指令：
+
+```json
+{
+  "llm": {
+    "prompting": "demonstration",
+    "models": [{ "id": "base", "endpoint": "completion", "model": "qwen2.5" }],
+    "continuation": {
+      "suffix": "　　",
+      "stop": ["\n\n【", "\n\n\n"],
+      "demonstrations": [{ "facts": "- investigate：林墨翻开桌面。", "text": "林墨翻开桌面，指尖在灰上停了一下。" }]
+    }
+  }
+}
+```
+
+| 约束 | 含义 |
+|:--|:--|
+| 接口一致 | `endpoint=completion` 必须配 `prompting=demonstration` |
+| 示例必需 | 续写式提示至少要有一组示例 |
+| 结构化任务关闭 | 诊断、虚拟读者、编辑评审、决策顾问与章节重写都要求结构化输出，续写模型下不可用 |
+
+正文约束由 `ConsistencyChecker` 与约束修订在渲染后执行：漏写道具、用错地点、写错姓名都会被修订，必要时回退模板。
+
 ## Web 控制台
 
 - **生成控制**：文风、目标字数、叙事强度、单章/连续生成、停止、渲染模式与回退提示。

@@ -872,6 +872,18 @@ Modality = Literal["text", "image", "audio", "video", "file"]
 _ENV_NAME = r"^[A-Za-z_][A-Za-z0-9_]*$"
 
 
+class DemonstrationConfig(FlexibleModel):
+    facts: str = Field(min_length=1)
+    text: str = Field(min_length=1)
+
+
+class ContinuationConfig(FlexibleModel):
+    suffix: str = ""
+    stop: list[str] = Field(default_factory=lambda: ["\n\n【", "\n\n\n"])
+    drop_prefixes: list[str] = Field(default_factory=lambda: ["事实边界", "场景目标", "写法：", "提升要求"])
+    demonstrations: list[DemonstrationConfig] = Field(default_factory=list)
+
+
 class LLMModelConfig(FlexibleModel):
     id: str = Field(min_length=1, max_length=64)
     label: str = Field(default="", max_length=80)
@@ -884,6 +896,7 @@ class LLMModelConfig(FlexibleModel):
     max_tokens: int = Field(default=800, ge=64, le=262144)
     timeout: float = Field(default=30.0, gt=0.0, le=600.0)
     thinking: Literal["auto", "enabled", "disabled"] = "auto"
+    endpoint: Literal["chat", "completion"] = "chat"
 
     @property
     def text_capable(self) -> bool:
@@ -892,6 +905,8 @@ class LLMModelConfig(FlexibleModel):
 
 class LLMConfig(FlexibleModel):
     renderer: Literal["template", "llm"] = "template"
+    prompting: Literal["instructions", "demonstration"] = "instructions"
+    continuation: ContinuationConfig = Field(default_factory=ContinuationConfig)
     active_model: str = "default"
     models: list[LLMModelConfig] = Field(
         default_factory=lambda: [LLMModelConfig(id="default", label="默认模型")],
@@ -909,7 +924,20 @@ class LLMConfig(FlexibleModel):
             raise ValueError(f"当前模型不存在：{self.active_model}")
         if self.renderer == "llm" and not self.get_model().text_capable:
             raise ValueError("大模型渲染要求当前模型支持文本输入与文本输出")
+        if self.endpoint_style == "completion" and self.prompting != "demonstration":
+            raise ValueError("补全接口没有指令通道，prompting 必须是 demonstration")
+        if self.prompting == "demonstration" and not self.continuation.demonstrations:
+            raise ValueError("续写模式至少需要一组示例，否则模型不知道要写什么")
         return self
+
+    @property
+    def endpoint_style(self) -> str:
+        return self.get_model().endpoint
+
+    @property
+    def structured_capable(self) -> bool:
+        """结构化任务要求对话接口加指令式提示，续写模型做不到。"""
+        return self.prompting == "instructions" and self.endpoint_style == "chat"
 
     def get_model(self, model_id: str | None = None) -> LLMModelConfig:
         target = model_id or self.active_model

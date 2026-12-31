@@ -10,9 +10,25 @@
       "temperature": 0.7,
       "max_tokens": 4096,
       "timeout": 600,
-      "thinking": "auto"
+      "thinking": "auto",
+      "endpoint": "chat"
     }
   ],
   "cache": true,
-  "cache_dir": ".cache/llm"
+  "cache_dir": ".cache/llm",
+  "prompting": "instructions",
+  "continuation": {
+    "suffix": "",
+    "stop": [
+      "\n\n【",
+      "\n\n\n"
+    ],
+    "drop_prefixes": [
+      "事实边界",
+      "场景目标",
+      "写法：",
+      "提升要求"
+    ],
+    "demonstrations": []
+  }
 }

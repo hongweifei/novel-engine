@@ -7,7 +7,7 @@ from dataclasses import asdict, dataclass
 from typing import Any
 
 from novel_engine.agency.dialogue import DialogueProfiles
-from novel_engine.expression.llm_renderer import chat
+from novel_engine.expression.llm_renderer import request_text, require_structured
 
 FRIENDLY = [
     "「{topic}，你看着办。」{name}把话放下。",
@@ -48,6 +48,7 @@ class ConversationRenderer:
         enabled: bool = True,
         memory: Any = None,
     ) -> None:
+        require_structured(config)
         self._bundle = bundle
         self._board = blackboard
         self._profiles = profiles
@@ -131,7 +132,7 @@ class ConversationRenderer:
                 return ""
         started = time.perf_counter()
         try:
-            text = chat(self._client, model, prompt).strip()
+            text = request_text(self._client, model, prompt).strip()
             if self._budget is not None:
                 self._budget.record(
                     "dialogue",

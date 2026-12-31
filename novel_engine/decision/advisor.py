@@ -13,7 +13,7 @@ import httpx
 
 from novel_engine.config.env import read_key
 from novel_engine.config.schemas import LLMConfig
-from novel_engine.expression.llm_renderer import chat
+from novel_engine.expression.llm_renderer import request_text, require_structured
 from novel_engine.tuning.log import TuningLogger
 from novel_engine.tuning.schemas import DecisionTuning
 
@@ -166,7 +166,7 @@ class LLMDecisionModel:
         )
         started = time.perf_counter()
         try:
-            content = chat(
+            content = request_text(
                 self._client,
                 self._model,
                 prompt,
@@ -211,6 +211,8 @@ class DecisionAdvisor:
         self._logger = logger
         self._budget = budget
         self._client_factory = client_factory
+        if llm_config is not None:
+            require_structured(llm_config)
         self._jev = jev_model
         self._llm = llm_model
         self._calls: dict[int, int] = {}

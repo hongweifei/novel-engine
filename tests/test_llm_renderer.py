@@ -13,7 +13,7 @@ from novel_engine.expression.llm_renderer import (
     LLMRenderResult,
     LLMResponseError,
     SceneRenderContext,
-    chat,
+    request_text,
 )
 from novel_engine.orchestration.engine import Engine
 
@@ -226,7 +226,7 @@ def test_llm_renderer_polish_prompt_keeps_draft() -> None:
     assert "草稿第一段。" in prompt
 
 
-def test_chat_sends_thinking_mode() -> None:
+def test_request_text_sends_thinking_mode() -> None:
     captured: dict = {}
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -235,11 +235,11 @@ def test_chat_sends_thinking_mode() -> None:
 
     client = httpx.Client(transport=httpx.MockTransport(handler))
     model = LLMModelConfig(id="thinking", thinking="enabled")
-    assert chat(client, model, "你好", max_tokens=100) == "好"
+    assert request_text(client, model, "你好", max_tokens=100) == "好"
     assert captured["body"]["thinking"] == {"type": "enabled"}
 
 
-def test_chat_reports_thinking_only_response() -> None:
+def test_request_text_reports_thinking_only_response() -> None:
     def handler(request: httpx.Request) -> httpx.Response:
         return httpx.Response(
             200,
@@ -256,7 +256,7 @@ def test_chat_reports_thinking_only_response() -> None:
     client = httpx.Client(transport=httpx.MockTransport(handler))
     model = LLMModelConfig(id="thinking", thinking="enabled")
     with pytest.raises(LLMResponseError, match="思考"):
-        chat(client, model, "你好", max_tokens=16)
+        request_text(client, model, "你好", max_tokens=16)
 
 
 def test_max_tokens_accepts_model_limit() -> None:
